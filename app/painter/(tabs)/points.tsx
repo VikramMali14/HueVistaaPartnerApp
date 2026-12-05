@@ -144,7 +144,7 @@ export default function PainterPoints() {
               {t("painter.points.whereBoards")}
             </Text>
             <Text variant="body" tone="soft">
-              {t("painter.points.whereNotMoney")}
+              {t("painter.points.whereSpend")}
             </Text>
           </View>
         </Card>
