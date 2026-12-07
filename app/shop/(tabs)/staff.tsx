@@ -9,6 +9,7 @@ import { keys } from "@/api/query-keys";
 import {
   Avatar,
   Button,
+  Card,
   EmptyState,
   ErrorState,
   IconButton,
@@ -19,6 +20,7 @@ import {
   PressableScale,
   Screen,
   Skeleton,
+  Switch,
   Text,
   useToast,
 } from "@/components/ui";
@@ -28,7 +30,18 @@ import { useShop } from "@/features/shop/ShopContext";
 import { ShopGate } from "@/features/shop/ShopGate";
 import { ShopHeader } from "@/features/shop/ShopHeader";
 import { useRegister } from "@/features/shop/use-shop";
-import { addDays, dayFromToday, dayLabel, statusLabel, timeLabel, whereLabel } from "@/features/shop/words";
+import {
+  addDays,
+  canDo,
+  dayFromToday,
+  dayLabel,
+  markNotes,
+  outFlagged,
+  outWhereLabel,
+  statusLabel,
+  timeLabel,
+  whereLabel,
+} from "@/features/shop/words";
 import { t } from "@/i18n";
 import { buzz } from "@/lib/haptics";
 import { openWebPage, webPages } from "@/lib/open-web";
@@ -52,6 +65,11 @@ const TONE: Record<AttendanceStatus, PillTone> = {
  * Under it, the places staff mark in from, saved from where the owner stands (not on a shop that
  * marks on its machine), and the setup that lives on the website: the machine and the shop's rules,
  * salary, and piece-work rates. The website's attendance page, on the phone.
+ *
+ * Where the register is TeamVistaa's (it lists `features`), a person's day also says where they went
+ * home from, a mark that reached the register late from a phone with no internet, the marks their
+ * phone made by itself, and why their overtime waits; and the owner can let staff phones mark them
+ * by themselves.
  */
 export default function ShopStaff() {
   const { space } = useTheme();
@@ -160,7 +178,21 @@ export default function ShopStaff() {
                 </View>
               )}
               {data.attendanceMethod !== "MACHINE" ? (
-                <PlacesCard orgId={current.id} places={data.places} onSaved={(places: Place[]) => put({ ...data, places })} />
+                <PlacesCard
+                  orgId={current.id}
+                  places={data.places}
+                  onSaved={(places: Place[]) => put({ ...data, places })}
+                  staff={data.staff.map((d) => ({ staffId: d.staffId, staffName: d.staffName }))}
+                  features={data.features}
+                />
+              ) : null}
+              {canDo(data, "AUTO") && data.attendanceMethod !== "MACHINE" ? (
+                <AutoCard
+                  orgId={current.id}
+                  on={data.autoAttendance === true}
+                  hasPlaces={data.places.length > 0}
+                  onSaved={(on) => put({ ...data, autoAttendance: on })}
+                />
               ) : null}
               <ListGroup title={t("shop.register.onWebsite")}>
                 <ListRow icon="settings" title={t("shop.register.rulesLink")} onPress={() => void openWebPage(webPages.shopAttendance)} testID="website-rules" />
@@ -173,6 +205,47 @@ export default function ShopStaff() {
       </ShopGate>
       <MarkSheet day={open} busy={busy !== null} onMark={(status) => void mark(status)} onClose={() => setOpen(null)} />
     </Screen>
+  );
+}
+
+/**
+ * Whether staff phones mark them in on reaching the shop's places and out on leaving (TeamVistaa's AUTO). Off until
+ * the owner turns it on; then each person still turns it on on their own phone, in the HueVistaa Staff app.
+ */
+function AutoCard({ orgId, on, hasPlaces, onSaved }: { orgId: string; on: boolean; hasPlaces: boolean; onSaved: (on: boolean) => void }) {
+  const { space } = useTheme();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const choose = async (next: boolean) => {
+    setBusy(true);
+    try {
+      const day = await shopApi.saveAutoAttendance(orgId, next);
+      buzz.success();
+      onSaved(day.autoAttendance === true);
+      toast.show(day.autoAttendance ? t("shop.register.autoOn") : t("shop.register.autoOff"), "success");
+    } catch (err) {
+      buzz.warning();
+      toast.show(messageFor(err, t("shop.register.autoFailed")), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card testID="auto-marks" style={{ gap: space.xs }}>
+      <Switch
+        label={t("shop.register.autoTitle")}
+        note={t("shop.register.autoNote")}
+        value={on}
+        onValueChange={(next) => void choose(next)}
+        disabled={busy}
+        testID="auto-marks-switch"
+      />
+      {on && !hasPlaces ? (
+        <Text variant="small" tone="danger" testID="auto-marks-no-places">
+          {t("shop.register.autoNoPlaces")}
+        </Text>
+      ) : null}
+    </Card>
   );
 }
 
@@ -189,11 +262,15 @@ function StaffRow({ day, onPress }: { day: StaffDay; onPress: () => void }) {
     day.missedOut ? t("shop.register.missedOut") : null,
     where,
   ].filter(Boolean) as string[];
+  const outWhere = outAt ? outWhereLabel(day) : null;
+  const notes = markNotes(day);
+  const held = day.overtimeStatus === "PENDING" && day.overtimeHeld === true;
   const label = day.status ? statusLabel(day.status) : t("shop.register.notMarked");
+  const spoken = [...facts, outWhere, ...notes, held ? t("shop.register.overtimeHeld") : null].filter(Boolean) as string[];
   return (
     <PressableScale
       onPress={onPress}
-      accessibilityLabel={`${day.staffName}, ${label}${facts.length ? `. ${facts.join(", ")}` : ""}`}
+      accessibilityLabel={`${day.staffName}, ${label}${spoken.length ? `. ${spoken.join(", ")}` : ""}`}
       testID={`staff-${day.staffId}`}
       style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.rule, borderRadius: radius.md, gap: space.sm }]}
     >
@@ -214,6 +291,24 @@ function StaffRow({ day, onPress }: { day: StaffDay; onPress: () => void }) {
             {facts.join(" · ")}
           </Text>
         ) : null}
+        {outWhere ? (
+          <Text variant="small" tone={outFlagged(day) ? "danger" : "mute"} numberOfLines={1} testID={`out-where-${day.staffId}`}>
+            {outWhere}
+          </Text>
+        ) : null}
+        {notes.map((note) => (
+          <Text key={note} variant="caption" tone="mute">
+            {note}
+          </Text>
+        ))}
+        {held ? (
+          <View style={styles.note} testID={`overtime-held-${day.staffId}`}>
+            <Feather name="pause-circle" size={13} color={colors.fgMute} />
+            <Text variant="small" tone="soft" style={{ flex: 1 }}>
+              {t("shop.register.overtimeHeld")}
+            </Text>
+          </View>
+        ) : null}
         {day.auto ? (
           <Text variant="caption" tone="mute">
             {t("shop.register.byItself")}
@@ -224,6 +319,14 @@ function StaffRow({ day, onPress }: { day: StaffDay; onPress: () => void }) {
             <Feather name="message-square" size={13} color={colors.fgMute} />
             <Text variant="small" tone="soft" style={{ flex: 1 }} numberOfLines={2}>
               {t("shop.register.note", { note: day.staffNote.trim() })}
+            </Text>
+          </View>
+        ) : null}
+        {outWhere && day.outNote?.trim() ? (
+          <View style={styles.note}>
+            <Feather name="message-square" size={13} color={colors.fgMute} />
+            <Text variant="small" tone="soft" style={{ flex: 1 }} numberOfLines={2}>
+              {t("shop.register.outNote", { note: day.outNote.trim() })}
             </Text>
           </View>
         ) : null}

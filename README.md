@@ -13,7 +13,7 @@ shop the team added to it, goes straight into that shop.
 | Tab | What it's for |
 | --- | --- |
 | **Today** | What needs the owner, first: price questions from the staff, and asks for leave. Then today's register (who is in, who isn't marked), and what waits on the website (painters' claims, the godown, painters' payments). When nothing is waiting, it says so. |
-| **Staff** | The register for any day: each person's mark, from where and when, how late, and the note they left when they marked from away. A tap marks a day; **Mark the rest present** covers everyone not marked yet. Under it are the places staff mark in from, and **Save where I am now** saves one from where the owner stands. |
+| **Staff** | The register for any day: each person's mark, from where and when, how late, and the note they left when they marked from away. A tap marks a day; **Mark the rest present** covers everyone not marked yet. Under it are the places staff mark in from, and **Save where I am now** saves one from where the owner stands. On TeamVistaa's register it also shows where each went home from, marks sent late from a phone with no internet or made by the phone itself, and why overtime waits; a customer's site or an area can be saved for chosen people, and a switch lets staff phones mark them by themselves. |
 | **Asks** | Answer a price question in a line the employee reads in the HueVistaa Staff app. Approve leave (paid or without pay), or refuse it with a word. |
 | **Prices** | The shop's price list, searched as it's typed, with the lowest price covered until tapped. Changing prices is on the website. |
 | **Me** | The account, the shop, the shop's website (salaries, claims, the godown book, editing prices), the language, help, sign out. |

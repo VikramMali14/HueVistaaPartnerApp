@@ -1,4 +1,12 @@
-import type { AttendanceCorrection, AttendanceStatus, LeaveRequest, StaffDay } from "@/api/endpoints/shop";
+import type {
+  AttendanceCorrection,
+  AttendanceFeature,
+  AttendanceStatus,
+  LeaveRequest,
+  Place,
+  PlaceKind,
+  StaffDay,
+} from "@/api/endpoints/shop";
 import { t, type MessageKey } from "@/i18n";
 import { istHour, monthName, serverMoment } from "@/lib/dates";
 import { formatRupees } from "@/lib/money";
@@ -150,6 +158,100 @@ export function whereLabel(day: Pick<StaffDay, "location" | "placeName" | "dista
     default:
       return null;
   }
+}
+
+// ── What TeamVistaa's register adds: places of three kinds, going home checked, phones marking ──
+
+/** Whether the shop's register can do this: TeamVistaa's lists what it can, HueVistaa's own staff code nothing. */
+export function canDo(day: { features?: readonly string[] | null } | null | undefined, feature: AttendanceFeature): boolean {
+  return Boolean(day?.features?.includes(feature));
+}
+
+/** Where they were when they went home, in words — "Went home 3.1 km away". Null where nobody checked. */
+export function outWhereLabel(day: Pick<StaffDay, "outLocation" | "outPlaceName" | "outDistanceMetres">): string | null {
+  switch (day.outLocation) {
+    case "AT_PLACE":
+      return t("where.leftPlace", { place: day.outPlaceName?.trim() || t("where.theShop") });
+    case "AWAY": {
+      const distance = distanceLabel(day.outDistanceMetres);
+      return distance ? t("where.leftAway", { distance }) : t("where.leftAwayUnknown");
+    }
+    case "NOT_SHARED":
+      return t("where.leftNotShared");
+    case "MACHINE":
+      return day.outPlaceName?.trim() ? t("where.machineOut", { machine: day.outPlaceName.trim() }) : t("where.machineOutUnnamed");
+    case "REQUEST":
+      return t("where.requestOut");
+    default:
+      return null;
+  }
+}
+
+/** Whether they went home away from the shop's places, or without saying where: the owner looks twice. */
+export function outFlagged(day: Pick<StaffDay, "outLocation">): boolean {
+  return day.outLocation === "AWAY" || day.outLocation === "NOT_SHARED";
+}
+
+/**
+ * How the day's marks reached the register, where it says: late, from a phone that had no internet ("Marked in
+ * 9:58 am with no internet, reached 10:40 am"), or made by their phone by itself.
+ */
+export function markNotes(
+  day: Pick<StaffDay, "checkedInAt" | "checkedOutAt" | "inSentAt" | "outSentAt" | "inAuto" | "outAuto">,
+): string[] {
+  const notes: string[] = [];
+  const inAt = timeLabel(day.checkedInAt);
+  const outAt = timeLabel(day.checkedOutAt);
+  const inSent = timeLabel(day.inSentAt);
+  const outSent = timeLabel(day.outSentAt);
+  if (inAt && inSent) notes.push(t("shop.register.sentLaterIn", { time: inAt, sent: inSent }));
+  if (outAt && outSent) notes.push(t("shop.register.sentLaterOut", { time: outAt, sent: outSent }));
+  if (inAt && day.inAuto && outAt && day.outAuto) notes.push(t("shop.register.byPhoneBoth"));
+  else if (inAt && day.inAuto) notes.push(t("shop.register.byPhoneIn"));
+  else if (outAt && day.outAuto) notes.push(t("shop.register.byPhoneOut"));
+  return notes;
+}
+
+const PLACE_KIND: Record<PlaceKind, MessageKey> = {
+  PLACE: "shop.register.kindPlace",
+  AREA: "shop.register.kindArea",
+  SITE: "shop.register.kindSite",
+};
+
+export function placeKind(place: Pick<Place, "kind"> | null | undefined): PlaceKind {
+  return place?.kind === "AREA" || place?.kind === "SITE" ? place.kind : "PLACE";
+}
+
+/** "Shop or godown", "Area for field staff", "Customer's site". */
+export function placeKindLabel(kind: PlaceKind): string {
+  return t(PLACE_KIND[kind]);
+}
+
+/** "within 150 m", "within 2 km", "within 2.5 km". */
+export function radiusLabel(metres: number): string {
+  if (metres < 1000) return t("shop.register.radius", { n: Math.round(metres) });
+  const km = metres / 1000;
+  return t("shop.register.radiusKm", { n: Number.isInteger(km) ? String(km) : km.toFixed(1) });
+}
+
+/** Who may mark from a place: "Everybody", "Only Mohan", "Only Ramesh and Mohan", "Only Ramesh and 2 others". */
+export function placePeopleLabel(staffIds: readonly string[] | null | undefined, names: ReadonlyMap<string, string>): string {
+  const ids = staffIds ?? [];
+  if (ids.length === 0) return t("shop.register.everybody");
+  const known = ids.map((id) => names.get(id) ?? t("shop.register.someoneLeft"));
+  if (known.length === 1) return t("shop.register.onlyOne", { name: known[0]! });
+  if (known.length === 2) return t("shop.register.onlyTwo", { a: known[0]!, b: known[1]! });
+  return t("shop.register.onlyMany", { name: known[0]!, n: known.length - 1 });
+}
+
+/** A site's days, "20 Nov – 5 Dec", and when they are not now, "… · not today". Null for no days. */
+export function siteDaysLabel(place: Pick<Place, "startsOn" | "endsOn" | "openToday">): string | null {
+  if (!place.startsOn && !place.endsOn) return null;
+  const span =
+    place.startsOn && place.endsOn && place.startsOn !== place.endsOn
+      ? `${shortDay(place.startsOn)} – ${shortDay(place.endsOn)}`
+      : shortDay((place.startsOn ?? place.endsOn)!);
+  return place.openToday === false ? t("shop.register.notToday", { days: span }) : span;
 }
 
 /**

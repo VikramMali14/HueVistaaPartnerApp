@@ -49,6 +49,11 @@ Behind a RETAILER-only guard. The shop on screen is chosen once, and every tab f
   - when they came in and left, how late, whether they never marked out, where they marked from
     ("At Shop", "Punched on Counter machine", "Asked, and you OKed it"), and the note they left
     from away.
+  - where the register is TeamVistaa's (it lists `features`): where they went home from ("Went home
+    3.1 km away", in red when away or without location) with their note, a mark that reached the
+    register late from a phone with no internet ("Marked in 9:58 am with no internet, reached
+    10:40 am"), the marks their phone made by itself ("In and out by their phone"), and why their
+    overtime waits ("Went home away from your places").
   - A tap opens their day in a sheet with the marks, half a day's paid leave among them
     (`PUT …/attendance/{staffId}/{date}`). A mark the shop gave can be cleared; a day the employee
     marked in on stays theirs.
@@ -58,6 +63,16 @@ Behind a RETAILER-only guard. The shop on screen is chosen once, and every tab f
   takes the phone's position, never a made-up one, and saves it as the Shop or the Godown
   (`POST …/attendance/places`). The server wants the phone sure of where it is to within 100 m.
   Not shown where staff mark in on the machine only.
+  - With PLACE_KINDS, each place says what it is (shop or godown, area, customer's site) and a
+    site its days ("20 Nov – 5 Dec", "· not today" outside them). The sheet can also save a
+    **customer's site** where the owner stands — a name, and for today, a week, two weeks or a
+    month — or an **area** round them (1, 2 or 5 km; the phone may be within 500 m for an area).
+  - With PLACE_PEOPLE, each place says who marks there ("Everybody", "Only Mohan"), and a site or
+    an area can be for chosen people only. Changing a place, or putting one on the map, is on the
+    website.
+- **Phones mark staff by themselves** (with AUTO): a switch (`PUT …/attendance/settings` with
+  `autoAttendance`). Each person still turns it on in HueVistaa Staff, on their own phone. With no
+  place saved, it says the phones have nowhere to mark from.
 - **Set up on the website:** the machine, the shop's rules and holidays; salary and advances; and
   piece-work rates — each opens that page of the partner website.
 
@@ -85,7 +100,9 @@ Behind a RETAILER-only guard. The shop on screen is chosen once, and every tab f
     machine — with the times they gave and why. **Approve · mark present** writes the day present
     with those times (`POST …/attendance/corrections/{id}/answer`); **Refuse**.
   - **Overtime to OK** — the day and how long: all of it, fewer half hours with the stepper, or
-    **Not paid** (`PUT …/attendance/{staffId}/{date}/overtime`).
+    **Not paid** (`PUT …/attendance/{staffId}/{date}/overtime`). Overtime TeamVistaa's register held
+    because the person went home away from the shop's places, or without location, says so, with
+    where they went home from and their note.
   - **Piece work to OK** — what a helper wrote down and what it comes to: **Approve · ₹350** or
     **Refuse** (`POST …/piece-work/{id}/answer`). Adding the others who were on the job is on the
     website.

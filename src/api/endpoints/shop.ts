@@ -71,6 +71,17 @@ export interface ShopAlerts {
 export type AttendanceStatus = "PRESENT" | "HALF_DAY" | "ABSENT" | "PAID_LEAVE" | "HALF_PAID_LEAVE" | "WEEK_OFF" | "HOLIDAY";
 /** How the shop's staff mark in: the phone, the shop's fingerprint machine, or either. */
 export type AttendanceMethod = "PHONE" | "MACHINE" | "BOTH";
+/** Where a phone was when it marked: checked against the shop's places, the machine, or an OKed request. */
+export type WhereMarked = "AT_PLACE" | "AWAY" | "NOT_SHARED" | "NOT_CHECKED" | "MACHINE" | "REQUEST";
+
+/**
+ * What the register can do that HueVistaa's own staff code could not — TeamVistaa's lists it, HueVistaa's lists
+ * nothing, and the screens offer each only where it is listed: areas and sites, places for chosen people, going
+ * home checked, marks kept on an offline phone, phones marking by themselves.
+ */
+export type AttendanceFeature = "PLACE_KINDS" | "PLACE_PEOPLE" | "GOING_HOME" | "OFFLINE" | "AUTO";
+/** The shop or a godown; a locality field staff cover; a customer's site, for the days the work lasts. */
+export type PlaceKind = "PLACE" | "AREA" | "SITE";
 
 /** One person's day in the shop's register (backend StaffDayResponse). */
 export interface StaffDay {
@@ -85,7 +96,7 @@ export interface StaffDay {
   checkedInAt?: string | null;
   checkedOutAt?: string | null;
   /** MACHINE: punched on the shop's machine (placeName is the machine's name); REQUEST: a request the shop OKed. */
-  location?: "AT_PLACE" | "AWAY" | "NOT_SHARED" | "NOT_CHECKED" | "MACHINE" | "REQUEST" | null;
+  location?: WhereMarked | null;
   placeName?: string | null;
   distanceMetres?: number | null;
   accuracyMetres?: number | null;
@@ -102,15 +113,56 @@ export interface StaffDay {
   missedOut?: boolean;
   /** The shop's holiday on this day, by name. */
   holiday?: string | null;
+  /** When a mark made on a phone with no internet reached the register; null when it went at once. */
+  inSentAt?: string | null;
+  /** The phone marked them in by itself, on reaching one of their places. */
+  inAuto?: boolean;
+  /** Where the phone was when they went home, checked as coming in is — where the register does (GOING_HOME). */
+  outLocation?: WhereMarked | null;
+  outPlaceName?: string | null;
+  outDistanceMetres?: number | null;
+  outAccuracyMetres?: number | null;
+  /** Where they were, in their words, going home away from the shop's places. */
+  outNote?: string | null;
+  outSentAt?: string | null;
+  outAuto?: boolean;
+  /** The day's overtime waits for the owner because they went home away from their places, or without location. */
+  overtimeHeld?: boolean;
 }
 
-/** A place staff mark themselves present from (the shop, its godown). */
+/** A place staff mark themselves present from: the shop, its godown, an area, a customer's site. */
 export interface Place {
   id: string;
   name: string;
   radiusMetres: number;
   setByName?: string | null;
   updatedAt?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  /** PLACE when not said (HueVistaa's own staff code knows no other). */
+  kind?: PlaceKind | null;
+  /** Who may mark from here; empty for everybody. */
+  staffIds?: string[] | null;
+  /** A site's first and last day. */
+  startsOn?: string | null;
+  endsOn?: string | null;
+  /** Whether marking here counts today: false for a site whose days have not come, or are over. */
+  openToday?: boolean;
+}
+
+/** A place saved from where the owner stands. A name saved before moves that place. */
+export interface PlaceSave {
+  name: string;
+  latitude: number;
+  longitude: number;
+  accuracyMetres: number;
+  /** Where the register can tell them apart (PLACE_KINDS). */
+  kind?: PlaceKind;
+  radiusMetres?: number;
+  /** Who may mark from it, where the register can say (PLACE_PEOPLE); empty for everybody. */
+  staffIds?: string[];
+  startsOn?: string;
+  endsOn?: string;
 }
 
 /** GET /api/organizations/{orgId}/attendance — one day of the register. */
@@ -136,6 +188,13 @@ export interface RegisterDay {
   overtimeWaiting?: number;
   /** The shop's holiday on this day, by name. */
   holiday?: string | null;
+  /** What the register can do (TeamVistaa); absent from HueVistaa's own staff code. */
+  features?: AttendanceFeature[] | string[];
+  /** Whether staff phones may mark them in and out by themselves at their places (AUTO). */
+  autoAttendance?: boolean;
+  /** How many places and areas, and sites not over, the shop may keep. */
+  maxPlaces?: number;
+  maxSites?: number;
 }
 
 // ── Leave ─────────────────────────────────────────────────────────────────────
@@ -298,8 +357,11 @@ export const shopApi = {
   markMany: (orgId: string, date: string, body: { status: AttendanceStatus; staffIds?: string[]; onlyUnmarked?: boolean }) =>
     api.request<RegisterDay>(`api/organizations/${seg(orgId)}/attendance/day/${seg(date)}`, { method: "POST", body }),
   /** Save where this phone is as one of the shop's places ("Shop", "Godown") — a name saved before moves. */
-  savePlace: (orgId: string, body: { name: string; latitude: number; longitude: number; accuracyMetres: number }) =>
+  savePlace: (orgId: string, body: PlaceSave) =>
     api.request<Place[]>(`api/organizations/${seg(orgId)}/attendance/places`, { method: "POST", body }),
+  /** Whether staff phones may mark them in and out by themselves at the shop's places (AUTO). Answers with today. */
+  saveAutoAttendance: (orgId: string, autoAttendance: boolean) =>
+    api.request<RegisterDay>(`api/organizations/${seg(orgId)}/attendance/settings`, { method: "PUT", body: { autoAttendance } }),
 
   // Leave
   leave: (orgId: string) => api.request<LeaveRequest[]>(`api/organizations/${seg(orgId)}/attendance/leave`),
