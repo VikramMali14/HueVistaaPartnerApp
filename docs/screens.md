@@ -53,7 +53,8 @@ Behind a RETAILER-only guard. The shop on screen is chosen once, and every tab f
     3.1 km away", in red when away or without location) with their note, a mark that reached the
     register late from a phone with no internet ("Marked in 9:58 am with no internet, reached
     10:40 am"), the marks their phone made by itself ("In and out by their phone"), and why their
-    overtime waits ("Went home away from your places").
+    overtime waits ("Went home away from your places"). With FORGOT_OUT, a day the register marked
+    out at closing time because going home was never marked says so, in red.
   - A tap opens their day in a sheet with the marks, half a day's paid leave among them
     (`PUT …/attendance/{staffId}/{date}`). A mark the shop gave can be cleared; a day the employee
     marked in on stays theirs.
@@ -73,6 +74,12 @@ Behind a RETAILER-only guard. The shop on screen is chosen once, and every tab f
 - **Phones mark staff by themselves** (with AUTO): a switch (`PUT …/attendance/settings` with
   `autoAttendance`). Each person still turns it on in HueVistaa Staff, on their own phone. With no
   place saved, it says the phones have nowhere to mark from.
+- **When somebody forgets to mark going home** (with FORGOT_OUT; `PUT …/attendance/settings` with
+  `outReminder` or `autoOutAfterMinutes`): a switch to have the staff app remind whoever is still
+  marked in 15 minutes after closing (on unless turned off), and when to mark them out at closing
+  time if they still don't — never, or 1 to 4 hours after closing (2 unless changed; a time set
+  some other way shows as one more choice). With no closing time set, it says to set that on the
+  website first.
 - **Set up on the website:** the machine, the shop's rules and holidays; salary and advances; and
   piece-work rates — each opens that page of the partner website.
 

@@ -10,6 +10,7 @@ import {
   Avatar,
   Button,
   Card,
+  Chip,
   EmptyState,
   ErrorState,
   IconButton,
@@ -31,7 +32,9 @@ import { ShopGate } from "@/features/shop/ShopGate";
 import { ShopHeader } from "@/features/shop/ShopHeader";
 import { useRegister } from "@/features/shop/use-shop";
 import {
+  AUTO_OUT_CHOICES,
   addDays,
+  autoOutLabel,
   canDo,
   dayFromToday,
   dayLabel,
@@ -68,8 +71,9 @@ const TONE: Record<AttendanceStatus, PillTone> = {
  *
  * Where the register is TeamVistaa's (it lists `features`), a person's day also says where they went
  * home from, a mark that reached the register late from a phone with no internet, the marks their
- * phone made by itself, and why their overtime waits; and the owner can let staff phones mark them
- * by themselves.
+ * phone made by itself, and why their overtime waits, or that the register marked them out at closing
+ * time; and the owner can let staff phones mark them by themselves, and choose what happens when
+ * somebody forgets to mark going home.
  */
 export default function ShopStaff() {
   const { space } = useTheme();
@@ -85,6 +89,10 @@ export default function ShopStaff() {
 
   const put = (next: RegisterDay) => {
     if (shop) queryClient.setQueryData<RegisterDay>(keys.register(shop.id, date), next);
+  };
+  /** The shop's settings changed: the day shown keeps its marks, whatever came in meanwhile. */
+  const putSettings = (fields: Partial<RegisterDay>) => {
+    if (shop) queryClient.setQueryData<RegisterDay>(keys.register(shop.id, date), (cur) => (cur ? { ...cur, ...fields } : cur));
   };
   const putDay = (day: StaffDay) => {
     if (!shop) return;
@@ -194,6 +202,13 @@ export default function ShopStaff() {
                   onSaved={(on) => put({ ...data, autoAttendance: on })}
                 />
               ) : null}
+              {canDo(data, "FORGOT_OUT") ? (
+                <ForgotOutCard
+                  orgId={current.id}
+                  day={data}
+                  onSaved={(next) => putSettings({ outReminder: next.outReminder, autoOutAfterMinutes: next.autoOutAfterMinutes })}
+                />
+              ) : null}
               <ListGroup title={t("shop.register.onWebsite")}>
                 <ListRow icon="settings" title={t("shop.register.rulesLink")} onPress={() => void openWebPage(webPages.shopAttendance)} testID="website-rules" />
                 <ListRow icon="credit-card" title={t("shop.register.salaryLink")} onPress={() => void openWebPage(webPages.shopSalary)} testID="website-salary" />
@@ -245,6 +260,80 @@ function AutoCard({ orgId, on, hasPlaces, onSaved }: { orgId: string; on: boolea
           {t("shop.register.autoNoPlaces")}
         </Text>
       ) : null}
+    </Card>
+  );
+}
+
+/**
+ * Somebody who forgets to mark going home (TeamVistaa's FORGOT_OUT): reminded by the staff app 15 minutes after
+ * closing, unless the owner turns that off; and, if they still never mark it, marked out at closing time a while
+ * after — 2 hours unless changed, or never. Both go by the shop's closing time, set on the website. The website's
+ * card of the same name, on the phone.
+ */
+function ForgotOutCard({ orgId, day, onSaved }: { orgId: string; day: RegisterDay; onSaved: (next: RegisterDay) => void }) {
+  const { space } = useTheme();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const reminds = day.outReminder !== false;
+  const after = day.autoOutAfterMinutes ?? 120;
+  // A time set some other way is shown among the choices, chosen.
+  const choices = AUTO_OUT_CHOICES.includes(after) ? AUTO_OUT_CHOICES : [...AUTO_OUT_CHOICES, after].sort((a, b) => a - b);
+
+  const save = async (body: { outReminder?: boolean; autoOutAfterMinutes?: number }) => {
+    setBusy(true);
+    try {
+      onSaved(await shopApi.saveForgotOut(orgId, body));
+      buzz.success();
+      toast.show(t("shop.register.forgotSaved"), "success");
+    } catch (err) {
+      buzz.warning();
+      toast.show(messageFor(err, t("shop.register.forgotFailed")), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card testID="forgot-out" style={{ gap: space.sm }}>
+      <Text variant="bodyStrong" accessibilityRole="header">
+        {t("shop.register.forgotTitle")}
+      </Text>
+      {!day.shiftEnd ? (
+        <Text variant="small" tone="danger" testID="forgot-out-no-closing">
+          {t("shop.register.forgotNoClosing")}
+        </Text>
+      ) : null}
+      <Switch
+        label={t("shop.register.forgotRemind")}
+        note={t("shop.register.forgotRemindNote")}
+        value={reminds}
+        onValueChange={(next) => void save({ outReminder: next })}
+        disabled={busy}
+        testID="forgot-out-remind"
+      />
+      <View style={{ gap: space.xs }}>
+        <Text variant="fieldLabel">{t("shop.register.forgotAfter")}</Text>
+        <View style={[styles.chips, { gap: space.xs }]}>
+          {choices.map((m) => (
+            <Chip
+              key={m}
+              label={autoOutLabel(m)}
+              role="radio"
+              selected={after === m}
+              disabled={busy}
+              onPress={() => {
+                if (m === after) return;
+                buzz.select();
+                void save({ autoOutAfterMinutes: m });
+              }}
+              testID={`forgot-out-after-${m}`}
+            />
+          ))}
+        </View>
+      </View>
+      <Text variant="small" tone="mute">
+        {t("shop.register.forgotNote")}
+      </Text>
     </Card>
   );
 }
@@ -340,4 +429,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "flex-start", padding: 14, borderWidth: hairline },
   line: { flexDirection: "row", alignItems: "center", gap: 8 },
   note: { flexDirection: "row", alignItems: "center", gap: 6 },
+  chips: { flexDirection: "row", flexWrap: "wrap" },
 });

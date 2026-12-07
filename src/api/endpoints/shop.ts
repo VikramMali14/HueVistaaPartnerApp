@@ -73,13 +73,16 @@ export type AttendanceStatus = "PRESENT" | "HALF_DAY" | "ABSENT" | "PAID_LEAVE" 
 export type AttendanceMethod = "PHONE" | "MACHINE" | "BOTH";
 /** Where a phone was when it marked: checked against the shop's places, the machine, or an OKed request. */
 export type WhereMarked = "AT_PLACE" | "AWAY" | "NOT_SHARED" | "NOT_CHECKED" | "MACHINE" | "REQUEST";
+/** Where they went home from, as coming in — or CLOSING_TIME: never marked, so the register put the shop's closing time. */
+export type WhereWentHome = WhereMarked | "CLOSING_TIME";
 
 /**
  * What the register can do that HueVistaa's own staff code could not — TeamVistaa's lists it, HueVistaa's lists
  * nothing, and the screens offer each only where it is listed: areas and sites, places for chosen people, going
- * home checked, marks kept on an offline phone, phones marking by themselves.
+ * home checked, marks kept on an offline phone, phones marking by themselves, and somebody who forgets to mark
+ * going home reminded, then marked out at closing time.
  */
-export type AttendanceFeature = "PLACE_KINDS" | "PLACE_PEOPLE" | "GOING_HOME" | "OFFLINE" | "AUTO";
+export type AttendanceFeature = "PLACE_KINDS" | "PLACE_PEOPLE" | "GOING_HOME" | "OFFLINE" | "AUTO" | "FORGOT_OUT";
 /** The shop or a godown; a locality field staff cover; a customer's site, for the days the work lasts. */
 export type PlaceKind = "PLACE" | "AREA" | "SITE";
 
@@ -117,8 +120,11 @@ export interface StaffDay {
   inSentAt?: string | null;
   /** The phone marked them in by itself, on reaching one of their places. */
   inAuto?: boolean;
-  /** Where the phone was when they went home, checked as coming in is — where the register does (GOING_HOME). */
-  outLocation?: WhereMarked | null;
+  /**
+   * Where the phone was when they went home, checked as coming in is — where the register does (GOING_HOME); or
+   * CLOSING_TIME, never marked, so the register put closing time (FORGOT_OUT): their own going home replaces it.
+   */
+  outLocation?: WhereWentHome | null;
   outPlaceName?: string | null;
   outDistanceMetres?: number | null;
   outAccuracyMetres?: number | null;
@@ -192,6 +198,10 @@ export interface RegisterDay {
   features?: AttendanceFeature[] | string[];
   /** Whether staff phones may mark them in and out by themselves at their places (AUTO). */
   autoAttendance?: boolean;
+  /** Whether somebody still marked in 15 minutes after closing is reminded to mark going home (FORGOT_OUT). On by default. */
+  outReminder?: boolean;
+  /** How long after closing somebody who never marked going home is marked out at closing time; 0 for never (FORGOT_OUT). */
+  autoOutAfterMinutes?: number;
   /** How many places and areas, and sites not over, the shop may keep. */
   maxPlaces?: number;
   maxSites?: number;
@@ -362,6 +372,12 @@ export const shopApi = {
   /** Whether staff phones may mark them in and out by themselves at the shop's places (AUTO). Answers with today. */
   saveAutoAttendance: (orgId: string, autoAttendance: boolean) =>
     api.request<RegisterDay>(`api/organizations/${seg(orgId)}/attendance/settings`, { method: "PUT", body: { autoAttendance } }),
+  /**
+   * Somebody who forgets to mark going home (FORGOT_OUT): whether they are reminded, and how long after closing they
+   * are marked out at closing time (0 for never; otherwise half an hour to 12 hours). Answers with today.
+   */
+  saveForgotOut: (orgId: string, body: { outReminder?: boolean; autoOutAfterMinutes?: number }) =>
+    api.request<RegisterDay>(`api/organizations/${seg(orgId)}/attendance/settings`, { method: "PUT", body }),
 
   // Leave
   leave: (orgId: string) => api.request<LeaveRequest[]>(`api/organizations/${seg(orgId)}/attendance/leave`),

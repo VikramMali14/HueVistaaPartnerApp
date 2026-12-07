@@ -182,14 +182,33 @@ export function outWhereLabel(day: Pick<StaffDay, "outLocation" | "outPlaceName"
       return day.outPlaceName?.trim() ? t("where.machineOut", { machine: day.outPlaceName.trim() }) : t("where.machineOutUnnamed");
     case "REQUEST":
       return t("where.requestOut");
+    case "CLOSING_TIME":
+      return t("where.closingTime");
     default:
       return null;
   }
 }
 
-/** Whether they went home away from the shop's places, or without saying where: the owner looks twice. */
+/**
+ * Whether they went home away from the shop's places, or without saying where, or never marked it and the register
+ * put closing time: the owner looks twice.
+ */
 export function outFlagged(day: Pick<StaffDay, "outLocation">): boolean {
-  return day.outLocation === "AWAY" || day.outLocation === "NOT_SHARED";
+  return day.outLocation === "AWAY" || day.outLocation === "NOT_SHARED" || day.outLocation === "CLOSING_TIME";
+}
+
+/** How long after closing the owner can have somebody who never marked going home marked out (FORGOT_OUT); 0 is never. */
+export const AUTO_OUT_CHOICES: readonly number[] = [0, 60, 120, 180, 240];
+
+/** "Never", "1 hour after closing", "1½ hours after closing" — any time the register keeps, set here or elsewhere. */
+export function autoOutLabel(minutes: number): string {
+  if (minutes <= 0) return t("shop.register.forgotNever");
+  if (minutes < 60) return t("shop.register.forgotMinutes", { n: minutes });
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (rest === 0) return hours === 1 ? t("shop.register.forgotHourOne") : t("shop.register.forgotHours", { n: hours });
+  if (rest === 30) return t("shop.register.forgotHoursHalf", { n: hours });
+  return t("shop.register.forgotHoursMinutes", { h: hours, m: rest });
 }
 
 /**

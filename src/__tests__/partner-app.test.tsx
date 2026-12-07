@@ -69,6 +69,7 @@ const mockShop = {
   markMany: jest.fn<Promise<RegisterDay>, [string, string, Record<string, unknown>]>(),
   savePlace: jest.fn(),
   saveAutoAttendance: jest.fn(),
+  saveForgotOut: jest.fn(),
   leave: jest.fn<Promise<LeaveRequest[]>, [string]>(),
   answerLeave: jest.fn<Promise<LeaveRequest>, [string, string, Record<string, unknown>]>(),
   staff: jest.fn(),
@@ -623,6 +624,7 @@ describe("the register", () => {
     renderRouter("./app", { initialUrl: "/shop/staff" });
     await waitFor(() => expect(screen.getByTestId("place-save")).toBeTruthy());
     expect(screen.queryByTestId("auto-marks")).toBeNull();
+    expect(screen.queryByTestId("forgot-out")).toBeNull();
     fireEvent.press(screen.getByTestId("place-save"));
     await waitFor(() => expect(screen.getByTestId("place-name-shop")).toBeTruthy());
     expect(screen.queryByTestId("place-name-site")).toBeNull();
@@ -643,6 +645,78 @@ describe("the register", () => {
     // No place saved yet: the phones have nowhere to mark from.
     expect(screen.getByTestId("auto-marks-no-places")).toBeTruthy();
     await waitFor(() => expect(screen.getByText("Staff can turn it on in their app now.")).toBeTruthy());
+  });
+
+  it("lets the owner choose what happens when somebody forgets to mark going home", async () => {
+    const forgets = { features: ["GOING_HOME", "FORGOT_OUT"], shiftStart: "10:00", shiftEnd: "20:00", outReminder: true, autoOutAfterMinutes: 120 };
+    mockShop.register.mockResolvedValue(registerDay([SURESH_IN, MOHAN], forgets));
+    mockShop.saveForgotOut
+      .mockResolvedValueOnce(registerDay([SURESH_IN, MOHAN], { ...forgets, outReminder: false }))
+      .mockResolvedValueOnce(registerDay([SURESH_IN, MOHAN], { ...forgets, outReminder: false, autoOutAfterMinutes: 0 }));
+    renderRouter("./app", { initialUrl: "/shop/staff" });
+
+    await waitFor(() => expect(screen.getByTestId("forgot-out")).toBeTruthy());
+    expect(screen.getByText("When somebody forgets to mark going home")).toBeTruthy();
+    expect(screen.queryByTestId("forgot-out-no-closing")).toBeNull();
+    expect(screen.getByTestId("forgot-out-remind").props.value).toBe(true);
+    expect(screen.getByTestId("forgot-out-after-120").props.accessibilityState).toMatchObject({ checked: true });
+    expect(screen.getByTestId("forgot-out-after-0")).toHaveTextContent("Never");
+
+    fireEvent(screen.getByTestId("forgot-out-remind"), "valueChange", false);
+    await waitFor(() => expect(mockShop.saveForgotOut).toHaveBeenCalledWith("o1", { outReminder: false }));
+    await waitFor(() => expect(screen.getByTestId("forgot-out-remind").props.value).toBe(false));
+    await waitFor(() => expect(screen.getByText("Saved.")).toBeTruthy());
+
+    // The choice already made sends nothing.
+    fireEvent.press(screen.getByTestId("forgot-out-after-120"));
+    expect(mockShop.saveForgotOut).toHaveBeenCalledTimes(1);
+
+    fireEvent.press(screen.getByTestId("forgot-out-after-0"));
+    await waitFor(() => expect(mockShop.saveForgotOut).toHaveBeenLastCalledWith("o1", { autoOutAfterMinutes: 0 }));
+    await waitFor(() => expect(screen.getByTestId("forgot-out-after-0").props.accessibilityState).toMatchObject({ checked: true }));
+    expect(screen.getByTestId("forgot-out-after-120").props.accessibilityState).toMatchObject({ checked: false });
+  });
+
+  it("says closing time comes first, keeps a time set elsewhere among the choices, and keeps the setting when saving fails", async () => {
+    mockShop.register.mockResolvedValue(registerDay([SURESH_IN, MOHAN], { features: ["FORGOT_OUT"], shiftEnd: null, autoOutAfterMinutes: 90 }));
+    mockShop.saveForgotOut.mockRejectedValue(new Error("down"));
+    renderRouter("./app", { initialUrl: "/shop/staff" });
+
+    await waitFor(() => expect(screen.getByTestId("forgot-out-no-closing")).toBeTruthy());
+    // On unless the owner turned it off.
+    expect(screen.getByTestId("forgot-out-remind").props.value).toBe(true);
+    expect(screen.getByTestId("forgot-out-after-90")).toHaveTextContent("1½ hours after closing");
+    expect(screen.getByTestId("forgot-out-after-90").props.accessibilityState).toMatchObject({ checked: true });
+
+    fireEvent(screen.getByTestId("forgot-out-remind"), "valueChange", false);
+    await waitFor(() => expect(screen.getByText("Couldn't change that. Try again.")).toBeTruthy());
+    expect(screen.getByTestId("forgot-out-remind").props.value).toBe(true);
+  });
+
+  it("says when the register marked somebody out at closing time", async () => {
+    mockShop.register.mockResolvedValue(
+      registerDay(
+        [
+          staffDay("s1", "Suresh", {
+            status: "PRESENT",
+            markedBy: "STAFF",
+            checkedInAt: `${TODAY}T10:02:00`,
+            location: "AT_PLACE",
+            placeName: "Shop",
+            checkedOutAt: `${TODAY}T20:00:00`,
+            outLocation: "CLOSING_TIME",
+          }),
+          MOHAN,
+        ],
+        { features: ["GOING_HOME", "FORGOT_OUT"], shiftEnd: "20:00" },
+      ),
+    );
+    renderRouter("./app", { initialUrl: "/shop/staff" });
+    await waitFor(() => expect(screen.getByTestId("staff-s1")).toBeTruthy());
+
+    expect(screen.getByTestId("out-where-s1")).toHaveTextContent("Marked out at closing time — going home wasn't marked");
+    expect(within(screen.getByTestId("staff-s1")).getByText(/Out 8:00 pm/)).toBeTruthy();
+    expect(within(screen.getByTestId("staff-s1")).queryByText(/Didn't mark out/)).toBeNull();
   });
 
   it("saves no place when the phone can't say where it is", async () => {

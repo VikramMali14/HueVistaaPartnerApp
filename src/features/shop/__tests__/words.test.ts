@@ -1,6 +1,8 @@
 import { setLanguage } from "@/i18n";
 
 import {
+  AUTO_OUT_CHOICES,
+  autoOutLabel,
   canDo,
   markNotes,
   outFlagged,
@@ -31,16 +33,39 @@ describe("what TeamVistaa's register adds, in words", () => {
     expect(outWhereLabel({ outLocation: "NOT_SHARED" })).toBe("Went home without location");
     expect(outWhereLabel({ outLocation: "MACHINE", outPlaceName: "Counter" })).toBe("Punched out on Counter");
     expect(outWhereLabel({ outLocation: "REQUEST" })).toBe("Time out asked, and you OKed it");
+    // Never marked: the register put closing time.
+    expect(outWhereLabel({ outLocation: "CLOSING_TIME" })).toBe("Marked out at closing time — going home wasn't marked");
     // An old app, or HueVistaa's own staff code: nothing to say.
     expect(outWhereLabel({ outLocation: "NOT_CHECKED" })).toBeNull();
     expect(outWhereLabel({})).toBeNull();
 
     expect(outFlagged({ outLocation: "AWAY" })).toBe(true);
     expect(outFlagged({ outLocation: "NOT_SHARED" })).toBe(true);
+    expect(outFlagged({ outLocation: "CLOSING_TIME" })).toBe(true);
     expect(outFlagged({ outLocation: "AT_PLACE" })).toBe(false);
 
     setLanguage("hi");
     expect(outWhereLabel({ outLocation: "AWAY", outDistanceMetres: 3100 })).toBe("3.1 कि.मी. दूर से घर गए");
+    expect(outWhereLabel({ outLocation: "CLOSING_TIME" })).toBe("जाने का समय नहीं लगाया, इसलिए दुकान बंद होने का समय लगा");
+  });
+
+  it("says how long after closing somebody who never marked going home is marked out", () => {
+    expect(AUTO_OUT_CHOICES.map(autoOutLabel)).toEqual([
+      "Never",
+      "1 hour after closing",
+      "2 hours after closing",
+      "3 hours after closing",
+      "4 hours after closing",
+    ]);
+    // Set some other way: the register keeps anything from half an hour to 12 hours.
+    expect(autoOutLabel(45)).toBe("45 minutes after closing");
+    expect(autoOutLabel(90)).toBe("1½ hours after closing");
+    expect(autoOutLabel(100)).toBe("1 h 40 min after closing");
+
+    setLanguage("hi");
+    expect(autoOutLabel(0)).toBe("कभी नहीं");
+    expect(autoOutLabel(120)).toBe("बंद होने के 2 घंटे बाद");
+    expect(autoOutLabel(90)).toBe("बंद होने के 1½ घंटे बाद");
   });
 
   it("says when a mark reached the register late, and which their phone made by itself", () => {
