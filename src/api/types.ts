@@ -107,7 +107,6 @@ export interface PhoneMoveResponse {
   projectsMoved: number;
   imagesMoved: number;
   projectAllowanceMoved: number;
-  aiCreditsMoved: number;
 }
 
 /** The backend's error body (GlobalExceptionHandler). */
