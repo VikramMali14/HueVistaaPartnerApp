@@ -82,7 +82,16 @@ export type WhereWentHome = WhereMarked | "CLOSING_TIME";
  * home checked, marks kept on an offline phone, phones marking by themselves, and somebody who forgets to mark
  * going home reminded, then marked out at closing time.
  */
-export type AttendanceFeature = "PLACE_KINDS" | "PLACE_PEOPLE" | "GOING_HOME" | "OFFLINE" | "AUTO" | "FORGOT_OUT";
+export type AttendanceFeature =
+  | "PLACE_KINDS"
+  | "PLACE_PEOPLE"
+  | "GOING_HOME"
+  | "OFFLINE"
+  | "AUTO"
+  | "FORGOT_OUT"
+  | "HOLIDAY_LISTS"
+  | "HISTORY"
+  | "TRENDS";
 /** The shop or a godown; a locality field staff cover; a customer's site, for the days the work lasts. */
 export type PlaceKind = "PLACE" | "AREA" | "SITE";
 
@@ -205,6 +214,46 @@ export interface RegisterDay {
   /** How many places and areas, and sites not over, the shop may keep. */
   maxPlaces?: number;
   maxSites?: number;
+}
+
+// ── Late and absent, month by month ───────────────────────────────────────────
+
+/** One person's month, or everybody's, counted as the register counts them (TRENDS). */
+export interface AttendanceTrendMonth {
+  /** "2026-11". */
+  month: string;
+  /** False for a month before they started or after they left. */
+  worked: boolean;
+  /** Days that were theirs to work: every day counted but week offs and the shop's holidays. */
+  workDays: number;
+  present: number;
+  halfDays: number;
+  absent: number;
+  /** Paid leave, a half day of it counting half. */
+  leave: number;
+  notMarked: number;
+  /** Days they came late, and the minutes it came to. */
+  late: number;
+  lateMinutes: number;
+}
+
+export interface AttendanceTrendPerson {
+  staffId: string;
+  name: string;
+  current: boolean;
+  /** On their own timing: never late. */
+  ownTiming: boolean;
+  /** One per month, in the order of AttendanceTrends.months. */
+  months: AttendanceTrendMonth[];
+}
+
+/** GET /api/organizations/{orgId}/attendance/trends — coming late and staying away, month by month. */
+export interface AttendanceTrends {
+  /** Oldest first; the last is this month, counted to today. */
+  months: string[];
+  staff: AttendanceTrendPerson[];
+  /** Everybody together. */
+  shop: AttendanceTrendMonth[];
 }
 
 // ── Leave ─────────────────────────────────────────────────────────────────────
@@ -378,6 +427,10 @@ export const shopApi = {
    */
   saveForgotOut: (orgId: string, body: { outReminder?: boolean; autoOutAfterMinutes?: number }) =>
     api.request<RegisterDay>(`api/organizations/${seg(orgId)}/attendance/settings`, { method: "PUT", body }),
+
+  /** The last `months` months (2 to 12), this one counted to today (TRENDS). */
+  trends: (orgId: string, months: number) =>
+    api.request<AttendanceTrends>(`api/organizations/${seg(orgId)}/attendance/trends`, { query: { months } }),
 
   // Leave
   leave: (orgId: string) => api.request<LeaveRequest[]>(`api/organizations/${seg(orgId)}/attendance/leave`),

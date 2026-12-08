@@ -14,6 +14,8 @@ export const webPages = {
   shopStaff: `${env.partnerOrigin}/staff`,
   /** The register's settings: the fingerprint machine, the shop's rules, holidays and places. */
   shopAttendance: `${env.partnerOrigin}/staff/attendance`,
+  /** The register's month, with late and absent days for 6 or 12 months under it. */
+  shopAttendanceMonth: `${env.partnerOrigin}/staff/attendance?view=month`,
   shopSalary: `${env.partnerOrigin}/staff/salary`,
   shopPieceWork: `${env.partnerOrigin}/staff/piece-work`,
   shopPriceList: `${env.partnerOrigin}/price-list`,

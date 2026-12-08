@@ -30,6 +30,7 @@ import { PlacesCard } from "@/features/shop/PlacesCard";
 import { useShop } from "@/features/shop/ShopContext";
 import { ShopGate } from "@/features/shop/ShopGate";
 import { ShopHeader } from "@/features/shop/ShopHeader";
+import { TrendsCard } from "@/features/shop/TrendsCard";
 import { useRegister } from "@/features/shop/use-shop";
 import {
   AUTO_OUT_CHOICES,
@@ -73,7 +74,7 @@ const TONE: Record<AttendanceStatus, PillTone> = {
  * home from, a mark that reached the register late from a phone with no internet, the marks their
  * phone made by itself, and why their overtime waits, or that the register marked them out at closing
  * time; and the owner can let staff phones mark them by themselves, and choose what happens when
- * somebody forgets to mark going home.
+ * somebody forgets to mark going home; and, under the day, see who came late or stayed away most these three months.
  */
 export default function ShopStaff() {
   const { space } = useTheme();
@@ -102,6 +103,7 @@ export default function ShopStaff() {
     // The counts are the server's to work out: read the day again behind the change.
     void queryClient.invalidateQueries({ queryKey: keys.register(shop.id, date) });
     void queryClient.invalidateQueries({ queryKey: keys.shopAlerts });
+    void queryClient.invalidateQueries({ queryKey: keys.shopTrends(shop.id) });
   };
 
   const mark = async (status: AttendanceStatus | null) => {
@@ -125,6 +127,7 @@ export default function ShopStaff() {
     setBusy("all");
     try {
       put(await shopApi.markMany(shop.id, date, { status: "PRESENT", onlyUnmarked: true }));
+      void queryClient.invalidateQueries({ queryKey: keys.shopTrends(shop.id) });
       buzz.success();
       toast.show(t("shop.register.markAllDone"), "success");
     } catch (err) {
@@ -185,6 +188,7 @@ export default function ShopStaff() {
                   ))}
                 </View>
               )}
+              {canDo(data, "TRENDS") && data.staff.length > 0 ? <TrendsCard orgId={current.id} /> : null}
               {data.attendanceMethod !== "MACHINE" ? (
                 <PlacesCard
                   orgId={current.id}

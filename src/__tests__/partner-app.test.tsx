@@ -10,6 +10,8 @@ import { fireEvent, renderRouter, screen, waitFor, within } from "expo-router/te
 
 import type {
   AttendanceCorrection,
+  AttendanceTrendMonth,
+  AttendanceTrends,
   LeaveRequest,
   PieceEntry,
   PriceList,
@@ -70,6 +72,7 @@ const mockShop = {
   savePlace: jest.fn(),
   saveAutoAttendance: jest.fn(),
   saveForgotOut: jest.fn(),
+  trends: jest.fn<Promise<AttendanceTrends>, [string, number]>(),
   leave: jest.fn<Promise<LeaveRequest[]>, [string]>(),
   answerLeave: jest.fn<Promise<LeaveRequest>, [string, string, Record<string, unknown>]>(),
   staff: jest.fn(),
@@ -625,10 +628,122 @@ describe("the register", () => {
     await waitFor(() => expect(screen.getByTestId("place-save")).toBeTruthy());
     expect(screen.queryByTestId("auto-marks")).toBeNull();
     expect(screen.queryByTestId("forgot-out")).toBeNull();
+    expect(screen.queryByTestId("trends")).toBeNull();
+    expect(mockShop.trends).not.toHaveBeenCalled();
     fireEvent.press(screen.getByTestId("place-save"));
     await waitFor(() => expect(screen.getByTestId("place-name-shop")).toBeTruthy());
     expect(screen.queryByTestId("place-name-site")).toBeNull();
     expect(screen.queryByTestId("place-name-area")).toBeNull();
+  });
+
+  describe("late and absent", () => {
+    const month = (m: string, extra: Partial<AttendanceTrendMonth> = {}): AttendanceTrendMonth => ({
+      month: m,
+      worked: true,
+      workDays: 25,
+      present: 25,
+      halfDays: 0,
+      absent: 0,
+      leave: 0,
+      notMarked: 0,
+      late: 0,
+      lateMinutes: 0,
+      ...extra,
+    });
+    const TRENDS: AttendanceTrends = {
+      months: ["2026-10", "2026-11", "2026-12"],
+      staff: [
+        {
+          staffId: "s2",
+          name: "Mohan",
+          current: true,
+          ownTiming: false,
+          months: [month("2026-10", { worked: false }), month("2026-11", { absent: 3 }), month("2026-12", { late: 1, lateMinutes: 10 })],
+        },
+        {
+          staffId: "s1",
+          name: "Suresh",
+          current: true,
+          ownTiming: false,
+          months: [month("2026-10", { late: 4, lateMinutes: 50 }), month("2026-11", { late: 2, lateMinutes: 25, absent: 1 }), month("2026-12", { late: 1, lateMinutes: 5 })],
+        },
+        {
+          staffId: "s3",
+          name: "Anil",
+          current: false,
+          ownTiming: true,
+          months: [month("2026-10", { absent: 5 }), month("2026-11", { worked: false }), month("2026-12", { worked: false })],
+        },
+      ],
+      shop: [
+        month("2026-10", { late: 4, lateMinutes: 50, absent: 5 }),
+        month("2026-11", { late: 2, lateMinutes: 25, absent: 4 }),
+        month("2026-12", { late: 2, lateMinutes: 15 }),
+      ],
+    };
+    const order = () => screen.getAllByTestId(/^trends-s\d$/).map((row) => row.props.testID as string);
+
+    it("shows who came late or stayed away most these three months, and reads them again after a mark", async () => {
+      mockShop.register.mockResolvedValue(registerDay([SURESH_IN, MOHAN], { features: ["TRENDS"] }));
+      mockShop.trends.mockResolvedValue(TRENDS);
+      mockShop.mark.mockResolvedValue(staffDay("s2", "Mohan", { status: "ABSENT", markedBy: "SHOP" }));
+      renderRouter("./app", { initialUrl: "/shop/staff" });
+
+      await waitFor(() => expect(screen.getByTestId("trends-s1")).toBeTruthy());
+      expect(mockShop.trends).toHaveBeenCalledWith("o1", 3);
+      // Days late, most first; Anil keeps his own timing, so is never late.
+      expect(order()).toEqual(["trends-s1", "trends-s2", "trends-s3"]);
+      expect(screen.getByTestId("trends-everybody").props.accessibilityLabel).toBe(
+        "Everybody. Oct: 4 days late. Nov: 2 days late. Dec so far: 2 days late",
+      );
+      expect(screen.getByTestId("trends-s1").props.accessibilityLabel).toBe("Suresh. Oct: 4 days late. Nov: 2 days late. Dec so far: 1 day late");
+      expect(within(screen.getByTestId("trends-s1")).getByText("1 h 20 min late in all")).toBeTruthy();
+      expect(screen.getByTestId("trends-s2").props.accessibilityLabel).toBe("Mohan. Oct: not on the staff. Nov: 0 days late. Dec so far: 1 day late");
+      expect(screen.getByTestId("trends-s3").props.accessibilityLabel).toBe("Anil. on their own timing, never late");
+      expect(within(screen.getByTestId("trends-s3")).getByText("Left · Own timing")).toBeTruthy();
+
+      fireEvent.press(screen.getByRole("tab", { name: "Days absent" }));
+      await waitFor(() => expect(order()).toEqual(["trends-s3", "trends-s2", "trends-s1"]));
+      expect(screen.getByTestId("trends-s2").props.accessibilityLabel).toBe(
+        "Mohan. Oct: not on the staff. Nov: absent 3 of 25 days. Dec so far: absent 0 of 25 days",
+      );
+      expect(screen.getByTestId("trends-s3").props.accessibilityLabel).toBe(
+        "Anil. Oct: absent 5 of 25 days. Nov: not on the staff. Dec so far: not on the staff",
+      );
+      expect(within(screen.getByTestId("trends-s1")).queryByText(/late in all/)).toBeNull();
+
+      fireEvent.press(screen.getByTestId("trends-website"));
+      await waitFor(() =>
+        expect(mockBrowser.openBrowserAsync).toHaveBeenCalledWith(expect.stringMatching(/\/staff\/attendance\?view=month$/), expect.anything()),
+      );
+
+      // A mark changes this month's count: the card reads them again.
+      fireEvent.press(screen.getByTestId("staff-s2"));
+      await waitFor(() => expect(screen.getByTestId("mark-sheet")).toBeTruthy());
+      fireEvent.press(screen.getByTestId("mark-ABSENT"));
+      await waitFor(() => expect(mockShop.trends).toHaveBeenCalledTimes(2));
+    });
+
+    it("says when they couldn't be read, and tries again at a tap", async () => {
+      mockShop.register.mockResolvedValue(registerDay([SURESH_IN, MOHAN], { features: ["TRENDS"] }));
+      mockShop.trends.mockRejectedValueOnce(new ApiError("http", 403, "Only the shop's owner or a manager can see this.")).mockResolvedValue(TRENDS);
+      renderRouter("./app", { initialUrl: "/shop/staff" });
+
+      await waitFor(() => expect(screen.getByTestId("trends-failed")).toHaveTextContent("Couldn't load the late and absent days."));
+      fireEvent.press(screen.getByTestId("trends-retry"));
+      await waitFor(() => expect(screen.getByTestId("trends-s1")).toBeTruthy());
+    });
+
+    it("says so when nobody was on the staff, and shows the card in Hindi", async () => {
+      // The language chosen on the phone, as the app reads it at start.
+      await AsyncStorage.setItem("hv.language", "hi");
+      mockShop.register.mockResolvedValue(registerDay([SURESH_IN, MOHAN], { features: ["TRENDS"] }));
+      mockShop.trends.mockResolvedValue({ ...TRENDS, staff: [] });
+      renderRouter("./app", { initialUrl: "/shop/staff" });
+
+      await waitFor(() => expect(screen.getByTestId("trends-nobody")).toHaveTextContent("इन महीनों में आपके स्टाफ़ में कोई नहीं था।"));
+      expect(screen.getByText("देर से आना और ग़ैरहाज़िरी")).toBeTruthy();
+    });
   });
 
   it("lets staff phones mark them by themselves, at a switch", async () => {
