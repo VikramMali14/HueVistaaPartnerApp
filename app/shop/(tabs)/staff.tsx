@@ -215,7 +215,20 @@ export default function ShopStaff() {
               ) : null}
               <ListGroup title={t("shop.register.onWebsite")}>
                 <ListRow icon="settings" title={t("shop.register.rulesLink")} onPress={() => void openWebPage(webPages.shopAttendance)} testID="website-rules" />
-                <ListRow icon="credit-card" title={t("shop.register.salaryLink")} onPress={() => void openWebPage(webPages.shopSalary)} testID="website-salary" />
+                <ListRow
+                  icon="calendar"
+                  title={t("shop.register.monthLink")}
+                  detail={canDo(data, "EXPORTS") ? t("shop.register.toKeepExcel") : t("shop.register.toKeep")}
+                  onPress={() => void openWebPage(webPages.shopAttendanceMonth)}
+                  testID="website-month"
+                />
+                <ListRow
+                  icon="credit-card"
+                  title={t("shop.register.salaryLink")}
+                  detail={canDo(data, "EXPORTS") ? t("shop.register.toKeepExcel") : t("shop.register.toKeep")}
+                  onPress={() => void openWebPage(webPages.shopSalary)}
+                  testID="website-salary"
+                />
                 <ListRow icon="package" title={t("shop.register.pieceLink")} onPress={() => void openWebPage(webPages.shopPieceWork)} testID="website-piece" />
               </ListGroup>
             </>

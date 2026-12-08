@@ -91,7 +91,9 @@ export type AttendanceFeature =
   | "FORGOT_OUT"
   | "HOLIDAY_LISTS"
   | "HISTORY"
-  | "TRENDS";
+  | "TRENDS"
+  | "PF_ESI"
+  | "EXPORTS";
 /** The shop or a godown; a locality field staff cover; a customer's site, for the days the work lasts. */
 export type PlaceKind = "PLACE" | "AREA" | "SITE";
 

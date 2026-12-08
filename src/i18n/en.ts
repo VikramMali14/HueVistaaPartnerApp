@@ -349,6 +349,9 @@ export const en = {
       rulesLink: "Machine, rules and holidays",
       salaryLink: "Salary and advances",
       pieceLink: "Piece work rates",
+      monthLink: "The month's register",
+      toKeep: "Print or save as PDF",
+      toKeepExcel: "Excel, print or PDF",
     },
     trends: {
       title: "Late and absent",

@@ -339,6 +339,9 @@ export const hi: Messages = {
       rulesLink: "मशीन, नियम और छुट्टियाँ",
       salaryLink: "तनख़्वाह और एडवांस",
       pieceLink: "नग के काम के रेट",
+      monthLink: "महीने का रजिस्टर",
+      toKeep: "प्रिंट करें या PDF में रखें",
+      toKeepExcel: "Excel, प्रिंट या PDF",
     },
     trends: {
       title: "देर से आना और ग़ैरहाज़िरी",

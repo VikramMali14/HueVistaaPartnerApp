@@ -482,6 +482,12 @@ describe("the register", () => {
     // The machine and the shop's rules are set up on the website.
     fireEvent.press(screen.getByTestId("website-rules"));
     await waitFor(() => expect(mockBrowser.openBrowserAsync).toHaveBeenCalledWith(expect.stringMatching(/\/staff\/attendance$/), expect.anything()));
+    // The month to keep is printed there too; Excel only where the register makes the file.
+    expect(within(screen.getByTestId("website-month")).getByText("Print or save as PDF")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("website-month"));
+    await waitFor(() =>
+      expect(mockBrowser.openBrowserAsync).toHaveBeenCalledWith(expect.stringMatching(/\/staff\/attendance\?view=month$/), expect.anything()),
+    );
   });
 
   it("on TeamVistaa's register, says where each went home from, marks that came late or by the phone, and why overtime waits", async () => {
@@ -517,11 +523,14 @@ describe("the register", () => {
             outPlaceName: "Shop",
           }),
         ],
-        { features: ["PLACE_KINDS", "PLACE_PEOPLE", "GOING_HOME", "OFFLINE", "AUTO"] },
+        { features: ["PLACE_KINDS", "PLACE_PEOPLE", "GOING_HOME", "OFFLINE", "AUTO", "EXPORTS"] },
       ),
     );
     renderRouter("./app", { initialUrl: "/shop/staff" });
     await waitFor(() => expect(screen.getByTestId("staff-s1")).toBeTruthy());
+    // TeamVistaa's register makes the Excel file; the website offers it with the print.
+    expect(within(screen.getByTestId("website-month")).getByText("Excel, print or PDF")).toBeTruthy();
+    expect(within(screen.getByTestId("website-salary")).getByText("Excel, print or PDF")).toBeTruthy();
 
     const suresh = screen.getByTestId("staff-s1");
     expect(screen.getByTestId("out-where-s1")).toHaveTextContent("Went home 3.1 km away");
