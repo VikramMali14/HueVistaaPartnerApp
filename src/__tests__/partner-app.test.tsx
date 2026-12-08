@@ -10,6 +10,8 @@ import { fireEvent, renderRouter, screen, waitFor, within } from "expo-router/te
 
 import type {
   AttendanceCorrection,
+  AttendanceTrendMonth,
+  AttendanceTrends,
   LeaveRequest,
   PieceEntry,
   PriceList,
@@ -24,7 +26,7 @@ import { ApiError } from "@/api/errors";
 import { queryClient } from "@/api/query-client";
 import type { AuthResponse, UserProfile } from "@/api/types";
 import { setLanguage } from "@/i18n";
-import { addDays, dayFromToday } from "@/features/shop/words";
+import { addDays, dayFromToday, shortDay } from "@/features/shop/words";
 
 const mockSecure: Record<string, string> = {};
 jest.mock("expo-secure-store", () => ({
@@ -68,6 +70,9 @@ const mockShop = {
   mark: jest.fn<Promise<StaffDay>, [string, string, string, string | null]>(),
   markMany: jest.fn<Promise<RegisterDay>, [string, string, Record<string, unknown>]>(),
   savePlace: jest.fn(),
+  saveAutoAttendance: jest.fn(),
+  saveForgotOut: jest.fn(),
+  trends: jest.fn<Promise<AttendanceTrends>, [string, number]>(),
   leave: jest.fn<Promise<LeaveRequest[]>, [string]>(),
   answerLeave: jest.fn<Promise<LeaveRequest>, [string, string, Record<string, unknown>]>(),
   staff: jest.fn(),
@@ -477,6 +482,365 @@ describe("the register", () => {
     // The machine and the shop's rules are set up on the website.
     fireEvent.press(screen.getByTestId("website-rules"));
     await waitFor(() => expect(mockBrowser.openBrowserAsync).toHaveBeenCalledWith(expect.stringMatching(/\/staff\/attendance$/), expect.anything()));
+    // The month to keep is printed there too; Excel only where the register makes the file.
+    expect(within(screen.getByTestId("website-month")).getByText("Print or save as PDF")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("website-month"));
+    await waitFor(() =>
+      expect(mockBrowser.openBrowserAsync).toHaveBeenCalledWith(expect.stringMatching(/\/staff\/attendance\?view=month$/), expect.anything()),
+    );
+  });
+
+  it("on TeamVistaa's register, says where each went home from, marks that came late or by the phone, and why overtime waits", async () => {
+    mockShop.register.mockResolvedValue(
+      registerDay(
+        [
+          staffDay("s1", "Suresh", {
+            status: "PRESENT",
+            markedBy: "STAFF",
+            checkedInAt: `${TODAY}T09:58:00`,
+            inSentAt: `${TODAY}T10:40:00`,
+            location: "AT_PLACE",
+            placeName: "Shop",
+            checkedOutAt: `${TODAY}T21:10:00`,
+            outLocation: "AWAY",
+            outDistanceMetres: 3100,
+            outPlaceName: "Shop",
+            outNote: "Delivery at Malviya Nagar",
+            overtimeMinutes: 70,
+            overtimeStatus: "PENDING",
+            overtimeHeld: true,
+          }),
+          staffDay("s2", "Mohan", {
+            status: "PRESENT",
+            markedBy: "STAFF",
+            checkedInAt: `${TODAY}T10:01:00`,
+            inAuto: true,
+            location: "AT_PLACE",
+            placeName: "Shop",
+            checkedOutAt: `${TODAY}T19:30:00`,
+            outAuto: true,
+            outLocation: "AT_PLACE",
+            outPlaceName: "Shop",
+          }),
+        ],
+        { features: ["PLACE_KINDS", "PLACE_PEOPLE", "GOING_HOME", "OFFLINE", "AUTO", "EXPORTS"] },
+      ),
+    );
+    renderRouter("./app", { initialUrl: "/shop/staff" });
+    await waitFor(() => expect(screen.getByTestId("staff-s1")).toBeTruthy());
+    // TeamVistaa's register makes the Excel file; the website offers it with the print.
+    expect(within(screen.getByTestId("website-month")).getByText("Excel, print or PDF")).toBeTruthy();
+    expect(within(screen.getByTestId("website-salary")).getByText("Excel, print or PDF")).toBeTruthy();
+
+    const suresh = screen.getByTestId("staff-s1");
+    expect(screen.getByTestId("out-where-s1")).toHaveTextContent("Went home 3.1 km away");
+    expect(within(suresh).getByText("Going home, says: Delivery at Malviya Nagar")).toBeTruthy();
+    expect(within(suresh).getByText("Marked in 9:58 am with no internet, reached 10:40 am")).toBeTruthy();
+    expect(within(screen.getByTestId("overtime-held-s1")).getByText("Went home away from your places: the overtime waits for your OK")).toBeTruthy();
+
+    const mohan = screen.getByTestId("staff-s2");
+    expect(screen.getByTestId("out-where-s2")).toHaveTextContent("Went home from Shop");
+    expect(within(mohan).getByText("In and out by their phone")).toBeTruthy();
+    expect(within(mohan).queryByText(/no internet/)).toBeNull();
+    expect(screen.queryByTestId("overtime-held-s2")).toBeNull();
+  });
+
+  it("saves a customer's site for chosen people, for a week, standing at it", async () => {
+    mockLocation.getForegroundPermissionsAsync.mockResolvedValue({ granted: true });
+    mockLocation.hasServicesEnabledAsync.mockResolvedValue(true);
+    mockLocation.getCurrentPositionAsync.mockResolvedValue({ coords: { latitude: 26.47, longitude: 74.66, accuracy: 12 }, timestamp: 0 });
+    const shopPlace = { id: "pl1", name: "Shop", radiusMetres: 150, kind: "PLACE" as const, staffIds: [] };
+    mockShop.register.mockResolvedValue(
+      registerDay([SURESH_IN, MOHAN], { features: ["PLACE_KINDS", "PLACE_PEOPLE"], places: [shopPlace] }),
+    );
+    const site = {
+      id: "pl2",
+      name: "Mehta house",
+      radiusMetres: 150,
+      kind: "SITE" as const,
+      staffIds: ["s2"],
+      startsOn: TODAY,
+      endsOn: addDays(TODAY, 6),
+      openToday: true,
+    };
+    mockShop.savePlace.mockResolvedValue([shopPlace, site]);
+    renderRouter("./app", { initialUrl: "/shop/staff" });
+
+    await waitFor(() => expect(screen.getByTestId("place-pl1-details")).toHaveTextContent("Shop or godown · Everybody"));
+    fireEvent.press(screen.getByTestId("place-save"));
+    await waitFor(() => expect(screen.getByTestId("place-sheet")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("place-name-site"));
+    // A site needs a name of its own.
+    fireEvent.press(screen.getByTestId("place-save-confirm"));
+    await waitFor(() => expect(screen.getByTestId("place-error")).toHaveTextContent("Give it a name, like Mehta house or Vaishali Nagar."));
+    expect(mockShop.savePlace).not.toHaveBeenCalled();
+
+    fireEvent.changeText(screen.getByTestId("place-label"), "Mehta house");
+    expect(screen.getByTestId("place-days-6").props.accessibilityState).toMatchObject({ checked: true });
+    fireEvent.press(screen.getByTestId("place-who-s2"));
+    fireEvent.press(screen.getByTestId("place-save-confirm"));
+
+    await waitFor(() =>
+      expect(mockShop.savePlace).toHaveBeenCalledWith("o1", {
+        name: "Mehta house",
+        latitude: 26.47,
+        longitude: 74.66,
+        accuracyMetres: 12,
+        kind: "SITE",
+        startsOn: TODAY,
+        endsOn: addDays(TODAY, 6),
+        staffIds: ["s2"],
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("place-pl2-details")).toHaveTextContent(
+        `Customer's site · ${shortDay(TODAY)} – ${shortDay(addDays(TODAY, 6))} · Only Mohan`,
+      ),
+    );
+  });
+
+  it("saves an area round the owner, for everybody", async () => {
+    mockLocation.getForegroundPermissionsAsync.mockResolvedValue({ granted: true });
+    mockLocation.hasServicesEnabledAsync.mockResolvedValue(true);
+    mockLocation.getCurrentPositionAsync.mockResolvedValue({ coords: { latitude: 26.9, longitude: 75.74, accuracy: 180 }, timestamp: 0 });
+    mockShop.register.mockResolvedValue(registerDay([SURESH_IN, MOHAN], { features: ["PLACE_KINDS", "PLACE_PEOPLE"] }));
+    mockShop.savePlace.mockResolvedValue([{ id: "pl3", name: "Vaishali Nagar", radiusMetres: 5000, kind: "AREA", staffIds: [] }]);
+    renderRouter("./app", { initialUrl: "/shop/staff" });
+
+    await waitFor(() => expect(screen.getByTestId("place-save")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("place-save"));
+    await waitFor(() => expect(screen.getByTestId("place-name-area")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("place-name-area"));
+    fireEvent.changeText(screen.getByTestId("place-label"), "Vaishali Nagar");
+    fireEvent.press(screen.getByTestId("place-radius-5000"));
+    // Somebody ticked and unticked again: it is everybody's.
+    fireEvent.press(screen.getByTestId("place-who-s1"));
+    fireEvent.press(screen.getByTestId("place-who-s1"));
+    fireEvent.press(screen.getByTestId("place-save-confirm"));
+
+    await waitFor(() =>
+      expect(mockShop.savePlace).toHaveBeenCalledWith("o1", {
+        name: "Vaishali Nagar",
+        latitude: 26.9,
+        longitude: 75.74,
+        accuracyMetres: 180,
+        kind: "AREA",
+        radiusMetres: 5000,
+        staffIds: [],
+      }),
+    );
+    await waitFor(() => expect(screen.getByTestId("place-pl3")).toHaveTextContent(/within 5 km/));
+  });
+
+  it("offers no sites, areas or phones marking by themselves where the register can't", async () => {
+    renderRouter("./app", { initialUrl: "/shop/staff" });
+    await waitFor(() => expect(screen.getByTestId("place-save")).toBeTruthy());
+    expect(screen.queryByTestId("auto-marks")).toBeNull();
+    expect(screen.queryByTestId("forgot-out")).toBeNull();
+    expect(screen.queryByTestId("trends")).toBeNull();
+    expect(mockShop.trends).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId("place-save"));
+    await waitFor(() => expect(screen.getByTestId("place-name-shop")).toBeTruthy());
+    expect(screen.queryByTestId("place-name-site")).toBeNull();
+    expect(screen.queryByTestId("place-name-area")).toBeNull();
+  });
+
+  describe("late and absent", () => {
+    const month = (m: string, extra: Partial<AttendanceTrendMonth> = {}): AttendanceTrendMonth => ({
+      month: m,
+      worked: true,
+      workDays: 25,
+      present: 25,
+      halfDays: 0,
+      absent: 0,
+      leave: 0,
+      notMarked: 0,
+      late: 0,
+      lateMinutes: 0,
+      ...extra,
+    });
+    const TRENDS: AttendanceTrends = {
+      months: ["2026-10", "2026-11", "2026-12"],
+      staff: [
+        {
+          staffId: "s2",
+          name: "Mohan",
+          current: true,
+          ownTiming: false,
+          months: [month("2026-10", { worked: false }), month("2026-11", { absent: 3 }), month("2026-12", { late: 1, lateMinutes: 10 })],
+        },
+        {
+          staffId: "s1",
+          name: "Suresh",
+          current: true,
+          ownTiming: false,
+          months: [month("2026-10", { late: 4, lateMinutes: 50 }), month("2026-11", { late: 2, lateMinutes: 25, absent: 1 }), month("2026-12", { late: 1, lateMinutes: 5 })],
+        },
+        {
+          staffId: "s3",
+          name: "Anil",
+          current: false,
+          ownTiming: true,
+          months: [month("2026-10", { absent: 5 }), month("2026-11", { worked: false }), month("2026-12", { worked: false })],
+        },
+      ],
+      shop: [
+        month("2026-10", { late: 4, lateMinutes: 50, absent: 5 }),
+        month("2026-11", { late: 2, lateMinutes: 25, absent: 4 }),
+        month("2026-12", { late: 2, lateMinutes: 15 }),
+      ],
+    };
+    const order = () => screen.getAllByTestId(/^trends-s\d$/).map((row) => row.props.testID as string);
+
+    it("shows who came late or stayed away most these three months, and reads them again after a mark", async () => {
+      mockShop.register.mockResolvedValue(registerDay([SURESH_IN, MOHAN], { features: ["TRENDS"] }));
+      mockShop.trends.mockResolvedValue(TRENDS);
+      mockShop.mark.mockResolvedValue(staffDay("s2", "Mohan", { status: "ABSENT", markedBy: "SHOP" }));
+      renderRouter("./app", { initialUrl: "/shop/staff" });
+
+      await waitFor(() => expect(screen.getByTestId("trends-s1")).toBeTruthy());
+      expect(mockShop.trends).toHaveBeenCalledWith("o1", 3);
+      // Days late, most first; Anil keeps his own timing, so is never late.
+      expect(order()).toEqual(["trends-s1", "trends-s2", "trends-s3"]);
+      expect(screen.getByTestId("trends-everybody").props.accessibilityLabel).toBe(
+        "Everybody. Oct: 4 days late. Nov: 2 days late. Dec so far: 2 days late",
+      );
+      expect(screen.getByTestId("trends-s1").props.accessibilityLabel).toBe("Suresh. Oct: 4 days late. Nov: 2 days late. Dec so far: 1 day late");
+      expect(within(screen.getByTestId("trends-s1")).getByText("1 h 20 min late in all")).toBeTruthy();
+      expect(screen.getByTestId("trends-s2").props.accessibilityLabel).toBe("Mohan. Oct: not on the staff. Nov: 0 days late. Dec so far: 1 day late");
+      expect(screen.getByTestId("trends-s3").props.accessibilityLabel).toBe("Anil. on their own timing, never late");
+      expect(within(screen.getByTestId("trends-s3")).getByText("Left · Own timing")).toBeTruthy();
+
+      fireEvent.press(screen.getByRole("tab", { name: "Days absent" }));
+      await waitFor(() => expect(order()).toEqual(["trends-s3", "trends-s2", "trends-s1"]));
+      expect(screen.getByTestId("trends-s2").props.accessibilityLabel).toBe(
+        "Mohan. Oct: not on the staff. Nov: absent 3 of 25 days. Dec so far: absent 0 of 25 days",
+      );
+      expect(screen.getByTestId("trends-s3").props.accessibilityLabel).toBe(
+        "Anil. Oct: absent 5 of 25 days. Nov: not on the staff. Dec so far: not on the staff",
+      );
+      expect(within(screen.getByTestId("trends-s1")).queryByText(/late in all/)).toBeNull();
+
+      fireEvent.press(screen.getByTestId("trends-website"));
+      await waitFor(() =>
+        expect(mockBrowser.openBrowserAsync).toHaveBeenCalledWith(expect.stringMatching(/\/staff\/attendance\?view=month$/), expect.anything()),
+      );
+
+      // A mark changes this month's count: the card reads them again.
+      fireEvent.press(screen.getByTestId("staff-s2"));
+      await waitFor(() => expect(screen.getByTestId("mark-sheet")).toBeTruthy());
+      fireEvent.press(screen.getByTestId("mark-ABSENT"));
+      await waitFor(() => expect(mockShop.trends).toHaveBeenCalledTimes(2));
+    });
+
+    it("says when they couldn't be read, and tries again at a tap", async () => {
+      mockShop.register.mockResolvedValue(registerDay([SURESH_IN, MOHAN], { features: ["TRENDS"] }));
+      mockShop.trends.mockRejectedValueOnce(new ApiError("http", 403, "Only the shop's owner or a manager can see this.")).mockResolvedValue(TRENDS);
+      renderRouter("./app", { initialUrl: "/shop/staff" });
+
+      await waitFor(() => expect(screen.getByTestId("trends-failed")).toHaveTextContent("Couldn't load the late and absent days."));
+      fireEvent.press(screen.getByTestId("trends-retry"));
+      await waitFor(() => expect(screen.getByTestId("trends-s1")).toBeTruthy());
+    });
+
+    it("says so when nobody was on the staff, and shows the card in Hindi", async () => {
+      // The language chosen on the phone, as the app reads it at start.
+      await AsyncStorage.setItem("hv.language", "hi");
+      mockShop.register.mockResolvedValue(registerDay([SURESH_IN, MOHAN], { features: ["TRENDS"] }));
+      mockShop.trends.mockResolvedValue({ ...TRENDS, staff: [] });
+      renderRouter("./app", { initialUrl: "/shop/staff" });
+
+      await waitFor(() => expect(screen.getByTestId("trends-nobody")).toHaveTextContent("इन महीनों में आपके स्टाफ़ में कोई नहीं था।"));
+      expect(screen.getByText("देर से आना और ग़ैरहाज़िरी")).toBeTruthy();
+    });
+  });
+
+  it("lets staff phones mark them by themselves, at a switch", async () => {
+    mockShop.register.mockResolvedValue(registerDay([SURESH_IN, MOHAN], { features: ["AUTO"], autoAttendance: false }));
+    mockShop.saveAutoAttendance.mockResolvedValue(registerDay([SURESH_IN, MOHAN], { features: ["AUTO"], autoAttendance: true }));
+    renderRouter("./app", { initialUrl: "/shop/staff" });
+
+    await waitFor(() => expect(screen.getByTestId("auto-marks-switch")).toBeTruthy());
+    expect(screen.getByTestId("auto-marks-switch").props.value).toBe(false);
+    fireEvent(screen.getByTestId("auto-marks-switch"), "valueChange", true);
+
+    await waitFor(() => expect(mockShop.saveAutoAttendance).toHaveBeenCalledWith("o1", true));
+    await waitFor(() => expect(screen.getByTestId("auto-marks-switch").props.value).toBe(true));
+    // No place saved yet: the phones have nowhere to mark from.
+    expect(screen.getByTestId("auto-marks-no-places")).toBeTruthy();
+    await waitFor(() => expect(screen.getByText("Staff can turn it on in their app now.")).toBeTruthy());
+  });
+
+  it("lets the owner choose what happens when somebody forgets to mark going home", async () => {
+    const forgets = { features: ["GOING_HOME", "FORGOT_OUT"], shiftStart: "10:00", shiftEnd: "20:00", outReminder: true, autoOutAfterMinutes: 120 };
+    mockShop.register.mockResolvedValue(registerDay([SURESH_IN, MOHAN], forgets));
+    mockShop.saveForgotOut
+      .mockResolvedValueOnce(registerDay([SURESH_IN, MOHAN], { ...forgets, outReminder: false }))
+      .mockResolvedValueOnce(registerDay([SURESH_IN, MOHAN], { ...forgets, outReminder: false, autoOutAfterMinutes: 0 }));
+    renderRouter("./app", { initialUrl: "/shop/staff" });
+
+    await waitFor(() => expect(screen.getByTestId("forgot-out")).toBeTruthy());
+    expect(screen.getByText("When somebody forgets to mark going home")).toBeTruthy();
+    expect(screen.queryByTestId("forgot-out-no-closing")).toBeNull();
+    expect(screen.getByTestId("forgot-out-remind").props.value).toBe(true);
+    expect(screen.getByTestId("forgot-out-after-120").props.accessibilityState).toMatchObject({ checked: true });
+    expect(screen.getByTestId("forgot-out-after-0")).toHaveTextContent("Never");
+
+    fireEvent(screen.getByTestId("forgot-out-remind"), "valueChange", false);
+    await waitFor(() => expect(mockShop.saveForgotOut).toHaveBeenCalledWith("o1", { outReminder: false }));
+    await waitFor(() => expect(screen.getByTestId("forgot-out-remind").props.value).toBe(false));
+    await waitFor(() => expect(screen.getByText("Saved.")).toBeTruthy());
+
+    // The choice already made sends nothing.
+    fireEvent.press(screen.getByTestId("forgot-out-after-120"));
+    expect(mockShop.saveForgotOut).toHaveBeenCalledTimes(1);
+
+    fireEvent.press(screen.getByTestId("forgot-out-after-0"));
+    await waitFor(() => expect(mockShop.saveForgotOut).toHaveBeenLastCalledWith("o1", { autoOutAfterMinutes: 0 }));
+    await waitFor(() => expect(screen.getByTestId("forgot-out-after-0").props.accessibilityState).toMatchObject({ checked: true }));
+    expect(screen.getByTestId("forgot-out-after-120").props.accessibilityState).toMatchObject({ checked: false });
+  });
+
+  it("says closing time comes first, keeps a time set elsewhere among the choices, and keeps the setting when saving fails", async () => {
+    mockShop.register.mockResolvedValue(registerDay([SURESH_IN, MOHAN], { features: ["FORGOT_OUT"], shiftEnd: null, autoOutAfterMinutes: 90 }));
+    mockShop.saveForgotOut.mockRejectedValue(new Error("down"));
+    renderRouter("./app", { initialUrl: "/shop/staff" });
+
+    await waitFor(() => expect(screen.getByTestId("forgot-out-no-closing")).toBeTruthy());
+    // On unless the owner turned it off.
+    expect(screen.getByTestId("forgot-out-remind").props.value).toBe(true);
+    expect(screen.getByTestId("forgot-out-after-90")).toHaveTextContent("1½ hours after closing");
+    expect(screen.getByTestId("forgot-out-after-90").props.accessibilityState).toMatchObject({ checked: true });
+
+    fireEvent(screen.getByTestId("forgot-out-remind"), "valueChange", false);
+    await waitFor(() => expect(screen.getByText("Couldn't change that. Try again.")).toBeTruthy());
+    expect(screen.getByTestId("forgot-out-remind").props.value).toBe(true);
+  });
+
+  it("says when the register marked somebody out at closing time", async () => {
+    mockShop.register.mockResolvedValue(
+      registerDay(
+        [
+          staffDay("s1", "Suresh", {
+            status: "PRESENT",
+            markedBy: "STAFF",
+            checkedInAt: `${TODAY}T10:02:00`,
+            location: "AT_PLACE",
+            placeName: "Shop",
+            checkedOutAt: `${TODAY}T20:00:00`,
+            outLocation: "CLOSING_TIME",
+          }),
+          MOHAN,
+        ],
+        { features: ["GOING_HOME", "FORGOT_OUT"], shiftEnd: "20:00" },
+      ),
+    );
+    renderRouter("./app", { initialUrl: "/shop/staff" });
+    await waitFor(() => expect(screen.getByTestId("staff-s1")).toBeTruthy());
+
+    expect(screen.getByTestId("out-where-s1")).toHaveTextContent("Marked out at closing time — going home wasn't marked");
+    expect(within(screen.getByTestId("staff-s1")).getByText(/Out 8:00 pm/)).toBeTruthy();
+    expect(within(screen.getByTestId("staff-s1")).queryByText(/Didn't mark out/)).toBeNull();
   });
 
   it("saves no place when the phone can't say where it is", async () => {
@@ -579,7 +943,15 @@ describe("asks", () => {
       reason: "Forgot to punch",
       status: "OPEN",
     };
-    const OVERTIME = staffDay("s1", "Suresh", { date: addDays(TODAY, -1), status: "PRESENT", overtimeMinutes: 90, overtimeStatus: "PENDING" });
+    const OVERTIME = staffDay("s1", "Suresh", {
+      date: addDays(TODAY, -1),
+      status: "PRESENT",
+      overtimeMinutes: 90,
+      overtimeStatus: "PENDING",
+      overtimeHeld: true,
+      checkedOutAt: `${addDays(TODAY, -1)}T21:30:00`,
+      outLocation: "NOT_SHARED",
+    });
     const JOB: PieceEntry = {
       id: "j1",
       orgId: "o1",
@@ -610,6 +982,10 @@ describe("asks", () => {
 
     // An hour and a half: OK an hour of it.
     const id = `s1:${addDays(TODAY, -1)}`;
+    // Held because they went home without saying where.
+    expect(screen.getByTestId(`overtime-held-${id}`)).toHaveTextContent(
+      "Went home away from your places, so this waits for you. · Went home without location",
+    );
     fireEvent.press(within(screen.getByTestId(`overtime-steps-${id}`)).getByLabelText("−30 min"));
     fireEvent.press(screen.getByTestId(`overtime-approve-${id}`));
     await waitFor(() => expect(mockShop.answerOvertime).toHaveBeenCalledWith("o1", "s1", addDays(TODAY, -1), { approve: true, minutes: 60 }));

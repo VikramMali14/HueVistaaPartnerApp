@@ -14,7 +14,7 @@ import { openWebPage, webPages } from "@/lib/open-web";
 import { hairline, useTheme } from "@/theme";
 
 import { useShopCorrections, useShopOvertime, useShopPieceWork } from "./use-shop";
-import { correctionTimes, dayLabel, hoursLabel } from "./words";
+import { correctionTimes, dayLabel, hoursLabel, outWhereLabel } from "./words";
 
 /**
  * The rest of what the staff ask of the owner about their days, answered on the spot:
@@ -217,6 +217,13 @@ function OvertimeAsk({ day, busy, onAnswer }: { day: StaffDay; busy: string | nu
         {day.staffName}
       </Text>
       <Text variant="title3">{t("shop.asks.overtimeLine", { day: dayLabel(day.date), time: hoursLabel(total) })}</Text>
+      {day.overtimeHeld ? (
+        <Text variant="small" tone="soft" testID={`overtime-held-${id}`}>
+          {[t("shop.asks.overtimeHeld"), outWhereLabel(day), day.outNote?.trim() ? t("shop.register.outNote", { note: day.outNote.trim() }) : null]
+            .filter(Boolean)
+            .join(" · ")}
+        </Text>
+      ) : null}
       {steps > 1 ? (
         <Stepper
           value={halves}

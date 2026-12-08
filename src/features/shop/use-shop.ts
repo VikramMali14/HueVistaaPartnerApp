@@ -25,6 +25,18 @@ export function useRegister(orgId: string | undefined, date: string) {
   });
 }
 
+/** Late and absent days for the last three months, this one so far — where the register counts them (TRENDS). */
+export function useShopTrends(orgId: string | undefined) {
+  return useQuery({
+    queryKey: keys.shopTrends(orgId ?? ""),
+    queryFn: () => shopApi.trends(orgId!, TREND_MONTHS),
+    enabled: Boolean(orgId),
+  });
+}
+
+/** How many months the phone shows: the website shows 6 or 12. */
+export const TREND_MONTHS = 3;
+
 /** The staff's asks for leave: those waiting, then those answered lately. */
 export function useShopLeave(orgId: string | undefined) {
   return useQuery({ queryKey: keys.shopLeave(orgId ?? ""), queryFn: () => shopApi.leave(orgId!), enabled: Boolean(orgId) });

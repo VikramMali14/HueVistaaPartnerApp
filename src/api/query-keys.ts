@@ -16,6 +16,8 @@ export const keys = {
   shopOvertime: (orgId: string) => ["shop", orgId, "overtime"] as const,
   shopPieceWork: (orgId: string) => ["shop", orgId, "piece-work"] as const,
   shopStaff: (orgId: string) => ["shop", orgId, "staff"] as const,
+  /** Late and absent days, month by month: a mark changes this month's. */
+  shopTrends: (orgId: string) => ["shop", orgId, "trends"] as const,
   priceList: (orgId: string) => ["shop", orgId, "price-list"] as const,
   priceRequests: (orgId: string) => ["shop", orgId, "price-requests"] as const,
 
