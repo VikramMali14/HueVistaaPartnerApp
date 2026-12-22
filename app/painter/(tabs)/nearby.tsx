@@ -107,8 +107,14 @@ function Listing({ profile, onRefresh }: { profile: PainterProfile; onRefresh: (
   const toast = useToast();
   const { colors, space } = useTheme();
   const pull = usePullToRefresh(onRefresh);
-  /** Where the switch was just moved to, until the server has answered. */
+  /** Where the switch was just moved to, until the profile says so itself. */
   const [asked, setAsked] = useState<boolean | null>(null);
+  const [askedOf, setAskedOf] = useState(profile);
+  if (askedOf !== profile) {
+    setAskedOf(profile);
+    setAsked(null);
+  }
+  const [sending, setSending] = useState<"switch" | "pin" | null>(null);
   /** The PIN code as typed: digits only, six at most. */
   const [pinText, setPinText] = useState(profile.pincode ?? "");
   /** The new PIN code typed, once the server has named its place. */
@@ -158,16 +164,20 @@ function Listing({ profile, onRefresh }: { profile: PainterProfile; onRefresh: (
   const send = (at: "switch" | "pin", change: ListingUpdate, said: (updated: PainterProfile) => string) =>
     void saving.run(async () => {
       setError(null);
+      setSending(at);
       if (at === "switch") setAsked(change.listedForCustomers);
       try {
         const updated = await painterApi.updateListing(change);
+        // The switch keeps to the answer until the profile has it too, a moment later: it never flicks back.
+        if (at === "switch") setAsked(Boolean(updated.listedForCustomers));
         queryClient.setQueryData(keys.painterProfile, updated);
         toast.show(said(updated), "success");
       } catch (err) {
-        // The switch goes back to where it was: nothing was changed.
+        // Nothing was changed: the switch goes back to where it was.
+        setAsked(null);
         setError({ at, message: messageFor(err, t("painter.nearby.failed")) });
       } finally {
-        setAsked(null);
+        setSending(null);
         setRemoving(false);
       }
     });
@@ -272,7 +282,7 @@ function Listing({ profile, onRefresh }: { profile: PainterProfile; onRefresh: (
                 icon="check"
                 label={t("painter.nearby.useIt")}
                 onPress={() => send("pin", listingBody(listed, found), () => t("painter.nearby.savedPin"))}
-                loading={saving.busy && asked === null}
+                loading={sending === "pin"}
                 testID="nearby-save"
               />
             </View>

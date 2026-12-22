@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { authApi } from "@/api/endpoints/auth";
+import { useGuard } from "@/auth/guards";
 import { useSession } from "@/auth/session";
 import { PhoneField } from "@/components/ui";
 import { VerifyFlow } from "@/features/account/VerifyFlow";
@@ -27,6 +28,8 @@ export default function MobileNumber() {
   const current = profile?.phoneNumber ? `+91 ${formatMobileForDisplay(profile.phoneNumber)}` : null;
   /** The number the refused send was for: the one typed in, or the one already on the account. */
   const target = () => (isIndianMobile(digits) ? toE164India(digits) : (profile?.phoneNumber ?? ""));
+  const blocked = useGuard(() => true);
+  if (blocked) return blocked;
 
   return (
     <VerifyFlow

@@ -89,13 +89,11 @@ export default function Vouchers() {
                   title={rewardTitle(r.itemTitle)}
                   detail={
                     r.status === "REJECTED"
-                      ? r.rejectionReason?.trim()
-                        ? t("painter.vouchers.refundedLine", { reason: r.rejectionReason.trim(), points: points(r.pointsSpent) })
-                        : t("painter.vouchers.refundedPlain", { points: points(r.pointsSpent) })
-                      : `${formatServerDate(r.handledAt ?? r.requestedAt)} · ${r.voucherCode}`
+                      ? [r.rejectionReason?.trim(), t("painter.vouchers.refundedPlain", { points: points(r.pointsSpent) })].filter(Boolean).join("\n")
+                      : `${formatServerDate(r.handledAt ?? r.requestedAt)}\n${r.voucherCode}`
                   }
-                  value={redemptionStatus(r.status)}
-                  valueTone={r.status === "FULFILLED" ? "success" : undefined}
+                  tag={<Pill label={redemptionStatus(r.status)} tone={r.status === "FULFILLED" ? "success" : "plain"} />}
+                  spoken={`${rewardTitle(r.itemTitle)}, ${redemptionStatus(r.status)}`}
                   onPress={() => open(r)}
                   testID={`voucher-${r.id}`}
                 />

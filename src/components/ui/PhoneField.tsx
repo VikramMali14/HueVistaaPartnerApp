@@ -5,6 +5,7 @@ import { t } from "@/i18n";
 import { formatMobileForDisplay, mobileDigits } from "@/lib/validation";
 import { fonts, hairline, useTheme } from "@/theme";
 
+import { noRing } from "./no-ring";
 import { Text } from "./Text";
 
 export interface PhoneFieldProps
@@ -79,7 +80,7 @@ export const PhoneField = forwardRef<TextInput, PhoneFieldProps>(function PhoneF
             setFocused(false);
             onBlur?.(e);
           }}
-          style={[styles.input, { color: colors.fg }]}
+          style={[styles.input, { color: colors.fg }, noRing]}
           {...rest}
         />
       </View>
@@ -110,7 +111,5 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontVariant: ["tabular-nums"],
     letterSpacing: 0.6,
-    // The box's border shows focus; in the web preview the browser would add a second ring.
-    outlineWidth: 0,
   },
 });

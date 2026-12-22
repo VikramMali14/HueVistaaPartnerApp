@@ -122,7 +122,7 @@ function Progress({ voucher, callLine }: { voucher: Redemption; callLine: string
         tone="info"
         icon="history"
         title={redemptionStatus(voucher.status)}
-        message={reason ? t("painter.vouchers.refundedLine", { reason, points: points(voucher.pointsSpent) }) : t("painter.vouchers.refundedPlain", { points: points(voucher.pointsSpent) })}
+        message={[reason, t("painter.vouchers.refundedPlain", { points: points(voucher.pointsSpent) })].filter(Boolean).join("\n")}
         testID="voucher-next"
       />
     );

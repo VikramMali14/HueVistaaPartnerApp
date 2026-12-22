@@ -1,10 +1,11 @@
 import { forwardRef, useState } from "react";
-import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
+import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 
 import { t } from "@/i18n";
 import { fonts, minTouch, useTheme } from "@/theme";
 
 import { Icon, type IconName } from "./Icon";
+import { noRing } from "./no-ring";
 import { Text } from "./Text";
 
 export interface TextFieldProps extends Omit<TextInputProps, "style"> {
@@ -98,9 +99,6 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
     </View>
   );
 });
-
-/** The box's own edge shows focus: in the web preview the browser would draw a second ring inside it. */
-const noRing = Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null;
 
 const styles = StyleSheet.create({
   wrap: { gap: 7 },

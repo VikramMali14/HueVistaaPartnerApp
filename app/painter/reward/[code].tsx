@@ -7,7 +7,7 @@ import { messageFor } from "@/api/errors";
 import { rewardsApi, type Redemption } from "@/api/endpoints/rewards";
 import { keys, redeemChanges } from "@/api/query-keys";
 import { BackButton, Banner, Button, Card, ColourScreen, ConfirmSheet, EmptyState, ErrorState, Fact, Screen, Skeleton, Steps, Text } from "@/components/ui";
-import { points, rewardBody, rewardStatus, rewardTitle } from "@/features/painter/points";
+import { points, rewardBody, rewardStatus, rewardTitle, vouchersOf } from "@/features/painter/points";
 import { displayPhone, isUnanswered, RequestKey } from "@/features/painter/redeem";
 import { useCatalogue, usePainterProfile, useWallet } from "@/features/painter/use-painter";
 import { VoucherTicket } from "@/features/painter/VoucherTicket";
@@ -39,7 +39,8 @@ export default function RewardDetail() {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const item = catalogue.data?.find((i) => i.code === code) ?? null;
+  // Only what is on offer: a gift the catalogue holds for later isn't, whatever link leads to it.
+  const item = vouchersOf(catalogue.data).find((i) => i.code === code) ?? null;
   const phone = painter.data?.phoneVerified ? painter.data.phone : null;
   const phoneKnown = painter.isSuccess;
 

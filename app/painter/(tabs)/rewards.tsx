@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
 import { Banner, Button, Card, ColourScreen, EmptyState, ErrorState, IconTile, ListGroup, ListRow, SectionHeader, Skeleton, Text } from "@/components/ui";
-import { vouchersOf } from "@/features/painter/points";
+import { pendingLine, vouchersOf } from "@/features/painter/points";
 import { PointsFigure, PointsFigureLoading } from "@/features/painter/PointsFigure";
 import { useCatalogue, usePainterProfile, useWallet } from "@/features/painter/use-painter";
 import { VoucherTicket } from "@/features/painter/VoucherTicket";
@@ -112,11 +112,6 @@ export default function PainterRewards() {
       </Card>
     </ColourScreen>
   );
-}
-
-/** "1 reward on its way", "3 rewards on their way". */
-export function pendingLine(n: number): string {
-  return n === 1 ? t("painter.points.pendingOne") : t("painter.points.pendingMany", { n });
 }
 
 const styles = StyleSheet.create({

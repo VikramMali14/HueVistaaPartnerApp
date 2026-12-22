@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 
 import { Button, Card, Coin, ColourScreen, ErrorState, ListGroup, ListRow, Pill, SectionHeader, Skeleton, Text } from "@/components/ui";
 import { HowItWorks } from "@/features/painter/HowItWorks";
-import { batchPill, movementLook, points, signedPoints } from "@/features/painter/points";
+import { batchPill, movementLook, pendingLine, points, signedPoints } from "@/features/painter/points";
 import { PointsFigure, PointsFigureLoading } from "@/features/painter/PointsFigure";
 import { useWallet } from "@/features/painter/use-painter";
 import { t } from "@/i18n";
@@ -43,7 +43,7 @@ export default function PainterPoints() {
             <ListRow
               icon="truck"
               hue="rewards"
-              title={w.pendingRedemptions === 1 ? t("painter.points.pendingOne") : t("painter.points.pendingMany", { n: w.pendingRedemptions })}
+              title={pendingLine(w.pendingRedemptions)}
               detail={t("painter.points.pendingBody")}
               onPress={() => router.push("/painter/vouchers")}
               testID="points-pending"

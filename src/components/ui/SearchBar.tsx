@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { fonts, minTouch, useTheme } from "@/theme";
 
 import { Icon } from "./Icon";
+import { noRing } from "./no-ring";
 
 /**
  * The search a counter types into with a customer waiting: a wide capsule, the glass at the
@@ -52,7 +53,7 @@ export function SearchBar({
         autoCapitalize="none"
         returnKeyType="search"
         selectionColor={colors.accentSoft}
-        style={[styles.input, { color: colors.fg, fontFamily: fonts.medium, fontSize: 16.5, lineHeight: type.body.lineHeight }]}
+        style={[styles.input, { color: colors.fg, fontFamily: fonts.medium, fontSize: 16.5, lineHeight: type.body.lineHeight }, noRing]}
       />
       {value ? (
         <Pressable
@@ -72,6 +73,6 @@ export function SearchBar({
 
 const styles = StyleSheet.create({
   wrap: { minHeight: minTouch + 6, flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 18, paddingRight: 8, borderWidth: 1.5 },
-  input: { flex: 1, minWidth: 0, paddingVertical: 10, outlineWidth: 0 },
+  input: { flex: 1, minWidth: 0, paddingVertical: 10 },
   clear: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
 });

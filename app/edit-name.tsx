@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { authApi } from "@/api/endpoints/auth";
 import { fieldErrorOr } from "@/api/errors";
+import { useGuard } from "@/auth/guards";
 import { useSession } from "@/auth/session";
 import { FormScreen } from "@/components/FormScreen";
 import { Banner, Button, TextField, useToast } from "@/components/ui";
@@ -22,6 +23,8 @@ export default function EditName() {
   const [error, setError] = useState<string | null>(null);
   const [fieldErr, setFieldErr] = useState<string | null>(null);
   const { busy, run } = useSubmit();
+  const blocked = useGuard(() => true);
+  if (blocked) return blocked;
 
   const key = validateName(name);
   const unchanged = Boolean(profile && !profile.namePending && name.trim() === profile.name);

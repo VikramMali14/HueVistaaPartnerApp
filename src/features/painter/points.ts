@@ -135,6 +135,11 @@ export function rewardStatus(item: RewardItem, canRedeem: boolean | undefined): 
   return { text: t("painter.rewards.ready"), tone: "accent" };
 }
 
+/** "1 reward on its way", "3 rewards on their way". */
+export function pendingLine(n: number): string {
+  return n === 1 ? t("painter.points.pendingOne") : t("painter.points.pendingMany", { n });
+}
+
 /** A redemption's status in words ("On its way", "Delivered", "Refunded"). */
 export function redemptionStatus(status: Redemption["status"]): string {
   return status === "PENDING" || status === "FULFILLED" || status === "REJECTED" ? t(`painter.status.${status}` as MessageKey) : status;

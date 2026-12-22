@@ -21,7 +21,8 @@ function Figures({ code, size }: { code: string; size: "large" | "medium" }) {
   const big = size === "large";
   return (
     <Text
-      style={[styles.code, { fontSize: big ? 32 : 20, lineHeight: big ? 46 : 30, letterSpacing: big ? 2.5 : 1.5, textAlign: big ? "center" : "left" }]}
+      // Large, but no larger than the whole code needs on a 360 dp phone: half a code is no use to anybody.
+      style={[styles.code, { fontSize: big ? 25 : 19, lineHeight: big ? 38 : 29, letterSpacing: big ? 1.6 : 1.2, textAlign: big ? "center" : "left" }]}
       numberOfLines={1}
       adjustsFontSizeToFit
       maxFontSizeMultiplier={1.3}
@@ -60,5 +61,5 @@ export function VoucherCode({ code, size = "large" }: { code: string; size?: "la
 
 const styles = StyleSheet.create({
   code: { fontFamily: fonts.bold, fontVariant: ["tabular-nums"] },
-  panel: { borderWidth: 1.5, borderStyle: "dashed", paddingVertical: 10, paddingHorizontal: 12 },
+  panel: { borderWidth: 1.5, borderStyle: "dashed", paddingVertical: 14, paddingHorizontal: 8 },
 });

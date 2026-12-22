@@ -1,17 +1,20 @@
 /**
- * The painter's own books on the phone (P13–P20) through the REAL route tree: My work, today's
- * attendance and wages, estimates sent on WhatsApp and answered, a site's money written down, and the
- * shops' khatas — a payment confirmed, one that didn't arrive talked out, a reminder sent. Only the
- * network and the secure store are faked.
+ * The painter's own books on the phone (P13–P20) through the REAL route tree: the tiles on Home,
+ * attendance today and on a day that was forgotten, wages, estimates sent on WhatsApp and answered, a
+ * site's money written down, and the shops' khatas — a payment confirmed, one that didn't arrive
+ * talked out, a reminder sent. Only the network and the secure store are faked.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
+import { openBrowserAsync } from "expo-web-browser";
 import { Linking } from "react-native";
 
 import type { CommissionKhata, CrewRegister, CrewWages, Estimate, EstimateList, PainterCommission, SiteBook, SiteList } from "@/api/endpoints/work";
+import { ApiError } from "@/api/errors";
 import { queryClient } from "@/api/query-client";
 import type { UserProfile } from "@/api/types";
 import { todayInIndia } from "@/features/work/words";
+import { addDays, formatDay } from "@/lib/dates";
 
 const mockSecure: Record<string, string> = {};
 jest.mock("expo-secure-store", () => ({
@@ -167,23 +170,20 @@ beforeEach(async () => {
   mockWork.khata.mockResolvedValue(KHATA);
 });
 
-describe("P13 · My work", () => {
-  it("is reached from Home, and says where each book stands", async () => {
+describe("P13 · My work, on Home", () => {
+  it("says where each book stands, and opens it", async () => {
     renderRouter("./app", { initialUrl: "/painter" });
-    await waitFor(() => expect(screen.getByTestId("painter-work")).toBeTruthy());
-    fireEvent.press(screen.getByTestId("painter-work"));
-    await waitFor(() => expect(screen).toHavePathname("/painter/work"));
-    await waitFor(() => expect(screen.getByText("2 not marked yet")).toBeTruthy());
-    expect(screen.getByText("₹1,500 due to you from all shops")).toBeTruthy();
+    const work = await waitFor(() => screen.getByTestId("painter-work"));
+    await waitFor(() => expect(within(work).getByText("2 not marked yet")).toBeTruthy());
+    await waitFor(() => expect(within(work).getByText("₹1,500 due to you")).toBeTruthy());
+    await waitFor(() => expect(within(work).getByText("1 going on")).toBeTruthy());
     fireEvent.press(screen.getByTestId("work-team"));
     await waitFor(() => expect(screen).toHavePathname("/painter/work/team"));
   });
-});
 
-describe("My work, painter by painter", () => {
   it("offers only the shops to a painter whose books the team hasn't switched on", async () => {
     signedIn({ workBooksEnabled: false });
-    renderRouter("./app", { initialUrl: "/painter/work" });
+    renderRouter("./app", { initialUrl: "/painter" });
     await waitFor(() => expect(screen.getByTestId("work-shops")).toBeTruthy());
     expect(screen.queryByTestId("work-team")).toBeNull();
     expect(screen.queryByTestId("work-estimates")).toBeNull();
@@ -193,13 +193,13 @@ describe("My work, painter by painter", () => {
 
   it("offers no shops to a painter no shop has asked", async () => {
     signedIn({ commissionShops: 0 });
-    renderRouter("./app", { initialUrl: "/painter/work" });
+    renderRouter("./app", { initialUrl: "/painter" });
     await waitFor(() => expect(screen.getByTestId("work-team")).toBeTruthy());
     expect(screen.queryByTestId("work-shops")).toBeNull();
     expect(mockWork.shops).not.toHaveBeenCalled();
   });
 
-  it("puts no My work on Home for a painter with neither", async () => {
+  it("puts no work on Home for a painter with neither", async () => {
     signedIn({ workBooksEnabled: false, commissionShops: 0 });
     renderRouter("./app", { initialUrl: "/painter" });
     await waitFor(() => expect(screen.getByTestId("painter-scan")).toBeTruthy());
@@ -224,6 +224,40 @@ describe("P14 · Team", () => {
     await waitFor(() => expect(screen.getByText("Everyone is marked.")).toBeTruthy());
   });
 
+  /** A day that was forgotten is marked on its own date, and tomorrow can't be. */
+  it("goes back a day to mark one that was forgotten", async () => {
+    const yesterday = addDays(TODAY, -1);
+    const PAST: CrewRegister = { ...REGISTER, date: yesterday, today: false, notMarked: 1, members: [{ memberId: "m1", name: "Raju", date: yesterday, status: null, auto: false }], counts: {} };
+    mockWork.register.mockImplementation(async (date) => (date === yesterday ? PAST : REGISTER));
+    mockWork.mark.mockResolvedValue({ ...PAST.members[0]!, status: "ABSENT" });
+    renderRouter("./app", { initialUrl: "/painter/work/team" });
+    await waitFor(() => expect(screen.getByTestId("member-m3")).toBeTruthy());
+    expect(within(screen.getByTestId("day-shown")).getByText("Today")).toBeTruthy();
+    expect(screen.getByTestId("day-after")).toBeDisabled();
+
+    fireEvent.press(screen.getByTestId("day-before"));
+    await waitFor(() => expect(mockWork.register).toHaveBeenCalledWith(yesterday));
+    await waitFor(() => expect(screen.getByText("1 not marked yet")).toBeTruthy());
+    expect(screen.queryByTestId("member-m3")).toBeNull();
+    expect(within(screen.getByTestId("day-shown")).getByText("Yesterday")).toBeTruthy();
+    expect(within(screen.getByTestId("day-shown")).getByText(formatDay(yesterday))).toBeTruthy();
+    fireEvent.press(screen.getByTestId("mark-m1-ABSENT"));
+    await waitFor(() => expect(mockWork.mark).toHaveBeenCalledWith(yesterday, "m1", "ABSENT"));
+
+    fireEvent.press(screen.getByTestId("day-after"));
+    await waitFor(() => expect(screen.getByTestId("member-m3")).toBeTruthy());
+  });
+
+  it("puts a mark back when it couldn't be saved", async () => {
+    mockWork.mark.mockRejectedValue(new ApiError("network", 0, "offline"));
+    renderRouter("./app", { initialUrl: "/painter/work/team" });
+    await waitFor(() => expect(screen.getByTestId("mark-m1-PRESENT")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("mark-m1-PRESENT"));
+    await waitFor(() => expect(mockWork.mark).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByTestId("team-not-marked")).toHaveTextContent("2 not marked yet"));
+    expect(screen.getByTestId("mark-m1-PRESENT")).not.toBeChecked();
+  });
+
   it("shows what each is owed this month, or the advance still to work off", async () => {
     renderRouter("./app", { initialUrl: "/painter/work/team" });
     const wages = await waitFor(() => screen.getByTestId("team-wages"));
@@ -234,7 +268,9 @@ describe("P14 · Team", () => {
   it("sends a painter with no team to the website to add one", async () => {
     mockWork.register.mockResolvedValue({ ...REGISTER, members: [], notMarked: 0 });
     renderRouter("./app", { initialUrl: "/painter/work/team" });
-    await waitFor(() => expect(screen.getByText("No one on your team yet. Add them on the painter website.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("No one on your team yet")).toBeTruthy());
+    fireEvent.press(screen.getByText("Add someone"));
+    await waitFor(() => expect(openBrowserAsync).toHaveBeenCalledWith(expect.stringMatching(/\/team\/people$/), expect.anything()));
   });
 });
 
@@ -260,9 +296,10 @@ describe("P15–P16 · Estimates", () => {
     mockWork.estimate.mockResolvedValue({ ...ESTIMATE, status: "OPEN", customerAnsweredAt: null, customerNote: null });
     mockWork.setEstimateStatus.mockResolvedValue({ ...ESTIMATE, status: "DECLINED" });
     renderRouter("./app", { initialUrl: "/painter/work/estimates/e1" });
-    await waitFor(() => expect(screen.getByText("Declined")).toBeTruthy());
-    fireEvent.press(screen.getByText("Declined"));
+    await waitFor(() => expect(screen.getByTestId("answer-OPEN")).toBeChecked());
+    fireEvent.press(screen.getByTestId("answer-DECLINED"));
     await waitFor(() => expect(mockWork.setEstimateStatus).toHaveBeenCalledWith("e1", "DECLINED"));
+    await waitFor(() => expect(screen.getByTestId("answer-DECLINED")).toBeChecked());
   });
 });
 
@@ -279,9 +316,11 @@ describe("P17–P18 · Sites", () => {
     expect(within(money).getByText("₹27,200")).toBeTruthy();
     expect(within(money).getByText("₹35,000")).toBeTruthy();
 
-    // Without an amount, nothing is sent.
+    // In or out first; then the amount, without which nothing is sent.
+    expect(screen.queryByTestId("site-amount")).toBeNull();
+    fireEvent.press(screen.getByTestId("site-in"));
     fireEvent.press(screen.getByTestId("site-save"));
-    await waitFor(() => expect(screen.getByTestId("site-problem")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Write the amount.")).toBeTruthy());
     expect(mockWork.addSiteMoney).not.toHaveBeenCalled();
 
     fireEvent.press(screen.getByTestId("category-PART"));
@@ -291,6 +330,22 @@ describe("P17–P18 · Sites", () => {
     await waitFor(() =>
       expect(mockWork.addSiteMoney).toHaveBeenCalledWith("s1", expect.objectContaining({ category: "PART", amountPaise: 15_000_00, mode: "UPI" })),
     );
+    // Written: the form is away again, for the next one.
+    await waitFor(() => expect(screen.queryByTestId("site-amount")).toBeNull());
+  });
+
+  it("writes money spent under what it was for, and keeps what was typed when it can't be saved", async () => {
+    mockWork.addSiteMoney.mockRejectedValue(new ApiError("network", 0, "offline"));
+    renderRouter("./app", { initialUrl: "/painter/work/sites/s1" });
+    await waitFor(() => expect(screen.getByTestId("site-out")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("site-out"));
+    expect(screen.queryByTestId("category-PART")).toBeNull();
+    fireEvent.press(screen.getByTestId("category-TRANSPORT"));
+    fireEvent.changeText(screen.getByTestId("site-amount"), "450.50");
+    fireEvent.press(screen.getByTestId("site-save"));
+    await waitFor(() => expect(mockWork.addSiteMoney).toHaveBeenCalledWith("s1", expect.objectContaining({ category: "TRANSPORT", amountPaise: 450_50, mode: "CASH" })));
+    await waitFor(() => expect(screen.getByTestId("site-problem")).toBeTruthy());
+    expect(screen.getByTestId("site-amount").props.value).toBe("450.50");
   });
 });
 
@@ -347,7 +402,11 @@ describe("P19–P20 · Shops", () => {
     renderRouter("./app", { initialUrl: "/painter/work/shops/k1" });
     await waitFor(() => expect(screen.getByTestId("khata-remind")).toBeTruthy());
     expect(screen.getByText(/^Owed since/)).toBeTruthy();
+    // Asked first: it goes to the shop's owner, and only once a week.
     fireEvent.press(screen.getByTestId("khata-remind"));
+    await waitFor(() => expect(screen.getByText("Remind Sharma Paints?")).toBeTruthy());
+    expect(mockWork.remind).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId("khata-remind-sheet-confirm"));
     await waitFor(() => expect(mockWork.remind).toHaveBeenCalledWith("k1"));
   });
 
