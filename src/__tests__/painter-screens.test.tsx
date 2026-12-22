@@ -428,9 +428,9 @@ describe("P2 · Points", () => {
     await waitFor(() => expect(screen.getByTestId("points-rules-link")).toBeTruthy());
     fireEvent.press(screen.getByTestId("points-rules-link"));
     await waitFor(() => expect(screen).toHavePathname("/painter/points-rules"));
-    expect(within(screen.getByTestId("rules-board")).getByText("100 points")).toBeTruthy();
-    await waitFor(() => expect(within(screen.getByTestId("rules-VOUCHER_500")).getByText("500 points")).toBeTruthy());
-    expect(within(screen.getByTestId("rules-VOUCHER_2000")).getByText("1,900 points")).toBeTruthy();
+    expect(within(screen.getByTestId("rules-board")).getByLabelText("100 points")).toBeTruthy();
+    await waitFor(() => expect(within(screen.getByTestId("rules-VOUCHER_500")).getByLabelText("500 points")).toBeTruthy());
+    expect(within(screen.getByTestId("rules-VOUCHER_2000")).getByLabelText("1,900 points")).toBeTruthy();
     // What isn't on offer isn't promised.
     expect(screen.queryByText("Brush set")).toBeNull();
     expect(screen.getByText("Points last 365 days")).toBeTruthy();

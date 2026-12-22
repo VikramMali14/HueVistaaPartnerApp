@@ -1,7 +1,7 @@
 import { StyleSheet, View } from "react-native";
 
-import { Card, ColourScreen, IconTile, type IconName, ListGroup, ListRow, SectionHeader, Text } from "@/components/ui";
-import { points, rewardTitle, vouchersOf } from "@/features/painter/points";
+import { Card, Coin, ColourScreen, IconTile, type IconName, ListGroup, ListRow, SectionHeader, Text } from "@/components/ui";
+import { figure, points, rewardTitle, vouchersOf } from "@/features/painter/points";
 import { BOARD_DAYS, BOARD_POINTS, BOOK_REFERRAL_POINTS, POINTS_DAYS, ROOM_REFERRAL_POINTS } from "@/features/painter/rates";
 import { useCatalogue, useWallet } from "@/features/painter/use-painter";
 import { t } from "@/i18n";
@@ -24,15 +24,15 @@ export default function PointsRules() {
   return (
     <ColourScreen hue="points" ghost="points" back="/painter/points" title={t("painter.rules.title")} lede={t("painter.rules.lead")}>
       <ListGroup title={t("painter.rules.earn")}>
-        <ListRow icon="scan" hue="points" title={t("painter.rules.board")} value={points(BOARD_POINTS)} valueTone="accent" testID="rules-board" />
-        <ListRow icon="room" hue="customers" title={t("painter.rules.room")} detail={t("painter.rules.certifiedOnly")} value={points(ROOM_REFERRAL_POINTS)} valueTone="accent" />
-        <ListRow icon="paint" hue="estimates" title={t("painter.rules.book")} detail={t("painter.rules.bookHow")} value={points(BOOK_REFERRAL_POINTS)} valueTone="accent" />
+        <ListRow icon="scan" hue="points" title={t("painter.rules.board")} tag={<Worth n={BOARD_POINTS} />} testID="rules-board" />
+        <ListRow icon="room" hue="customers" title={t("painter.rules.room")} detail={t("painter.rules.certifiedOnly")} tag={<Worth n={ROOM_REFERRAL_POINTS} />} />
+        <ListRow icon="paint" hue="estimates" title={t("painter.rules.book")} detail={t("painter.rules.bookHow")} tag={<Worth n={BOOK_REFERRAL_POINTS} />} />
       </ListGroup>
 
       {vouchers.length > 0 ? (
         <ListGroup title={t("painter.rules.spend")}>
           {vouchers.map((item) => (
-            <ListRow key={item.code} icon="voucher" hue="rewards" title={rewardTitle(item.title)} value={points(item.pointsCost)} valueTone="accent" testID={`rules-${item.code}`} />
+            <ListRow key={item.code} icon="voucher" hue="rewards" title={rewardTitle(item.title)} tag={<Worth n={item.pointsCost} />} testID={`rules-${item.code}`} />
           ))}
         </ListGroup>
       ) : null}
@@ -59,6 +59,16 @@ export default function PointsRules() {
   );
 }
 
+/** What it earns or costs: the coin and a number, short enough beside a long line. Read out in words. */
+function Worth({ n }: { n: number }) {
+  return (
+    <View style={styles.worth} accessible accessibilityLabel={points(n)}>
+      <Coin size={22} />
+      <Text variant="painterStrong">{figure(n)}</Text>
+    </View>
+  );
+}
+
 function Rule({ icon, hue, title, body }: { icon: IconName; hue?: Hue; title: string; body: string }) {
   const { space } = useTheme();
   return (
@@ -75,6 +85,7 @@ function Rule({ icon, hue, title, body }: { icon: IconName; hue?: Hue; title: st
 }
 
 const styles = StyleSheet.create({
+  worth: { flexDirection: "row", alignItems: "center", gap: 6 },
   rule: { flexDirection: "row", alignItems: "flex-start" },
   words: { flex: 1, gap: 2 },
 });

@@ -36,9 +36,9 @@ function LookingRoom({ style, children }: KeyboardRoomProps) {
   );
 }
 
-/** How far down the screen the keyboard starts, or null while there is none. */
+/** How far down the screen the keyboard starts, or null while there is none. A browser never says. */
 export function useKeyboardTop(): number | null {
-  const [top, setTop] = useState<number | null>(() => Keyboard.metrics()?.screenY ?? null);
+  const [top, setTop] = useState<number | null>(() => (Platform.OS === "web" ? null : (Keyboard.metrics()?.screenY ?? null)));
   useEffect(() => {
     const up = Keyboard.addListener("keyboardDidShow", (e) => setTop(e.endCoordinates.screenY));
     const down = Keyboard.addListener("keyboardDidHide", () => setTop(null));
