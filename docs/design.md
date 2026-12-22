@@ -63,9 +63,12 @@ In `src/components/`:
 - **`ColourScreen`**: the block of colour at the top, behind the phone's own status bar, with the
   title and the figure; the page comes up over its foot with rounded corners.
 - **`FormScreen`**: a picture, a title, the fields, and the button pinned where a thumb reaches. When
-  the fields no longer fit over the keyboard, the picture and the second button make room for them.
+  the fields no longer fit over the keyboard, the picture and the second button make room for them;
+  on a very short phone so does the line under the title.
 - **`KeyboardRoom`**: what every page is laid in, so that its foot stays above the keyboard. A sheet
   with a field in it stands on the keyboard by itself.
+- **`OfflineBanner`**: "No internet right now", at the top of every page. A page never waits in grey
+  for a signal: it says there is no connection, keeps what it had, and fills by itself when it is back.
 - **`ListGroup` / `ListRow`**: a picture on a coloured tile, a title, a line under it, a value.
 - **`Ticket`**: a voucher drawn as one, with a torn edge and what it is worth on the stub.
 - **`PictureButton`**, **`BigChoice`**: two or three ways to do a thing, side by side, each a picture.
