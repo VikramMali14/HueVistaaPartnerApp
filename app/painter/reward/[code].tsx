@@ -8,11 +8,12 @@ import { rewardsApi, type Redemption } from "@/api/endpoints/rewards";
 import { keys, redeemChanges } from "@/api/query-keys";
 import { BackButton, Banner, Button, Card, ColourScreen, ConfirmSheet, EmptyState, ErrorState, Fact, Screen, Skeleton, Steps, Text } from "@/components/ui";
 import { points, rewardBody, rewardStatus, rewardTitle, vouchersOf } from "@/features/painter/points";
-import { displayPhone, isUnanswered, RequestKey } from "@/features/painter/redeem";
+import { isUnanswered, RequestKey } from "@/features/painter/redeem";
 import { useCatalogue, usePainterProfile, useWallet } from "@/features/painter/use-painter";
 import { VoucherTicket } from "@/features/painter/VoucherTicket";
 import { t } from "@/i18n";
 import { useSubmit } from "@/lib/use-submit";
+import { displayPhone } from "@/lib/validation";
 import { useTheme } from "@/theme";
 
 /**

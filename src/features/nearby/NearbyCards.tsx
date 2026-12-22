@@ -4,7 +4,7 @@ import { Linking, StyleSheet, View } from "react-native";
 import { messageFor } from "@/api/errors";
 import type { NearbyPainter, NearbyShop } from "@/api/endpoints/nearby";
 import { Avatar, Button, Card, Icon, Pill, RemoteImage, Text } from "@/components/ui";
-import { displayPhone } from "@/features/painter/redeem";
+import { displayPhone } from "@/lib/validation";
 import { t } from "@/i18n";
 import { useAlive } from "@/lib/use-alive";
 import { useSubmit } from "@/lib/use-submit";

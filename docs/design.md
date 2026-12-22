@@ -52,6 +52,10 @@ Every pair of colours that has words on it is held to WCAG AA by
 **Poppins**, in both languages. It has its own Devanagari, drawn with its Latin, so Hindi isn't the
 phone's fallback beside a designed English. It is also the largest-looking of the faces that do.
 
+Poppins draws the end of many Hindi words past the word's own width, and Android cuts a text off
+there: "नहीं" would read "नही". Our `Text` leaves room after a last Hindi letter. So every word on a
+page goes through it, never through React Native's own text.
+
 ## What pages are made of
 
 In `src/components/`:

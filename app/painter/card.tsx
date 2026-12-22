@@ -27,12 +27,11 @@ import { givenName } from "@/features/account/display-name";
 import { addressProblem, ADDRESS_MAX } from "@/features/painter/listing";
 import { MyCard } from "@/features/painter/MyCard";
 import { choosePhoto, photoForm, photoLeftBehind, takePhoto, type PickedPhoto } from "@/features/painter/photo";
-import { displayPhone } from "@/features/painter/redeem";
 import { usePainterProfile } from "@/features/painter/use-painter";
 import { t } from "@/i18n";
 import { useAlive } from "@/lib/use-alive";
 import { useSubmit } from "@/lib/use-submit";
-import { NAME_MAX, validateName } from "@/lib/validation";
+import { displayPhone, NAME_MAX, validateName } from "@/lib/validation";
 import { useTheme } from "@/theme";
 
 /**

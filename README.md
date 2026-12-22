@@ -135,6 +135,8 @@ src/
   i18n/                   en.ts / hi.ts, with painter-en.ts / painter-hi.ts for the painter's side
   theme/                  the colours (hues.ts: one for each part of the app), type and spacing
   navigation/TabBar.tsx   the bottom bar (a painter's Scan stands up out of it)
+plugins/                  one setting for the Android project: a text keeps its last word on Android 15 and
+                          later. Take it out with the upgrade to React Native 0.88, which does it itself
 docs/store/               the listing's icon, feature graphic and screenshots
 ```
 

@@ -7,7 +7,7 @@ import { SwitchSides } from "@/features/auth/SwitchSides";
 import { SettingsBody } from "@/features/settings/SettingsBody";
 import { t } from "@/i18n";
 import { openWebPage, webPages } from "@/lib/open-web";
-import { formatMobileForDisplay } from "@/lib/validation";
+import { displayPhone } from "@/lib/validation";
 import { hairline, useTheme } from "@/theme";
 
 /**
@@ -20,7 +20,7 @@ export default function ShopMe() {
   const { profile } = useSession();
   const { shops, off } = useShop();
   const name = profile?.namePending ? null : profile?.name;
-  const phone = profile?.phoneNumber ? `+91 ${formatMobileForDisplay(profile.phoneNumber)}` : null;
+  const phone = displayPhone(profile?.phoneNumber) || null;
 
   return (
     <Screen scroll edges={["top"]} contentStyle={{ gap: space.xl, paddingBottom: space.xxl }}>

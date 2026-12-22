@@ -6,7 +6,7 @@ import { messageFor } from "@/api/errors";
 import type { UserProfile, VerificationStatus } from "@/api/types";
 import { useSession } from "@/auth/session";
 import { FormScreen } from "@/components/FormScreen";
-import { Banner, Button, CodeInput, ListGroup, ListRow, Pill, Text, useToast, type CodeInputHandle, type IconName } from "@/components/ui";
+import { Banner, Button, Card, CodeInput, Pill, Text, useToast, type CodeInputHandle, type IconName } from "@/components/ui";
 import { authErrorMessage } from "@/features/auth/errors";
 import { formatCountdown, useCountdown } from "@/features/auth/use-countdown";
 import { t, type MessageKey } from "@/i18n";
@@ -246,15 +246,13 @@ export function VerifyFlow({
         )
       }
     >
-      <ListGroup>
-        <ListRow
-          icon={icon}
-          hue="customers"
-          title={current ?? ""}
-          detail={t(strings.current)}
-          tag={<Pill tone={verified ? "success" : "warning"} icon={verified ? "check" : "clock"} label={verified ? t("account.verified") : t("account.notVerified")} />}
-        />
-      </ListGroup>
+      <Card style={{ alignItems: "flex-start" }}>
+        <Text variant="small" tone="mute">
+          {t(strings.current)}
+        </Text>
+        <Text variant="title2">{current ?? ""}</Text>
+        <Pill tone={verified ? "success" : "warning"} icon={verified ? "check" : "clock"} label={verified ? t("account.verified") : t("account.notVerified")} />
+      </Card>
       {error ? <Banner tone="danger" message={error} /> : null}
       {movable && move ? (
         <Button variant="secondary" label={t(move.offer)} onPress={() => sendCode(false, true)} loading={sending.busy} testID="verify-move" />

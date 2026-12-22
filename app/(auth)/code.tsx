@@ -14,7 +14,7 @@ import { t } from "@/i18n";
 import { buzz } from "@/lib/haptics";
 import { openWebPage, webPages } from "@/lib/open-web";
 import { useSubmit } from "@/lib/use-submit";
-import { formatMobileForDisplay, isIndianMobile } from "@/lib/validation";
+import { displayPhone, isIndianMobile } from "@/lib/validation";
 import { useTheme } from "@/theme";
 
 /**
@@ -129,7 +129,7 @@ function CodeForPhone({ phone, resendAfter }: { phone: string; resendAfter: numb
     <FormScreen
       icon="message"
       title={t("auth.code.title")}
-      lead={t("auth.code.sentTo", { phone: `+91 ${formatMobileForDisplay(phone)}` })}
+      lead={t("auth.code.sentTo", { phone: displayPhone(phone) })}
       backFallback="/phone"
       footer={
         <Button

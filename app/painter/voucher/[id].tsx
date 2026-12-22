@@ -6,7 +6,7 @@ import { StyleSheet, View } from "react-native";
 import type { Redemption } from "@/api/endpoints/rewards";
 import { BackButton, Banner, Button, Card, ColourScreen, EmptyState, ErrorState, Pill, Screen, Skeleton, Steps, Text } from "@/components/ui";
 import { points, redemptionStatus, rewardTitle, voucherWorth } from "@/features/painter/points";
-import { displayPhone } from "@/features/painter/redeem";
+import { displayPhone } from "@/lib/validation";
 import { usePainterProfile, useRedemptions } from "@/features/painter/use-painter";
 import { VoucherCode } from "@/features/painter/VoucherCode";
 import { t } from "@/i18n";

@@ -12,7 +12,7 @@ import { givenName } from "@/features/account/display-name";
 import { SwitchSides } from "@/features/auth/SwitchSides";
 import { ratingLine } from "@/features/nearby/NearbyCards";
 import { PainterAvatar } from "@/features/painter/PainterAvatar";
-import { displayPhone } from "@/features/painter/redeem";
+import { displayPhone } from "@/lib/validation";
 import { isNoProfile, usePainterProfile } from "@/features/painter/use-painter";
 import { SettingsBody } from "@/features/settings/SettingsBody";
 import { t } from "@/i18n";

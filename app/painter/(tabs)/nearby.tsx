@@ -30,7 +30,7 @@ import { useWorkAreas } from "@/features/nearby/use-nearby";
 import { openStates } from "@/features/nearby/work-areas";
 import { hasSavedLocation, listingBody, listingNeeds } from "@/features/painter/listing";
 import { MyCard } from "@/features/painter/MyCard";
-import { displayPhone } from "@/features/painter/redeem";
+import { displayPhone } from "@/lib/validation";
 import { isNoProfile, usePainterProfile } from "@/features/painter/use-painter";
 import { t } from "@/i18n";
 import { formatServerDate } from "@/lib/dates";

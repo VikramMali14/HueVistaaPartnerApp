@@ -258,3 +258,5 @@ Google compares goes up by itself.
 - [Exact location](https://support.google.com/googleplay/android-developer/answer/17033915?hl=en)
 - [What ML Kit sends](https://developers.google.com/ml-kit/android-data-disclosure)
 - [Which Android version to target](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en): Android 16, which this app does
+- [16 KB memory pages](https://developer.android.com/guide/practices/page-sizes): all 27 native libraries
+  in the APK are ready for them (checked on 22 December 2026)
