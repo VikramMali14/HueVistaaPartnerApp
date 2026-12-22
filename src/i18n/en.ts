@@ -65,7 +65,7 @@ export const en = {
     minutes: "{m} min",
   },
   validation: {
-    mobile: "Enter a 10-digit mobile number, e.g. 98765 43210.",
+    mobile: "Enter a 10-digit mobile number, e.g. 98765\u00a043210.",
     email: "Enter a valid email address.",
     nameRequired: "Tell us your name.",
     nameShort: "Use at least two letters.",

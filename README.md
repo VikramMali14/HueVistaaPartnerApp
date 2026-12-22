@@ -141,8 +141,8 @@ src/
   navigation/TabBar.tsx   the bottom bar (a painter's Scan stands up out of it)
 plugins/                  two settings for the Android project. A text keeps its last word on Android 15 and
                           later: take it out with the upgrade to React Native 0.88, which does it itself.
-                          And the photo buttons go on working after the phone's text size is changed: take
-                          it out once Expo does it itself (the file says how to tell)
+                          And the app, its photo buttons with it, goes on working after the phone's text
+                          size is changed: take it out once Expo does it itself (the file says how to tell)
 docs/store/               the listing's icon, feature graphic and screenshots
 ```
 
