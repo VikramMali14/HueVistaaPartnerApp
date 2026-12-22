@@ -15,6 +15,8 @@ export interface ListRowProps {
   value?: string;
   /** The value's colour. One with a colour is set heavier: an amount, a state worth seeing. */
   valueTone?: TextTone;
+  /** On the right, under the value: a status pill. */
+  tag?: ReactNode;
   icon?: IconName;
   /** The colour of the part of the app the row is about. */
   hue?: Hue;
@@ -27,11 +29,13 @@ export interface ListRowProps {
   tone?: "default" | "danger";
   /** Working on it: a spinner in place of the chevron, and presses ignored. */
   busy?: boolean;
+  /** What a screen reader says for a row that is pressed. The title and the value without it. */
+  spoken?: string;
   testID?: string;
 }
 
 /** One row of a grouped list: a picture, a title (and detail), a value, a chevron. */
-export function ListRow({ title, detail, value, valueTone, icon, hue = "plain", lead, onPress, onLongPress, tone = "default", busy = false, testID }: ListRowProps) {
+export function ListRow({ title, detail, value, valueTone, tag, icon, hue = "plain", lead, onPress, onLongPress, tone = "default", busy = false, spoken, testID }: ListRowProps) {
   const { colors, radius, space } = useTheme();
   const danger = tone === "danger";
   const body = (
@@ -56,10 +60,15 @@ export function ListRow({ title, detail, value, valueTone, icon, hue = "plain", 
           </Text>
         ) : null}
       </View>
-      {value ? (
-        <Text variant={valueTone ? "bodyStrong" : "small"} tone={valueTone ?? "mute"} numberOfLines={2} style={styles.value}>
-          {value}
-        </Text>
+      {value || tag ? (
+        <View style={styles.side}>
+          {value ? (
+            <Text variant={valueTone ? "bodyStrong" : "small"} tone={valueTone ?? "mute"} numberOfLines={2} style={styles.value}>
+              {value}
+            </Text>
+          ) : null}
+          {tag}
+        </View>
       ) : null}
       {busy ? (
         <ActivityIndicator size="small" color={colors.fgMute} />
@@ -84,7 +93,7 @@ export function ListRow({ title, detail, value, valueTone, icon, hue = "plain", 
       disabled={busy}
       accessibilityRole="button"
       accessibilityState={busy ? { busy: true, disabled: true } : undefined}
-      accessibilityLabel={value ? `${title}, ${value}` : title}
+      accessibilityLabel={spoken ?? (value ? `${title}, ${value}` : title)}
       style={({ pressed }) => [
         styles.row,
         { paddingHorizontal: space.md, gap: space.sm, backgroundColor: pressed ? colors.surfaceSoft : "transparent" },
@@ -125,7 +134,8 @@ const styles = StyleSheet.create({
   row: { minHeight: 64, flexDirection: "row", alignItems: "center", paddingVertical: 11 },
   dangerTile: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   text: { flex: 1, gap: 1 },
-  value: { maxWidth: "50%", textAlign: "right" },
+  side: { maxWidth: "50%", alignItems: "flex-end", gap: 3 },
+  value: { textAlign: "right" },
   group: { borderWidth: hairline, overflow: "hidden" },
   rule: { height: hairline },
 });

@@ -65,6 +65,11 @@ export function readRupees(text: string): number | null {
   return paise > 0 ? paise : null;
 }
 
+/** An amount while it counts up: whole rupees on the way, and the exact amount once it is there. */
+export function rollingRupees(paise: number): string {
+  return formatRupees(Number.isInteger(paise) ? paise : Math.round(paise / 100) * 100);
+}
+
 /** A WhatsApp message link, to a 10-digit Indian mobile when there is one. */
 export function whatsappUrl(text: string, phone?: string | null): string {
   const digits = (phone ?? "").replace(/\D/g, "");

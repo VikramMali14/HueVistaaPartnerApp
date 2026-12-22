@@ -17,8 +17,9 @@ const look: Record<BannerTone, { icon: IconName; ink: keyof Palette; fill: keyof
 
 export interface BannerProps {
   tone?: BannerTone;
+  /** At least one of the two. */
   title?: string;
-  message: string;
+  message?: string;
   icon?: IconName;
   /** An action under the message — usually a ghost Button. */
   children?: ReactNode;
@@ -41,9 +42,11 @@ export function Banner({ tone = "info", title, message, icon, children, testID }
         <Icon name={icon ?? usual} size={22} color={colors[ink]} />
         <View style={styles.body}>
           {title ? <Text variant="bodyStrong">{title}</Text> : null}
-          <Text variant="small" tone={tone === "danger" ? "danger" : "default"}>
-            {message}
-          </Text>
+          {message ? (
+            <Text variant="small" tone={tone === "danger" ? "danger" : "default"}>
+              {message}
+            </Text>
+          ) : null}
           {children}
         </View>
       </View>

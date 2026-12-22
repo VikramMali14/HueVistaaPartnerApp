@@ -7,6 +7,8 @@ export const webPages = {
   terms: "/legal/terms",
   privacy: "/legal/privacy",
   contact: "/legal/contact",
+  /** What deleting an account deletes and keeps, and how to ask for it without the app. */
+  deleteAccount: "/legal/delete-account",
   /** A painter's own home: their customer side, on the main website (they sign in there with the same account). */
   ownHome: "/choose-profile?next=%2Fmy-projects",
   /** The shop's pages, on the partner site where shops sign in. */

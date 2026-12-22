@@ -62,6 +62,13 @@ export const authApi = {
   /** That code: the account moves in, is closed, and the number is confirmed here. */
   confirmPhoneMove: (code: string) => api.request<PhoneMoveResponse>("api/auth/verify/phone/move/confirm", { body: { code } }),
 
+  /**
+   * Delete the account for good, with every side of the person: their points and vouchers, their
+   * card and work, their own home's rooms. 204, and every session ends. Refused, with a sentence
+   * for the person, for whoever still owns a shop.
+   */
+  deleteAccount: () => api.request<void>("api/auth/account", { method: "DELETE", timeoutMs: 60_000 }),
+
   /** Revokes every refresh token on the account. */
   logout: () => api.request<unknown>("api/auth/logout", { method: "POST" }),
 };

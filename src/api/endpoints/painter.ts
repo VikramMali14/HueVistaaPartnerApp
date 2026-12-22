@@ -38,9 +38,9 @@ export interface PainterProfile {
   listedForCustomers?: boolean;
   /** No longer shown to customers or asked for; still in the response from older servers. */
   about?: string | null;
-  /** Where the painter is, in their own words — on the card customers see. Set on the painter website. */
+  /** Where the painter is, in their own words — on the card customers see. */
   address?: string | null;
-  /** Changes when the painter's photo does; null until they add one (on the painter website). */
+  /** Changes when the painter's photo does; null until they add one. */
   photoVersion?: string | null;
   /** Where customers' searches measure from: the pin, rounded by the server to two places (about a kilometre). */
   latitude?: number | null;
@@ -89,6 +89,8 @@ export interface PainterProfile {
  * never stores one this way (a mobile changes only through the texted code, S4).
  */
 export interface TradeProfileUpdate {
+  /** The address on the painter's card, at most 300 characters and at least three letters. Null clears it. */
+  address?: string | null;
   serviceAreas?: string[];
   specialties?: string[];
   yearsExperience?: number | null;
@@ -107,6 +109,26 @@ export interface ListingUpdate {
   clearLocation?: boolean;
 }
 
+/** GET /api/painters/me/reviews (PainterReviewDtos.Own): what customers said about the painter's work. */
+export interface OwnReviews {
+  /** To one place; null with none published. */
+  averageRating: number | null;
+  published: number;
+  /** Written, and still being read by the HueVistaa team. */
+  waiting: number;
+  items: OwnReview[];
+}
+
+export interface OwnReview {
+  id: string;
+  /** 1 to 5. */
+  rating: number;
+  body?: string | null;
+  /** The name the customer chose to show. */
+  displayName?: string | null;
+  createdAt: string;
+}
+
 export const painterApi = {
   /**
    * Turn this CUSTOMER account into a PAINTER for good. Idempotent for a painter.
@@ -121,6 +143,15 @@ export const painterApi = {
 
   updateProfile: (body: TradeProfileUpdate) =>
     api.request<PainterProfile>("api/painters/me", { method: "PUT", body }),
+
+  /**
+   * The photo on the painter's card, in place of the one there: JPEG, PNG or WebP, 10 MB at most,
+   * as the multipart part `photo`. The answer's `photoVersion` is the new one.
+   */
+  updatePhoto: (form: FormData) => api.request<PainterProfile>("api/painters/me/photo", { method: "POST", form, timeoutMs: 60_000 }),
+
+  /** The painter's published reviews, the newest first, their average, and how many wait to be read. */
+  reviews: () => api.request<OwnReviews>("api/painters/me/reviews"),
 
   /**
    * 400 when listing without a PIN code or a confirmed mobile, and for a PIN code nobody has or

@@ -79,17 +79,15 @@ export function SwitchSides() {
   };
 
   return (
-    <View style={{ gap: space.xs }} testID="switch-sides">
-      <Text variant="label" tone="mute" accessibilityRole="header" style={{ paddingHorizontal: space.xxs }}>
-        {t("sides.title")}
-      </Text>
-      <ListGroup>
+    <View testID="switch-sides">
+      <ListGroup title={t("sides.title")}>
         {sides.map((side) => {
           const name = side.kind === "PAINTER" ? t("sides.painter") : side.label;
           return (
             <ListRow
               key={side.id}
-              icon={side.kind === "PAINTER" ? "tools" : "shop"}
+              icon={side.kind === "PAINTER" ? "paint" : "shop"}
+              hue={side.kind === "PAINTER" ? "points" : "shops"}
               title={t("sides.switchTo", { name })}
               detail={side.kind === "PAINTER" ? t("sides.painterHint") : side.needsCode ? t("sides.shopHint") : undefined}
               busy={busy === side.id}
@@ -100,7 +98,8 @@ export function SwitchSides() {
         })}
         {canStartPainter ? (
           <ListRow
-            icon="tools"
+            icon="paint"
+            hue="points"
             title={t("sides.startPainter")}
             detail={t("sides.startPainterHint")}
             busy={busy === "painter"}

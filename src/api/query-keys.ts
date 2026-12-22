@@ -26,6 +26,7 @@ export const keys = {
   painterCatalogue: ["painter", "catalogue"] as const,
   painterRedemptions: ["painter", "redemptions"] as const,
   painterProfile: ["painter", "profile"] as const,
+  painterReviews: ["painter", "reviews"] as const,
   /**
    * P13–P20: the painter's own books and their khatas — all under "painter", "work", so a
    * change can reach a list and the one item open from it at once.

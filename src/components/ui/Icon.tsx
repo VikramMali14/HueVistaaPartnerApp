@@ -96,6 +96,7 @@ const GLYPHS = {
   area: "map-marker-radius",
   empty: "tray",
   user: "account",
+  card: "card-account-details",
   users: "account-group",
   calendar: "calendar-month",
   clock: "clock-outline",

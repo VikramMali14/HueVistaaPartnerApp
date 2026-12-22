@@ -30,6 +30,7 @@ export default function MobileNumber() {
 
   return (
     <VerifyFlow
+      icon="phone"
       title={t("mobileScreen.title")}
       current={current}
       verified={Boolean(profile?.phoneVerified)}

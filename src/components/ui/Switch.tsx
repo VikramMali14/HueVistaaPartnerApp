@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Switch as RNSwitch, StyleSheet, View } from "react-native";
 
 import { useTheme } from "@/theme";
@@ -8,6 +9,10 @@ export interface SwitchProps {
   label: string;
   /** What being on or off means, under the label. */
   note?: string | null;
+  /** What the switch does, for the screen reader, where the label says how things stand instead. */
+  spoken?: string;
+  /** Before the words: the picture of what is on or off. */
+  lead?: ReactNode;
   value: boolean;
   onValueChange: (next: boolean) => void;
   disabled?: boolean;
@@ -18,10 +23,11 @@ export interface SwitchProps {
  * A labelled on/off row (docs/02 `Switch`): the label and its note on the left, the switch
  * on the right, green when on. The whole row is one switch to a screen reader.
  */
-export function Switch({ label, note, value, onValueChange, disabled, testID }: SwitchProps) {
+export function Switch({ label, note, spoken, lead, value, onValueChange, disabled, testID }: SwitchProps) {
   const { colors, space } = useTheme();
   return (
-    <View style={[styles.row, { gap: space.md, opacity: disabled && !value ? 0.55 : 1 }]}>
+    <View style={[styles.row, { gap: space.md }]}>
+      {lead}
       <View style={[styles.fill, { gap: 2 }]}>
         <Text variant="painterStrong">{label}</Text>
         {note ? (
@@ -34,11 +40,13 @@ export function Switch({ label, note, value, onValueChange, disabled, testID }: 
         value={value}
         onValueChange={onValueChange}
         disabled={disabled}
-        accessibilityLabel={label}
+        accessibilityLabel={spoken ?? label}
         accessibilityState={{ disabled: Boolean(disabled), checked: value }}
-        accessibilityHint={note ?? undefined}
+        accessibilityHint={(spoken ? [label, note].filter(Boolean).join(". ") : note) || undefined}
         trackColor={{ true: colors.success, false: colors.ruleStrong }}
         thumbColor={colors.ivory}
+        // A switch that can't be moved yet is faded; what it is about stays readable.
+        style={disabled && !value ? styles.off : undefined}
         {...{ activeThumbColor: colors.ivory }}
         testID={testID}
       />
@@ -49,4 +57,5 @@ export function Switch({ label, note, value, onValueChange, disabled, testID }: 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", minHeight: 48 },
   fill: { flex: 1 },
+  off: { opacity: 0.45 },
 });

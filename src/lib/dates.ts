@@ -27,6 +27,19 @@ export function formatDate(iso: string | null | undefined): string {
   return `${ist.getUTCDate()} ${monthName(ist.getUTCMonth())} ${ist.getUTCFullYear()}`;
 }
 
+/** "Tue, 22 Dec" from a day written YYYY-MM-DD, whatever zone the phone is in. "—" for a broken one. */
+export function formatDay(day: string): string {
+  const at = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(at.getTime())) return "—";
+  const weekday = t("time.weekdaysShort").split(",")[at.getUTCDay()]?.trim() ?? "";
+  return `${weekday}, ${at.getUTCDate()} ${monthName(at.getUTCMonth())}`;
+}
+
+/** The day so many days after one written YYYY-MM-DD, or before it. */
+export function addDays(day: string, days: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
 export function hasPassed(iso: string | null | undefined, now: number = Date.now()): boolean {
   const d = toDate(iso);
   return d !== null && d.getTime() <= now;

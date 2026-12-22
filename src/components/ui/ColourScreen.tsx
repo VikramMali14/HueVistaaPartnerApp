@@ -24,6 +24,8 @@ export interface ColourScreenProps {
   lede?: string | null;
   /** A pushed page: the back arrow, and where it goes when there is no history. Leave out on a tab. */
   back?: Href;
+  /** Before the title: whose page it is. */
+  lead?: ReactNode;
   /** One control at the top right. */
   right?: ReactNode;
   /** The part's picture, large and faint in the block's corner. */
@@ -60,6 +62,7 @@ export function ColourScreen({
   eyebrow,
   lede,
   back,
+  lead,
   right,
   ghost,
   art,
@@ -120,6 +123,7 @@ export function ColourScreen({
               </View>
             ) : null}
             <View style={[styles.titleRow, { marginTop: tab ? space.xxs : space.sm }]}>
+              {lead}
               <View style={styles.title}>
                 {eyebrow ? (
                   <Text variant="label" color={h.blockSoft}>

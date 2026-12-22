@@ -1,5 +1,4 @@
 import { useRouter } from "expo-router";
-import type { ComponentProps } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
@@ -15,8 +14,6 @@ import { t, type MessageKey } from "@/i18n";
 import { openWebPage, webPages } from "@/lib/open-web";
 import { usePullToRefresh } from "@/lib/use-pull-to-refresh";
 import { hairline, useTheme } from "@/theme";
-
-type Icon = IconName;
 
 /** The first word of a name — "Good morning, Ramesh" reads warmer than the whole of it. */
 function firstName(name: string | null | undefined): string | null {
@@ -96,7 +93,7 @@ export default function ShopToday() {
  */
 function NeedsYou({ alert, onOpen }: { alert: ShopAlert; onOpen: (tab: "prices" | "leave" | "attendance") => void }) {
   const { colors, radius } = useTheme();
-  const items: { key: "prices" | "leave" | "attendance"; icon: Icon; title: string; line: string | null }[] = [];
+  const items: { key: "prices" | "leave" | "attendance"; icon: IconName; title: string; line: string | null }[] = [];
   if (alert.openRequests > 0) {
     items.push({
       key: "prices",
@@ -262,7 +259,7 @@ function TodayRegister({
 /** What waits on the shop's website — the work the app doesn't do yet. Only what is waiting. */
 function OnWebsite({ alert }: { alert: ShopAlert }) {
   const { space } = useTheme();
-  const rows: { id: string; icon: Icon; title: string; url: string }[] = [];
+  const rows: { id: string; icon: IconName; title: string; url: string }[] = [];
   if (alert.painterClaimsWaiting > 0) rows.push({ id: "claims", icon: "check-square", title: t("shop.today.painterClaims", { n: alert.painterClaimsWaiting }), url: webPages.shopApprovals });
   if (alert.staffSalesWaiting > 0) rows.push({ id: "staff-sales", icon: "edit", title: t("shop.today.staffSales", { n: alert.staffSalesWaiting }), url: webPages.shopApprovals });
   if (alert.materialListsWaiting > 0) rows.push({ id: "material", icon: "list", title: t("shop.today.materialLists", { n: alert.materialListsWaiting }), url: webPages.shopCommission });

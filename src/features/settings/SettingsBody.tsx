@@ -1,4 +1,5 @@
 import Constants from "expo-constants";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -12,9 +13,11 @@ import { useTheme } from "@/theme";
 
 /**
  * What both sides share at the bottom of their account: the language (the screen redraws in
- * place), help and the legal pages on the website, signing out after a question, and the version.
+ * place), help and the legal pages on the website, signing out after a question, deleting the
+ * account, and the version.
  */
 export function SettingsBody() {
+  const router = useRouter();
   const { space } = useTheme();
   const { signOut } = useSession();
   const [language, setLanguage] = useState<LanguageChoice>(languageChoice());
@@ -25,14 +28,14 @@ export function SettingsBody() {
   return (
     <View style={{ gap: space.xl }}>
       <View style={{ gap: space.xs }}>
-        <Text variant="label" tone="mute" accessibilityRole="header" style={{ paddingHorizontal: space.xxs }}>
+        <Text variant="title3" accessibilityRole="header">
           {t("settings.language")}
         </Text>
         <Segmented<LanguageChoice>
           options={[
-            { value: "phone", label: t("settings.languagePhone") },
-            { value: "en", label: t("settings.english") },
             { value: "hi", label: t("settings.hindi") },
+            { value: "en", label: t("settings.english") },
+            { value: "phone", label: t("settings.languagePhone") },
           ]}
           value={language}
           onChange={(next) => {
@@ -45,14 +48,15 @@ export function SettingsBody() {
         />
       </View>
 
-      <ListGroup>
+      <ListGroup title={t("settings.about")}>
         <ListRow icon="help" title={t("settings.help")} detail={t("settings.helpHint")} onPress={() => void openWebPage(webPages.contact)} testID="settings-help" />
-        <ListRow icon="shield" title={t("settings.privacy")} onPress={() => void openWebPage(webPages.privacy)} />
-        <ListRow icon="document" title={t("settings.terms")} onPress={() => void openWebPage(webPages.terms)} />
+        <ListRow icon="privacy" title={t("settings.privacy")} onPress={() => void openWebPage(webPages.privacy)} testID="settings-privacy" />
+        <ListRow icon="document" title={t("settings.terms")} onPress={() => void openWebPage(webPages.terms)} testID="settings-terms" />
       </ListGroup>
 
-      <ListGroup>
-        <ListRow icon="log-out" title={t("common.signOut")} tone="danger" onPress={() => setLeaving(true)} testID="settings-sign-out" />
+      <ListGroup title={t("settings.account")}>
+        <ListRow icon="log-out" title={t("common.signOut")} onPress={() => setLeaving(true)} testID="settings-sign-out" />
+        <ListRow icon="trash" title={t("settings.deleteAccount")} tone="danger" onPress={() => router.push("/delete-account")} testID="settings-delete-account" />
       </ListGroup>
 
       {version ? (
@@ -66,7 +70,6 @@ export function SettingsBody() {
         title={t("settings.signOutTitle")}
         body={t("settings.signOutBody")}
         confirmLabel={t("common.signOut")}
-        destructive
         loading={busy}
         onConfirm={() => {
           setBusy(true);

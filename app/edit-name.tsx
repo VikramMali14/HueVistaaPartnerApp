@@ -55,6 +55,7 @@ export default function EditName() {
 
   return (
     <FormScreen
+      icon="user"
       title={t("editName.title")}
       lead={t("editName.lead")}
       backFallback="/"
@@ -62,6 +63,7 @@ export default function EditName() {
     >
       <TextField
         label={t("fields.name")}
+        icon="user"
         value={name}
         onChangeText={(next) => {
           setName(next);

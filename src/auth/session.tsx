@@ -82,8 +82,11 @@ export interface SessionValue {
   switchTo(sideId: string): Promise<SwitchOutcome>;
   /** Finish a switch into a shop with the code it emailed. */
   confirmSwitch(challenge: string, code: string): Promise<UserProfile>;
-  /** Sign out on this phone, telling the server when it can be reached. */
-  signOut(): Promise<void>;
+  /**
+   * Sign out on this phone, telling the server when it can be reached — unless `accountGone`: an
+   * account just deleted has no session left there to end.
+   */
+  signOut(options?: { accountGone?: boolean }): Promise<void>;
   /** Try the start-up restore again (from the "can't reach" state). */
   retry(): void;
 }
@@ -261,8 +264,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await applyProfile(profile);
       },
 
-      async signOut() {
-        if (tokens.hasSession()) await endOnServer();
+      async signOut(options) {
+        if (!options?.accountGone && tokens.hasSession()) await endOnServer();
         await forget(true);
       },
 
