@@ -41,8 +41,13 @@ def watch(seconds):
 
 
 def says(words, xml=None):
+    """What to press for these words. On Android 11 uiautomator gives a place of 0,0 to words low on the screen."""
     xml = xml or tree()
-    return next((f'{k}="{words}"' for k in ("text", "content-desc") if box(xml, f'{k}="{words}"')), None)
+    for k in ("content-desc", "text"):
+        b = box(xml, f'{k}="{words}"')
+        if b and b[2] > b[0] and b[3] > b[1]:
+            return f'{k}="{words}"'
+    return None
 
 
 def press(words):
@@ -147,7 +152,7 @@ def sheet_code():
         time.sleep(0.8)
     tap(tid("switch-to-side-s"), 6, wait=0.9)
     notes.append(f"sheet: opening: {watch(4)}")
-    wrong_then_right("sheet", tid("switch-sides"), "switch-code")
+    wrong_then_right("sheet", 'text="Sharma Paints"', "switch-code")
     server("sides=0")
 
 
@@ -160,7 +165,7 @@ def emailed():
     time.sleep(1)
     thumb("123456")
     notes.append(f"mail: on to the emailed code: {watch(4)}")
-    wrong_then_right("mail", tid("switch-sides"), "email-code-input")
+    wrong_then_right("mail", 'text="Sharma Paints"', "email-code-input")
 
 
 def crashes():

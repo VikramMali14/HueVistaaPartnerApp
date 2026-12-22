@@ -56,16 +56,6 @@ jobs:
           git fetch --depth=20 origin ${{ github.ref_name }}
           git checkout ${{ matrix.from }} -- app src app.json
       - run: npm ci
-      - name: What the photo buttons run into, said in the phone's log
-        run: |
-          python3 - <<'PY'
-          p = "src/features/painter/photo.ts"
-          s = open(p, encoding="utf8").read()
-          old = "  } finally {\n    unanswered = false;"
-          assert s.count(old) == 1
-          s = s.replace(old, "  } catch (e) {\n    console.warn('photo:', String(e));\n    throw e;\n" + old)
-          open(p, "w", encoding="utf8").write(s)
-          PY
       - name: The Android project
         run: |
           npx expo prebuild -p android --no-install --clean
@@ -104,9 +94,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: number-29, apk: after, run: '51135877084', api: 29, image: google_apis, plan: number, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: number-30, apk: after, run: '51135877084', api: 30, image: google_apis, plan: number, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: number-31, apk: after, run: '51135877084', api: 31, image: google_apis, plan: number, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: store-36, apk: after, run: '', api: 36, image: google_apis, plan: store, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: words-26, apk: after, run: '', api: 26, image: google_apis, plan: words, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: words-30, apk: after, run: '', api: 30, image: google_apis, plan: words, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: words-36, apk: after, run: '', api: 36, image: google_apis, plan: words, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: codes-30, apk: after, run: '', api: 30, image: google_apis, plan: codes, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -137,9 +129,11 @@ jobs:
       - name: Look
         run: |
           export PATH="$PATH:$ANDROID_HOME/platform-tools"
+          case ${{ matrix.plan }} in codes|storm) python3 .github/keys/answers.py;; esac
           (nohup node .github/look/server.mjs 8099 > server.log 2>&1 &)
           if [ "${{ matrix.buttons }}" = 3 ]; then adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 4; fi
           sleep 1
+          case ${{ matrix.plan }} in codes|storm) timeout 1500 python3 .github/keys/keys.py ${{ matrix.plan }} || echo "::error::keys.py ended early"; exit 0;; esac
           timeout 1500 python3 .github/look/look.py ${{ matrix.plan }} || echo "::error::look.py ended early"
       - name: Keep the pictures
         if: always()

@@ -40,7 +40,8 @@ def tree():
         shell("rm -f /sdcard/look.xml; uiautomator dump /sdcard/look.xml", timeout=25)
         xml = run("adb", "exec-out", "cat", "/sdcard/look.xml")
         if "<node" in xml:
-            return xml
+            # The app keeps two words together with a space that doesn't break.
+            return xml.replace("\u00a0", " ").replace("&#160;", " ")
         time.sleep(1)
     return ""
 
