@@ -1,8 +1,10 @@
 // A stand-in for the HueVista backend, for looking at the partner app's painter screens in a browser.
 // Not part of the app. Run: node fake-api.mjs [port]
+import { readFileSync } from "node:fs";
 import http from "node:http";
 
 const PORT = Number(process.argv[2] ?? 8099);
+const PHOTO = readFileSync(new URL("./photo.png", import.meta.url));
 const day = (offset = 0) => new Date(Date.now() + 330 * 60_000 + offset * 86_400_000).toISOString().slice(0, 10);
 const at = (offsetDays = 0, time = "10:30:00") => `${day(offsetDays)}T${time}`;
 const month = day().slice(0, 7);
@@ -312,7 +314,7 @@ const routes = [
   ["GET", /^\/api\/painter\/redemptions$/, redemptions],
   ["POST", /^\/api\/painter\/rewards\/redeem$/, () => redemptions()[0] ?? { id: "rn", itemCode: "VOUCHER_500", itemTitle: "₹500 cash voucher", category: "VOUCHER", pointsSpent: 500, voucherCode: "HV-7K2M-9QXD", status: "PENDING", requestedAt: at(0) }],
   ["GET", /^\/api\/rewards\/([^/]+)$/, (m) => ({ token: m[1], projectId: "pr-9", role: "PAINTER", points: 100, claimable: !m[1].startsWith("taken"), reason: null, retailerClaimed: m[1].startsWith("taken"), painterClaimed: false, claimedBy: m[1].startsWith("taken") ? { role: "RETAILER", name: "Sharma Paints", person: "Imran", points: 100, claimedAt: at(-2), yours: false } : null, expiresAt: at(60) })],
-  ["GET", /^\/api\/painter\/referrals$/, () => (state.empty ? [] : [referral("REFERRALaaaaaaaaaaaaaaaaaaa"), { ...referral("REFERRALbbbbbbbbbbbbbbbbbbb"), id: "ref-2", product: "ROOM", status: "CLAIMED", claimable: false, claimUrl: null }])],
+  ["GET", /^\/api\/painter\/referrals$/, () => (state.empty || state.store ? [] : [referral("REFERRALaaaaaaaaaaaaaaaaaaa"), { ...referral("REFERRALbbbbbbbbbbbbbbbbbbb"), id: "ref-2", product: "ROOM", status: "CLAIMED", claimable: false, claimUrl: null }])],
   ["GET", /^\/api\/referrals\/([^/]+)$/, (m) => (m[1].startsWith("other") ? { ...referral(m[1]), buyerName: null, claimUrl: null, claimable: false, refusal: "This link is for the painter whose number the customer used. Sign in with that painter account to take the points." } : referral(m[1]))],
   ["POST", /^\/api\/referrals\/([^/]+)\/claim$/, () => ({ referralId: "ref-1", pointsAwarded: 50, balance: 1300, claimedAt: at(0) })],
   ["POST", /^\/api\/rewards\/([^/]+)\/claim$/, () => ({ projectId: "pr-9", role: "PAINTER", pointsAwarded: 100, balance: 1350, claimedAt: at(0) })],
@@ -368,9 +370,8 @@ http
       }
       if (req.method === "GET" && /^\/api\/painters\/[^/]+\/photo$/.test(url.pathname)) {
         // A drawn face, standing in for the painter's photo.
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 100 100"><rect width="100" height="100" fill="#9ccbe8"/><path d="M8 100c2-26 20-34 42-34s40 8 42 34z" fill="#d9572b"/><path d="M41 58h18v14c-6 5-12 5-18 0z" fill="#a86a43"/><ellipse cx="50" cy="42" rx="19" ry="23" fill="#bb7b50"/><path d="M29 40c-3-22 12-29 22-29s23 8 20 29c-3-9-6-13-20-13S32 30 29 40z" fill="#241a17"/><path d="M41 51c3 5 15 5 18 0-3 9-15 9-18 0z" fill="#fff"/><path d="M39 47c6-3 16-3 22 0-6 3-16 3-22 0z" fill="#241a17"/><circle cx="43" cy="39" r="2.2" fill="#241a17"/><circle cx="57" cy="39" r="2.2" fill="#241a17"/></svg>`;
-        res.writeHead(200, { ...cors, "content-type": "image/svg+xml" });
-        return res.end(svg);
+        res.writeHead(200, { ...cors, "content-type": "image/png" });
+        return res.end(PHOTO);
       }
       let body = {};
       try {

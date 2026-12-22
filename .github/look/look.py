@@ -193,7 +193,91 @@ def camera(tag):
     go("painter/scan", f"{tag}-scan", 4)
 
 
+def keyboard(tag):
+    """A field low on the page, with the keyboard up: is it still in view?"""
+    for path, field, name in (("painter/nearby", "nearby-pincode", "nearby"), ("painter/card", "card-address", "card"), ("painter/type-code", "type-code-field", "type-code")):
+        def one(p=path, f=field, n=name):
+            go(p)
+            for _ in range(5):
+                if box(tree(), tid(f)):
+                    break
+                shell("input swipe 500 1500 500 700 300")
+                time.sleep(0.8)
+            tap(tid(f), 6, wait=1.6)
+            shot(f"{tag}-keys-{n}")
+            shell("input keyevent 4")
+            time.sleep(0.6)
+        step(f"keys-{name}", one)
+
+
+def offline(tag):
+    shell("svc wifi disable; svc data disable")
+    time.sleep(3)
+    shell(f"am force-stop {PKG}")
+    shell(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(6)
+    shot(f"{tag}-offline")
+    go("painter/rewards", f"{tag}-offline-rewards", 4)
+    shell("svc wifi enable; svc data enable")
+    time.sleep(6)
+    shot(f"{tag}-online-again")
+
+
+def launcher(tag):
+    """The icon and its name among the phone's own, and the page while the app starts."""
+    shell(f"am force-stop {PKG}")
+    shell("input keyevent 3")
+    time.sleep(1.5)
+    shell("input swipe 540 1900 540 500 250")
+    time.sleep(2)
+    shot(f"{tag}-launcher")
+    shell("input keyevent 3")
+    time.sleep(1)
+    shell(f"am start -n {PKG}/.MainActivity")
+    shot(f"{tag}-starting")
+    time.sleep(3)
+
+
+def demo_bar(on):
+    """A calm status bar for the store's pictures: ten o'clock, full battery, no notifications."""
+    shell("settings put global sysui_demo_allowed 1")
+    for c in (("enter", "clock -e hhmm 1000", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e fully true", "network -e mobile hide", "notifications -e visible false") if on else ("exit",)):
+        shell(f"am broadcast -a com.android.systemui.demo -e command {c}")
+
+
+STORE = [
+    ("painter", "home"),
+    (f"painter/claim/{TOKEN}", "claim"),
+    ("painter/rewards", "rewards"),
+    ("painter/vouchers", "vouchers"),
+    ("painter/voucher/r1", "voucher"),
+    ("painter/nearby", "nearby"),
+    ("painter/card", "card"),
+    ("painter/points", "points"),
+    ("painter/reviews", "reviews"),
+]
+
+
+def store():
+    server("launch=1&books=0&photo=1&listed=1&certified=1&empty=0&store=1")
+    shell("wm size 1080x1920")
+    shell("wm density 420")
+    time.sleep(2)
+    for lang in ("en", "hi"):
+        demo_bar(False)
+        step(f"store-start-{lang}", lambda: start(f"store-{lang}", lang == "hi"))
+        demo_bar(True)
+        for path, name in STORE:
+            step(f"store-{lang}-{name}", lambda p=path, n=name: go(p, f"store-{lang}-{n}", 2.6))
+        step(f"store-{lang}-landed", lambda: landed(f"store-{lang}"))
+    demo_bar(False)
+    big()
+
+
 def main(plan):
+    if plan == "store":
+        store()
+        return report()
     server("launch=1&books=0&photo=1&listed=1&certified=1&empty=0&store=0")
     step("start-hi", lambda: start("hi-big", True))
     tour("hi-big", LAUNCH)
@@ -207,6 +291,7 @@ def main(plan):
         big()
         step("scan-big", lambda: camera("hi-big"))
         step("pdf", lambda: pdf("hi-big"))
+        keyboard("hi-big")
         server("launch=0&books=1")
         shell(f"am force-stop {PKG}")
         tour("hi-big", WORK)
@@ -231,7 +316,13 @@ def main(plan):
         shot("en-big-reopened")
         step("start-shop", lambda: start("shop-big", False, "shop@example.com"))
         tour("shop-big", [("shop", "today"), ("shop/staff", "staff"), ("shop/me", "me")])
+        step("offline", lambda: (start("en-net", False), offline("en-net")))
+        step("launcher", lambda: launcher("en-net"))
     big()
+    report()
+
+
+def report():
     crash = shell("logcat -d -b crash | tail -25")
     js = shell("logcat -d -s ReactNativeJS:* AndroidRuntime:E | tail -30")
     with open("notes.json", "w") as f:

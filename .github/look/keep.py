@@ -13,7 +13,7 @@ for p in sorted(glob.glob("pictures/*.png")):
     except Exception as e:  # noqa: BLE001
         print("skip", name, e)
         continue
-    img.save("one.webp", quality=84, method=4)
+    img.save("one.webp", lossless=True, method=4) if name.startswith("store-") else img.save("one.webp", quality=84, method=4)
     body = json.dumps({"encoding": "base64", "content": base64.b64encode(open("one.webp", "rb").read()).decode()})
     r = subprocess.run(["gh", "api", f"repos/{repo}/git/blobs", "--method", "POST", "--input", "-", "--jq", ".sha"], input=body.encode(), capture_output=True)
     sha = r.stdout.decode().strip()

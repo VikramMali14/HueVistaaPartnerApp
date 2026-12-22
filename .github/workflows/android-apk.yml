@@ -20,7 +20,7 @@ on:
         default: https://huevistaa.com
   push:
     branches: [main, 'claude/**']
-    paths-ignore: ['docs/**', '**/*.md']
+    paths-ignore: ['docs/**', '**/*.md', '.github/**']
 
 permissions:
   contents: read
