@@ -104,24 +104,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: code-36, apk: after, run: '', api: 36, image: google_apis, plan: code, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: code-34, apk: after, run: '', api: 34, image: google_apis, plan: code, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: code-33, apk: after, run: '', api: 33, image: google_apis, plan: code, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: code-31, apk: after, run: '', api: 31, image: google_apis, plan: code, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: code-30, apk: after, run: '', api: 30, image: google_apis, plan: code, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: code-29, apk: after, run: '', api: 29, image: google_apis, plan: code, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: code-26, apk: after, run: '', api: 26, image: google_apis, plan: code, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: before-36, apk: after, run: '51104294124', api: 36, image: google_apis, plan: code-before, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: before-34, apk: after, run: '51104294124', api: 34, image: google_apis, plan: code-before, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: before-31, apk: after, run: '51104294124', api: 31, image: google_apis, plan: code-before, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: before-29, apk: after, run: '51104294124', api: 29, image: google_apis, plan: code-before, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
           - { name: photos-36, apk: after, run: '', api: 36, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: photos-33, apk: after, run: '', api: 33, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: photos-34, apk: after, run: '', api: 34, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
           - { name: photos-30, apk: after, run: '', api: 30, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
           - { name: photos-28, apk: after, run: '', api: 28, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
           - { name: photos-26, apk: after, run: '', api: 26, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: resized-before-34, apk: after, run: '51104294124', api: 34, image: google_apis, plan: resized, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: resized-before-30, apk: after, run: '51104294124', api: 30, image: google_apis, plan: resized, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: twice-before-34, apk: after, run: '51112551941', api: 34, image: google_apis, plan: twice, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: twice-before-30, apk: after, run: '51112551941', api: 30, image: google_apis, plan: twice, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
     env:
       GH_TOKEN: ${{ github.token }}
     steps:

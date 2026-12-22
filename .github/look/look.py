@@ -979,6 +979,32 @@ def resized(tag):
     go("painter", f"{tag}-end")
 
 
+def twice(tag):
+    """The text size changed twice with the app open, then a photo with the app closed behind the camera, then another app and back."""
+    shell(f"pm grant {PKG} android.permission.CAMERA")
+    go("painter/card", settle=3)
+    for size in ("1.15", "1.0"):
+        shell(f"settings put system font_scale {size}")
+        time.sleep(4)
+    camera(tag, "app")
+    was = shell(f"pidof {PKG}").strip()
+    shell("input keyevent 3")
+    time.sleep(2)
+    shell(f"am start -n {PKG}/.MainActivity")
+    time.sleep(4)
+    now = shell(f"pidof {PKG}").strip()
+    notes.append(f"{tag}: another app and back, and it is " + ("the same app" if was and was == now else f"ANOTHER app, {was} then {now}") + ": " + words(tree())[:200])
+    shot(f"{tag}-again")
+
+
+def twice_only():
+    server("launch=1&books=0&photo=0&listed=1&certified=1&empty=0&store=0")
+    portrait()
+    start("tw", False)
+    step("twice", lambda: twice("tw"))
+    step("twice-more", lambda: twice("tw2"))
+
+
 def resized_only():
     server("launch=1&books=0&photo=0&listed=1&certified=1&empty=0&store=0")
     portrait()
@@ -1008,6 +1034,7 @@ def photos():
     notes.append("opened again: " + ("Home" if box(tree(), tid("painter-avatar")) else "ANOTHER page"))
     shot("ph-opened-again")
     step("resized", lambda: resized("rs"))
+    step("twice", lambda: twice("tw"))
 
 
 def feet(tag):
@@ -1086,6 +1113,9 @@ def main(plan):
         return report()
     if plan == "photos":
         step("photos", photos)
+        return report()
+    if plan == "twice":
+        step("twice", twice_only)
         return report()
     if plan == "resized":
         step("resized", resized_only)
