@@ -123,7 +123,7 @@ const GLYPHS = {
 
 export type IconName = keyof typeof GLYPHS;
 
-/** One of the app's pictures. Never the only way something is said: a word goes with it. */
+/** One of the app's pictures. Never the only way something is said: a word goes with it, and a screen reader reads that. */
 export function Icon({ name, size = 24, color, style }: { name: IconName; size?: number; color: string; style?: StyleProp<TextStyle> }) {
-  return <MaterialCommunityIcons name={GLYPHS[name]} size={size} color={color} style={style} allowFontScaling={false} />;
+  return <MaterialCommunityIcons name={GLYPHS[name]} size={size} color={color} style={style} allowFontScaling={false} aria-hidden />;
 }

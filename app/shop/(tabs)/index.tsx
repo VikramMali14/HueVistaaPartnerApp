@@ -282,5 +282,5 @@ const styles = StyleSheet.create({
   pills: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   person: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 28 },
   dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1 },
-  open: { flexDirection: "row", alignItems: "center", paddingTop: 12, borderTopWidth: hairline },
+  open: { flexDirection: "row", alignItems: "center", minHeight: 48, marginBottom: -8, borderTopWidth: hairline },
 });
