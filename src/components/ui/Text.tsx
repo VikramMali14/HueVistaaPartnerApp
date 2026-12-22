@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Text as RNText, type TextProps as RNTextProps } from "react-native";
+import { Text as RNText, useWindowDimensions, type TextProps as RNTextProps } from "react-native";
 
 import { useTheme, type Palette, type TextVariant } from "@/theme";
 
@@ -43,6 +43,26 @@ function endsInHindi(children: ReactNode): boolean {
   return typeof last === "string" && HINDI_END.test(last);
 }
 
+/** What is said, when all of it is plain words and numbers. */
+function plainWords(children: ReactNode): string | null {
+  const pieces: unknown[] = Array.isArray(children) ? children : [children];
+  return pieces.every((piece) => typeof piece === "string" || typeof piece === "number") ? pieces.join("") : null;
+}
+
+/** The narrowest screen, in the text's own measure, with room to keep two words together. */
+const ROOMY = 350;
+
+/**
+ * A short last word doesn't stand alone on a line ("… देख सकते / हैं"): the word before it comes along.
+ * A label of two or three words is left to break where it can, and so are two words too long for that.
+ */
+function keepLastTwo(text: string): string {
+  const words = text.split(" ");
+  const [before, last] = words.slice(-2);
+  if (words.length < 4 || !before || !last || last.length > 7 || before.length + last.length > 14) return text;
+  return `${words.slice(0, -1).join(" ")}\u00a0${last}`;
+}
+
 /**
  * Every piece of text in the app. Picks the type role and a theme-aware colour.
  *
@@ -53,13 +73,17 @@ function endsInHindi(children: ReactNode): boolean {
 export function Text({ variant = "body", tone, color, align, style, children, ...rest }: TextProps) {
   const { colors, type } = useTheme();
   const ink = color ?? colors[toneColor[tone ?? defaultTone[variant] ?? "default"]];
+  // On a narrower screen, or with large text, the two could be wider than their column, and one of them
+  // would be broken in the middle.
+  const { width, fontScale } = useWindowDimensions();
+  const words = width / fontScale >= ROOMY ? plainWords(children) : null;
   return (
     <RNText
       maxFontSizeMultiplier={maxScale[variant]}
       {...rest}
       style={[type[variant], { color: ink }, align && { textAlign: align }, style]}
     >
-      {children}
+      {words === null ? children : keepLastTwo(words)}
       {endsInHindi(children) ? "\u00a0" : null}
     </RNText>
   );
