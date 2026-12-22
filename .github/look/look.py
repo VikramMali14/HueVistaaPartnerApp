@@ -874,6 +874,30 @@ def photos():
     time.sleep(6)
     notes.append("opened again: " + ("Home" if box(tree(), tid("painter-avatar")) else "ANOTHER page"))
     shot("ph-opened-again")
+    step("feet", lambda: feet("ft"))
+
+
+def feet(tag):
+    """The phone's own buttons under each kind of page: a sheet, the scanner, and in the dark."""
+    go("painter/profile")
+    bring("settings-sign-out")
+    tap(tid("settings-sign-out"), wait=1.5)
+    shot(f"{tag}-sheet")
+    shell("input keyevent 4")
+    time.sleep(1)
+    go("painter/scan", f"{tag}-scan", 4)
+    shell("cmd uimode night yes")
+    time.sleep(2)
+    for path, name in (("painter", "home"), ("painter/card", "card"), ("painter/points-rules", "rules")):
+        go(path, f"{tag}-dark-{name}")
+    go("painter/profile")
+    bring("settings-sign-out")
+    tap(tid("settings-sign-out"), wait=1.5)
+    shot(f"{tag}-dark-sheet")
+    shell("input keyevent 4")
+    shell("cmd uimode night no")
+    time.sleep(2)
+    go("painter", f"{tag}-light-again")
 
 
 def doing():

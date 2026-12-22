@@ -94,11 +94,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: photos-36, apk: after, api: 36, image: google_apis, plan: photos, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: photos-30, apk: after, api: 30, image: google_apis, plan: photos, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: photos-26, apk: after, api: 26, image: google_apis, plan: photos, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: doing-33, apk: after, api: 33, image: google_apis, plan: doing, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: day-34, apk: after, api: 34, image: google_apis, plan: day, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: photos-36, apk: after, api: 36, image: google_apis, plan: photos, buttons: 3, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: photos-30, apk: after, api: 30, image: google_apis, plan: photos, buttons: 3, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: photos-26, apk: after, api: 26, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: doing-33, apk: after, api: 33, image: google_apis, plan: doing, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: day-34, apk: after, api: 34, image: google_apis, plan: day, buttons: 3, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: words-29, apk: after, api: 29, image: google_apis, plan: words, buttons: 3, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -130,6 +131,7 @@ jobs:
         run: |
           export PATH="$PATH:$ANDROID_HOME/platform-tools"
           (nohup node .github/look/server.mjs 8099 > server.log 2>&1 &)
+          if [ "${{ matrix.buttons }}" = 3 ]; then adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 4; fi
           sleep 1
           timeout 1500 python3 .github/look/look.py ${{ matrix.plan }} || echo "::error::look.py ended early"
       - name: Keep the pictures
