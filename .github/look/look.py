@@ -179,7 +179,29 @@ def nobody(tag, hindi):
     shot(f"{tag}-says")
     if tall("no-account-painter") < 100 or tall("no-account-shop") < 90:
         notes.append(f"{tag}: a way on is cut off")
-    tap(tid("no-account-painter"), wait=6)
+    website_and_back(tag, "90000 00000")
+    # A homeowner's number is told only after its code. Its page gives way to the number's behind the website.
+    fresh(f"{tag}-code", hindi)
+    tap(tid("welcome-mobile"))
+    there(tid("phone-input"))
+    time.sleep(1.2)
+    shell("input text 9000000001")
+    time.sleep(0.8)
+    tap(tid("phone-send"))
+    there(tid("code-input"), 12)
+    time.sleep(1.5)
+    shell("input text 123456")
+    there(tid("no-account-painter"), 12)
+    time.sleep(1.2)
+    shot(f"{tag}-code-says")
+    website_and_back(f"{tag}-code", "90000 00001")
+
+
+def website_and_back(tag, number):
+    tap(tid("no-account-painter"), wait=0)
+    # What the page shows while the browser is still on its way.
+    shot(f"{tag}-pressed")
+    time.sleep(6)
     notes.append(f"{tag}: in front " + shell("dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity'").strip()[:150])
     shot(f"{tag}-website")
     for _ in range(4):
@@ -190,7 +212,7 @@ def nobody(tag, hindi):
     there(tid("phone-came-back"), 6)
     left = tall("phone-send")
     shot(f"{tag}-back")
-    notes.append(f"{tag}: back, with the number " + ("still there" if "90000 00000" in tree() else "GONE") + f", and {left} px of Send code")
+    notes.append(f"{tag}: back, with the number " + ("still there" if number in tree() else "GONE") + f", and {left} px of Send code")
 
 
 TOKEN = "A" * 27

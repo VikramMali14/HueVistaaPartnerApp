@@ -310,7 +310,8 @@ const routes = [
     body.purpose === "signin" && /9000000000$/.test(body.phone)
       ? { $status: 404, status: 404, error: "Not Found", message: "This mobile number isn't registered with HueVistaa yet. Create your account first, then sign in.", code: "PHONE_NOT_REGISTERED" }
       : { phone: "*********3210", expiresInSeconds: 600, resendAfterSeconds: 30 }],
-  ["POST", /^\/api\/auth\/phone\/verify$/, () => ({ accessToken: "fake-access", refreshToken: "fake-refresh", tokenType: "Bearer", expiresIn: 900, user: user() })],
+  // 90000 00001 is a homeowner's.
+  ["POST", /^\/api\/auth\/phone\/verify$/, (m, q, body) => /9000000001$/.test(body.phone) ? { shopSignupRequired: true, signupTicket: "ticket-1" } : ({ accessToken: "fake-access", refreshToken: "fake-refresh", tokenType: "Bearer", expiresIn: 900, user: user() })],
   ["POST", /^\/api\/auth\/refresh$/, () => ({ accessToken: "fake-access", refreshToken: "fake-refresh", tokenType: "Bearer", expiresIn: 900 })],
   ["POST", /^\/api\/auth\/logout$/, () => null],
   ["POST", /^\/api\/auth\/profiles\/switch$/, () => ({ emailCodeRequired: true, challengeToken: "challenge-1", emailHint: "s***p@example.com" })],
