@@ -70,24 +70,24 @@ function weekday(index: number, form: "short" | "long"): string {
   return t(form === "short" ? "time.weekdaysShort" : "time.weekdaysLong").split(",")[index]?.trim() ?? "";
 }
 
-/** "Mon 24 Nov" from a register day; the day itself when it can't be read. */
+/** "Mon 24 Nov" from a register day; the day itself when it can't be read. Here and below, no line breaks between a day and its month. */
 export function dayLabel(day: string): string {
   const p = dayParts(day);
   if (!p) return day;
-  return `${weekday(p.weekday, "short")} ${p.d} ${monthName(p.m)}`;
+  return `${weekday(p.weekday, "short")} ${p.d}\u00a0${monthName(p.m)}`;
 }
 
 /** "Tuesday, 24 November" — the head of the Today screen and of a day's sheet. */
 export function longDayLabel(day: string): string {
   const p = dayParts(day);
   if (!p) return day;
-  return `${weekday(p.weekday, "long")}, ${p.d} ${monthName(p.m, "long")}`;
+  return `${weekday(p.weekday, "long")}, ${p.d}\u00a0${monthName(p.m, "long")}`;
 }
 
 /** "24 Nov" — a day in a range, where the weekday would crowd the line. */
 export function shortDay(day: string): string {
   const p = dayParts(day);
-  return p ? `${p.d} ${monthName(p.m)}` : day;
+  return p ? `${p.d}\u00a0${monthName(p.m)}` : day;
 }
 
 /** The day of the month, 1–31; 0 when the day can't be read. */

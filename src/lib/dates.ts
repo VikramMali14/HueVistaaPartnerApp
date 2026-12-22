@@ -13,6 +13,11 @@ export function monthName(index: number, form: "short" | "long" = "short"): stri
 /** India Standard Time is UTC+5:30 all year — no daylight saving to follow. */
 const IST_OFFSET_MS = 330 * 60_000;
 
+/** "5 Oct", with a space no line breaks at: a day left at a line's end reads as a number of its own. */
+function dayAndMonth(at: Date): string {
+  return `${at.getUTCDate()}\u00a0${monthName(at.getUTCMonth())}`;
+}
+
 export function toDate(iso: string | null | undefined): Date | null {
   if (!iso) return null;
   const d = new Date(iso);
@@ -24,7 +29,7 @@ export function formatDate(iso: string | null | undefined): string {
   const d = toDate(iso);
   if (!d) return "—";
   const ist = new Date(d.getTime() + IST_OFFSET_MS);
-  return `${ist.getUTCDate()} ${monthName(ist.getUTCMonth())} ${ist.getUTCFullYear()}`;
+  return `${dayAndMonth(ist)} ${ist.getUTCFullYear()}`;
 }
 
 /** "Tue, 22 Dec" from a day written YYYY-MM-DD, whatever zone the phone is in. "—" for a broken one. */
@@ -32,7 +37,7 @@ export function formatDay(day: string): string {
   const at = new Date(`${day}T00:00:00Z`);
   if (Number.isNaN(at.getTime())) return "—";
   const weekday = t("time.weekdaysShort").split(",")[at.getUTCDay()]?.trim() ?? "";
-  return `${weekday}, ${at.getUTCDate()} ${monthName(at.getUTCMonth())}`;
+  return `${weekday}, ${dayAndMonth(at)}`;
 }
 
 /** The day so many days after one written YYYY-MM-DD, or before it. */
@@ -65,7 +70,7 @@ export function formatServerDate(iso: string | null | undefined): string {
   const at = serverMoment(iso);
   if (!Number.isFinite(at)) return "—";
   const ist = new Date(at + IST_OFFSET_MS);
-  return `${ist.getUTCDate()} ${monthName(ist.getUTCMonth())} ${ist.getUTCFullYear()}`;
+  return `${dayAndMonth(ist)} ${ist.getUTCFullYear()}`;
 }
 
 /** "May 2026" from a server time, in India; "" when there isn't one (as the website's monthYear). */
@@ -96,7 +101,7 @@ export function formatServerDateTime(iso: string | null | undefined): string {
   const at = serverMoment(iso);
   if (!Number.isFinite(at)) return "—";
   const ist = new Date(at + IST_OFFSET_MS);
-  return `${ist.getUTCDate()} ${monthName(ist.getUTCMonth())}, ${formatClock(at)}`;
+  return `${dayAndMonth(ist)}, ${formatClock(at)}`;
 }
 
 /**
