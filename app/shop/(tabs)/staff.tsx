@@ -3,7 +3,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { isSwitchedOff, messageFor } from "@/api/errors";
-import { shopApi, type AttendanceStatus, type Place, type RegisterDay, type StaffDay } from "@/api/endpoints/shop";
+import { shopApi, type AttendanceStatus, type RegisterDay, type StaffDay } from "@/api/endpoints/shop";
 import { keys } from "@/api/query-keys";
 import { Avatar, Button, Card, Chip, EmptyState, ErrorState, Icon, IconButton, ListGroup, ListRow, Pill, type PillTone, PressableScale, Screen, Skeleton, Switch, Text, useToast } from "@/components/ui";
 import { MarkSheet } from "@/features/shop/MarkSheet";
@@ -175,9 +175,7 @@ export default function ShopStaff() {
               {canDo(data, "TRENDS") && data.staff.length > 0 ? <TrendsCard orgId={current.id} /> : null}
               {data.attendanceMethod !== "MACHINE" ? (
                 <PlacesCard
-                  orgId={current.id}
                   places={data.places}
-                  onSaved={(places: Place[]) => put({ ...data, places })}
                   staff={data.staff.map((d) => ({ staffId: d.staffId, staffName: d.staffName }))}
                   features={data.features}
                 />

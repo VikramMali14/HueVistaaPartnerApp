@@ -3,7 +3,7 @@
  * confirms its emailed code; a number with no shop or painter behind it, somebody at a counter and
  * an admin are each turned away with where they belong), and a shop's owner works their day — what
  * needs them, the register, the staff's price questions and asks for leave, the price list, and
- * their account. Only the network, the phone's location and the secure store are faked.
+ * their account. Only the network and the secure store are faked.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
@@ -40,17 +40,6 @@ jest.mock("expo-secure-store", () => ({
 }));
 jest.mock("expo-web-browser", () => ({ openBrowserAsync: jest.fn(async () => ({})) }));
 const mockBrowser = jest.requireMock("expo-web-browser") as { openBrowserAsync: jest.Mock };
-jest.mock("expo-location", () => ({
-  getForegroundPermissionsAsync: jest.fn(),
-  requestForegroundPermissionsAsync: jest.fn(),
-  hasServicesEnabledAsync: jest.fn(),
-  getCurrentPositionAsync: jest.fn(),
-  Accuracy: { High: 4 },
-}));
-const mockLocation = jest.requireMock("expo-location") as Record<
-  "getForegroundPermissionsAsync" | "requestForegroundPermissionsAsync" | "hasServicesEnabledAsync" | "getCurrentPositionAsync",
-  jest.Mock
->;
 
 const mockAuth = {
   phoneStart: jest.fn(),
@@ -69,7 +58,6 @@ const mockShop = {
   register: jest.fn<Promise<RegisterDay>, [string, string?]>(),
   mark: jest.fn<Promise<StaffDay>, [string, string, string, string | null]>(),
   markMany: jest.fn<Promise<RegisterDay>, [string, string, Record<string, unknown>]>(),
-  savePlace: jest.fn(),
   saveAutoAttendance: jest.fn(),
   saveForgotOut: jest.fn(),
   trends: jest.fn<Promise<AttendanceTrends>, [string, number]>(),
@@ -199,9 +187,6 @@ function signedIn(profile: UserProfile = OWNER) {
 beforeEach(async () => {
   for (const key of Object.keys(mockSecure)) delete mockSecure[key];
   for (const fn of [...Object.values(mockShop), ...Object.values(mockAuth)]) fn.mockReset();
-  for (const name of ["getForegroundPermissionsAsync", "requestForegroundPermissionsAsync", "hasServicesEnabledAsync", "getCurrentPositionAsync"] as const) {
-    mockLocation[name].mockReset();
-  }
   mockBrowser.openBrowserAsync.mockClear();
   queryClient.clear();
   await AsyncStorage.clear();
@@ -476,20 +461,15 @@ describe("the register", () => {
     await waitFor(() => expect(mockShop.register).toHaveBeenCalledWith("o1", addDays(TODAY, -1)));
   });
 
-  it("saves the shop's place from where the owner stands", async () => {
-    mockLocation.getForegroundPermissionsAsync.mockResolvedValue({ granted: true });
-    mockLocation.hasServicesEnabledAsync.mockResolvedValue(true);
-    mockLocation.getCurrentPositionAsync.mockResolvedValue({ coords: { latitude: 26.45, longitude: 74.64, accuracy: 12 }, timestamp: 0 });
-    mockShop.savePlace.mockResolvedValue([{ id: "pl1", name: "Shop", radiusMetres: 150 }]);
+  it("saves or changes a place on the shop's website, and never asks where the phone is", async () => {
+    mockShop.register.mockResolvedValue(registerDay([SURESH_IN, MOHAN], { places: [{ id: "pl1", name: "Shop", radiusMetres: 150 }] }));
     renderRouter("./app", { initialUrl: "/shop/staff" });
 
-    await waitFor(() => expect(screen.getByTestId("place-save")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("place-pl1")).toHaveTextContent(/Shop.*within 150 m/));
+    // An older register tells no places apart, so nothing more is said of it.
+    expect(screen.queryByTestId("place-pl1-details")).toBeNull();
     fireEvent.press(screen.getByTestId("place-save"));
-    await waitFor(() => expect(screen.getByTestId("place-sheet")).toBeTruthy());
-    fireEvent.press(screen.getByTestId("place-save-confirm"));
-
-    await waitFor(() => expect(mockShop.savePlace).toHaveBeenCalledWith("o1", { name: "Shop", latitude: 26.45, longitude: 74.64, accuracyMetres: 12 }));
-    await waitFor(() => expect(screen.getByTestId("place-pl1")).toBeTruthy());
+    await waitFor(() => expect(mockBrowser.openBrowserAsync).toHaveBeenCalledWith(expect.stringMatching(/\/staff\/attendance$/), expect.anything()));
   });
 
   it("on a machine shop shows the punches, and no places to save", async () => {
@@ -575,104 +555,34 @@ describe("the register", () => {
     expect(screen.queryByTestId("overtime-held-s2")).toBeNull();
   });
 
-  it("saves a customer's site for chosen people, for a week, standing at it", async () => {
-    mockLocation.getForegroundPermissionsAsync.mockResolvedValue({ granted: true });
-    mockLocation.hasServicesEnabledAsync.mockResolvedValue(true);
-    mockLocation.getCurrentPositionAsync.mockResolvedValue({ coords: { latitude: 26.47, longitude: 74.66, accuracy: 12 }, timestamp: 0 });
-    const shopPlace = { id: "pl1", name: "Shop", radiusMetres: 150, kind: "PLACE" as const, staffIds: [] };
+  it("says what each place is, for how long, and who marks there", async () => {
     mockShop.register.mockResolvedValue(
-      registerDay([SURESH_IN, MOHAN], { features: ["PLACE_KINDS", "PLACE_PEOPLE"], places: [shopPlace] }),
+      registerDay([SURESH_IN, MOHAN], {
+        features: ["PLACE_KINDS", "PLACE_PEOPLE"],
+        places: [
+          { id: "pl1", name: "Shop", radiusMetres: 150, kind: "PLACE", staffIds: [] },
+          { id: "pl2", name: "Mehta house", radiusMetres: 150, kind: "SITE", staffIds: ["s2"], startsOn: TODAY, endsOn: addDays(TODAY, 6), openToday: true },
+          { id: "pl3", name: "Vaishali Nagar", radiusMetres: 5000, kind: "AREA", staffIds: [] },
+        ],
+      }),
     );
-    const site = {
-      id: "pl2",
-      name: "Mehta house",
-      radiusMetres: 150,
-      kind: "SITE" as const,
-      staffIds: ["s2"],
-      startsOn: TODAY,
-      endsOn: addDays(TODAY, 6),
-      openToday: true,
-    };
-    mockShop.savePlace.mockResolvedValue([shopPlace, site]);
     renderRouter("./app", { initialUrl: "/shop/staff" });
 
     await waitFor(() => expect(screen.getByTestId("place-pl1-details")).toHaveTextContent("Shop or godown · Everybody"));
-    fireEvent.press(screen.getByTestId("place-save"));
-    await waitFor(() => expect(screen.getByTestId("place-sheet")).toBeTruthy());
-    fireEvent.press(screen.getByTestId("place-name-site"));
-    // A site needs a name of its own.
-    fireEvent.press(screen.getByTestId("place-save-confirm"));
-    await waitFor(() => expect(screen.getByTestId("place-error")).toHaveTextContent("Give it a name, like Mehta house or Vaishali Nagar."));
-    expect(mockShop.savePlace).not.toHaveBeenCalled();
-
-    fireEvent.changeText(screen.getByTestId("place-label"), "Mehta house");
-    expect(screen.getByTestId("place-days-6").props.accessibilityState).toMatchObject({ checked: true });
-    fireEvent.press(screen.getByTestId("place-who-s2"));
-    fireEvent.press(screen.getByTestId("place-save-confirm"));
-
-    await waitFor(() =>
-      expect(mockShop.savePlace).toHaveBeenCalledWith("o1", {
-        name: "Mehta house",
-        latitude: 26.47,
-        longitude: 74.66,
-        accuracyMetres: 12,
-        kind: "SITE",
-        startsOn: TODAY,
-        endsOn: addDays(TODAY, 6),
-        staffIds: ["s2"],
-      }),
+    expect(screen.getByTestId("place-pl2-details")).toHaveTextContent(
+      `Customer's site · ${shortDay(TODAY)} – ${shortDay(addDays(TODAY, 6))} · Only Mohan`,
     );
-    await waitFor(() =>
-      expect(screen.getByTestId("place-pl2-details")).toHaveTextContent(
-        `Customer's site · ${shortDay(TODAY)} – ${shortDay(addDays(TODAY, 6))} · Only Mohan`,
-      ),
-    );
+    expect(screen.getByTestId("place-pl3-details")).toHaveTextContent("Area for field staff · Everybody");
+    expect(screen.getByTestId("place-pl3")).toHaveTextContent(/within 5 km/);
   });
 
-  it("saves an area round the owner, for everybody", async () => {
-    mockLocation.getForegroundPermissionsAsync.mockResolvedValue({ granted: true });
-    mockLocation.hasServicesEnabledAsync.mockResolvedValue(true);
-    mockLocation.getCurrentPositionAsync.mockResolvedValue({ coords: { latitude: 26.9, longitude: 75.74, accuracy: 180 }, timestamp: 0 });
-    mockShop.register.mockResolvedValue(registerDay([SURESH_IN, MOHAN], { features: ["PLACE_KINDS", "PLACE_PEOPLE"] }));
-    mockShop.savePlace.mockResolvedValue([{ id: "pl3", name: "Vaishali Nagar", radiusMetres: 5000, kind: "AREA", staffIds: [] }]);
-    renderRouter("./app", { initialUrl: "/shop/staff" });
-
-    await waitFor(() => expect(screen.getByTestId("place-save")).toBeTruthy());
-    fireEvent.press(screen.getByTestId("place-save"));
-    await waitFor(() => expect(screen.getByTestId("place-name-area")).toBeTruthy());
-    fireEvent.press(screen.getByTestId("place-name-area"));
-    fireEvent.changeText(screen.getByTestId("place-label"), "Vaishali Nagar");
-    fireEvent.press(screen.getByTestId("place-radius-5000"));
-    // Somebody ticked and unticked again: it is everybody's.
-    fireEvent.press(screen.getByTestId("place-who-s1"));
-    fireEvent.press(screen.getByTestId("place-who-s1"));
-    fireEvent.press(screen.getByTestId("place-save-confirm"));
-
-    await waitFor(() =>
-      expect(mockShop.savePlace).toHaveBeenCalledWith("o1", {
-        name: "Vaishali Nagar",
-        latitude: 26.9,
-        longitude: 75.74,
-        accuracyMetres: 180,
-        kind: "AREA",
-        radiusMetres: 5000,
-        staffIds: [],
-      }),
-    );
-    await waitFor(() => expect(screen.getByTestId("place-pl3")).toHaveTextContent(/within 5 km/));
-  });
-
-  it("offers no sites, areas or phones marking by themselves where the register can't", async () => {
+  it("offers no phones marking by themselves, and no months, where the register can't", async () => {
     renderRouter("./app", { initialUrl: "/shop/staff" });
     await waitFor(() => expect(screen.getByTestId("place-save")).toBeTruthy());
     expect(screen.queryByTestId("auto-marks")).toBeNull();
     expect(screen.queryByTestId("forgot-out")).toBeNull();
     expect(screen.queryByTestId("trends")).toBeNull();
     expect(mockShop.trends).not.toHaveBeenCalled();
-    fireEvent.press(screen.getByTestId("place-save"));
-    await waitFor(() => expect(screen.getByTestId("place-name-shop")).toBeTruthy());
-    expect(screen.queryByTestId("place-name-site")).toBeNull();
-    expect(screen.queryByTestId("place-name-area")).toBeNull();
   });
 
   describe("late and absent", () => {
@@ -871,20 +781,6 @@ describe("the register", () => {
     expect(screen.getByTestId("out-where-s1")).toHaveTextContent("Marked out at closing time — going home wasn't marked");
     expect(within(screen.getByTestId("staff-s1")).getByText(/Out 8:00 pm/)).toBeTruthy();
     expect(within(screen.getByTestId("staff-s1")).queryByText(/Didn't mark out/)).toBeNull();
-  });
-
-  it("saves no place when the phone can't say where it is", async () => {
-    mockLocation.getForegroundPermissionsAsync.mockResolvedValue({ granted: false });
-    mockLocation.requestForegroundPermissionsAsync.mockResolvedValue({ granted: false });
-    renderRouter("./app", { initialUrl: "/shop/staff" });
-
-    await waitFor(() => expect(screen.getByTestId("place-save")).toBeTruthy());
-    fireEvent.press(screen.getByTestId("place-save"));
-    await waitFor(() => expect(screen.getByTestId("place-save-confirm")).toBeTruthy());
-    fireEvent.press(screen.getByTestId("place-save-confirm"));
-
-    await waitFor(() => expect(screen.getByTestId("place-error")).toBeTruthy());
-    expect(mockShop.savePlace).not.toHaveBeenCalled();
   });
 });
 

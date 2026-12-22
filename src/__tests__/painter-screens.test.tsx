@@ -1,10 +1,9 @@
 /**
  * The painter's points, boards, vouchers and customers (P1–P11) through the partner app's REAL route
- * tree. Only the network, the secure store, the camera, the phone's location and files, and the
- * board reader's WebView are faked — the reader itself is proved in Chromium
- * (scripts/verify-board-reader.mjs) and its conversation in board-reader-protocol.test.ts. Their own
- * account — Me, the card, reviews, deleting it — is in painter-me.test.tsx, and their work books in
- * work-screens.test.tsx.
+ * tree. Only the network, the secure store, the camera, the phone's files and the board reader's
+ * WebView are faked — the reader itself is proved in Chromium (scripts/verify-board-reader.mjs) and
+ * its conversation in board-reader-protocol.test.ts. Their own account — Me, the card, reviews,
+ * deleting it — is in painter-me.test.tsx, and their work books in work-screens.test.tsx.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
@@ -57,15 +56,6 @@ jest.mock("expo-camera", () => {
     },
   };
 });
-
-const mockLocation = {
-  requestForegroundPermissionsAsync: jest.fn(),
-  hasServicesEnabledAsync: jest.fn(async () => true),
-  getLastKnownPositionAsync: jest.fn(async (_options?: { maxAge?: number }): Promise<{ coords: { latitude: number; longitude: number; accuracy: number } } | null> => null),
-  getCurrentPositionAsync: jest.fn(),
-  Accuracy: { Balanced: 3 },
-};
-jest.mock("expo-location", () => mockLocation);
 
 // The phone's files: the picker, and reading what it picked.
 const mockPicker = { getDocumentAsync: jest.fn() };
@@ -278,11 +268,9 @@ const offline = () => new ApiError("network", 0, "offline");
 
 beforeEach(async () => {
   for (const key of Object.keys(mockSecure)) delete mockSecure[key];
-  for (const group of [mockRewards, mockPainter, mockLocation, mockPicker, mockNearby]) {
+  for (const group of [mockRewards, mockPainter, mockPicker, mockNearby]) {
     for (const fn of Object.values(group)) if (typeof fn === "function" && "mockReset" in fn) (fn as jest.Mock).mockReset();
   }
-  mockLocation.hasServicesEnabledAsync.mockResolvedValue(true);
-  mockLocation.getLastKnownPositionAsync.mockResolvedValue(null);
   mockNearby.workAreas.mockResolvedValue(WORK_AREAS);
   mockNearby.where.mockResolvedValue({ name: null, state: null, division: null });
   mockAuth.profile.mockReset();
@@ -843,8 +831,6 @@ describe("P5 · Customers near you", () => {
     await waitFor(() => expect(mockPainter.updateListing).toHaveBeenCalledWith({ listedForCustomers: false, pincode: "307026" }));
     await waitFor(() => expect(screen.getByText("PIN code saved.")).toBeTruthy());
     await waitFor(() => expect(screen.getByTestId("nearby-switch")).not.toBeDisabled());
-    expect(mockLocation.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
-    expect(mockLocation.getCurrentPositionAsync).not.toHaveBeenCalled();
     expect(screen.queryByText(/GPS/)).toBeNull();
   });
 

@@ -68,6 +68,8 @@
         "backgroundColor": "#1a33bf"
       },
       "blockedPermissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.RECORD_AUDIO",
         "android.permission.READ_MEDIA_IMAGES",
@@ -121,15 +123,6 @@
           "photosPermission": "HueVistaa Partner opens your photos only when you choose one for your card.",
           "cameraPermission": "HueVistaa Partner uses the camera to scan the QR on a colour board, so its points come to you, and to take your own photo for your card when you ask it to.",
           "microphonePermission": false
-        }
-      ],
-      [
-        "expo-location",
-        {
-          "locationWhenInUsePermission": "HueVistaa Partner asks where you are only when a shop's owner presses Save where I am now, to save the shop's place so staff can mark themselves present there.",
-          "isIosBackgroundLocationEnabled": false,
-          "isAndroidBackgroundLocationEnabled": false,
-          "isAndroidForegroundServiceEnabled": false
         }
       ],
       [

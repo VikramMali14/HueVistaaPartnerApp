@@ -2,7 +2,6 @@
   "ios": {
     "CFBundleDisplayName": "HueVistaa पार्टनर",
     "NSCameraUsageDescription": "HueVistaa पार्टनर कैमरे से कलर बोर्ड का QR स्कैन करता है, ताकि उसके पॉइंट्स आपको मिलें, और आपके कहने पर आपके कार्ड के लिए आपकी फ़ोटो खींचता है।",
-    "NSLocationWhenInUseUsageDescription": "HueVistaa पार्टनर आपकी जगह सिर्फ़ तब पूछता है जब दुकान के मालिक “मैं अभी जहाँ हूँ, वह सेव करें” दबाएँ: दुकान की जगह सेव करने के लिए, ताकि स्टाफ़ वहाँ हाज़िरी लगा सके।",
     "NSPhotoLibraryUsageDescription": "HueVistaa पार्टनर आपकी फ़ोटो सिर्फ़ तब खोलता है जब आप अपने कार्ड के लिए कोई फ़ोटो चुनें।"
   },
   "android": {
