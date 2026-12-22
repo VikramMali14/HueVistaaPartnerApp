@@ -1,4 +1,14 @@
-import { photoForm } from "../photo";
+import { choosePhoto, photoForm, takePhoto } from "../photo";
+
+const mockCamera = jest.fn();
+const mockLibrary = jest.fn();
+jest.mock("expo-image-picker", () => ({
+  CameraType: { front: "front" },
+  requestCameraPermissionsAsync: async () => ({ granted: true }),
+  launchCameraAsync: () => mockCamera(),
+  launchImageLibraryAsync: () => mockLibrary(),
+}));
+jest.mock("@/lib/phone-copies", () => ({ photoStarts: jest.fn(), photoUnderWay: jest.fn() }));
 
 const mockResize = jest.fn();
 jest.mock("expo-image-manipulator", () => ({
@@ -39,6 +49,31 @@ async function sentBy(form: FormData): Promise<string> {
   const { body } = await jest.requireActual("expo/src/winter/fetch/convertFormData").convertFormDataAsync(form, "edge");
   return String.fromCharCode(...(body as Uint8Array));
 }
+
+/**
+ * A phone may keep the app and make its page anew behind the camera. The camera's answer then goes to a
+ * page that is gone, and Expo's picker, which takes itself to be open, turns the next ask away.
+ */
+describe("a camera that never answered", () => {
+  const nothing = { canceled: true, assets: null };
+
+  it("opens at the next press all the same", async () => {
+    mockCamera.mockReturnValueOnce(new Promise(() => {}));
+    void takePhoto();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(mockCamera).toHaveBeenCalledTimes(1);
+
+    mockLibrary.mockResolvedValueOnce(nothing);
+    mockLibrary.mockResolvedValueOnce({ canceled: false, assets: [{ uri: "file:///cache/ImagePicker/one.jpg", width: 900, height: 1200 }] });
+    await expect(choosePhoto()).resolves.toEqual({ uri: "file:///cache/ImagePicker/one.jpg", size: { width: 900, height: 1200 } });
+    expect(mockLibrary).toHaveBeenCalledTimes(2);
+
+    // After that, going back from it is going back: it isn't opened a second time.
+    mockCamera.mockResolvedValue(nothing);
+    await expect(takePhoto()).resolves.toBeNull();
+    expect(mockCamera).toHaveBeenCalledTimes(2);
+  });
+});
 
 describe("photoForm", () => {
   it("is a form the phone's fetch can send, with the photo as a named JPEG", async () => {

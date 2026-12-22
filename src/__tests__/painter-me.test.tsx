@@ -7,6 +7,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "expo-image";
 import { fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import * as WebBrowser from "expo-web-browser";
+import { Linking } from "react-native";
 
 import type { OwnReviews, PainterProfile } from "@/api/endpoints/painter";
 import { ApiError } from "@/api/errors";
@@ -265,10 +266,28 @@ describe("My card", () => {
     renderRouter("./app", { initialUrl: "/painter/card" });
     await waitFor(() => expect(screen.getByTestId("card-take-photo")).toBeTruthy());
     fireEvent.press(screen.getByTestId("card-take-photo"));
-    await waitFor(() => expect(screen.getByTestId("card-photo-problem")).toHaveTextContent(/The camera is off for this app\./));
+    await waitFor(() => expect(screen.getByTestId("card-camera-off")).toHaveTextContent(/This app can't use your camera\./));
     expect(mockPicker.launchCameraAsync).not.toHaveBeenCalled();
     expect(mockPainter.updatePhoto).not.toHaveBeenCalled();
     expect(screen.getByTestId("card-choose-photo")).not.toBeDisabled();
+    const settings = jest.spyOn(Linking, "openSettings").mockResolvedValue(undefined);
+    fireEvent.press(screen.getByTestId("card-open-settings"));
+    expect(settings).toHaveBeenCalledTimes(1);
+    settings.mockRestore();
+  });
+
+  /** Up to Android 9 the camera also needs leave to save its photo, asked for after its own. */
+  it("says the same when the phone doesn't let the camera save, and clears it with the next try", async () => {
+    mockPicker.requestCameraPermissionsAsync.mockResolvedValue({ granted: true });
+    mockPicker.launchCameraAsync.mockRejectedValueOnce(new Error("User rejected permissions")).mockResolvedValueOnce({ canceled: true, assets: null });
+    renderRouter("./app", { initialUrl: "/painter/card" });
+    await waitFor(() => expect(screen.getByTestId("card-take-photo")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("card-take-photo"));
+    await waitFor(() => expect(screen.getByTestId("card-camera-off")).toBeTruthy());
+    expect(screen.queryByTestId("card-photo-problem")).toBeNull();
+    fireEvent.press(screen.getByTestId("card-take-photo"));
+    await waitFor(() => expect(mockPicker.launchCameraAsync).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByTestId("card-camera-off")).toBeNull());
   });
 
   it("does nothing when no photo was chosen, and says so when one couldn't be sent", async () => {

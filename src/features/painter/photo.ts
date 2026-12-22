@@ -22,18 +22,43 @@ function picked(result: ImagePicker.ImagePickerResult): PickedPhoto | null {
   return asset ? { uri: asset.uri, size: { width: asset.width, height: asset.height } } : null;
 }
 
-/** From the phone's own picker, which hands over the one photo chosen: no permission is asked for. Null when nothing was. */
-export async function choosePhoto(): Promise<PickedPhoto | null> {
+/** The camera, or the phone's photos, were opened and haven't answered. */
+let unanswered = false;
+
+/**
+ * Opens the camera, or the phone's photos. Now and then a phone keeps the app but makes its page anew
+ * behind them, and that time is never answered. Expo's picker still takes itself to be open then: it
+ * turns the next ask away at once, as if the painter had gone back, and opens when asked again.
+ */
+async function open(launch: () => Promise<ImagePicker.ImagePickerResult>): Promise<PickedPhoto | null> {
   photoStarts();
-  return picked(await ImagePicker.launchImageLibraryAsync(OPTIONS));
+  const turnedAway = unanswered;
+  unanswered = true;
+  try {
+    const result = await launch();
+    return picked(turnedAway && result.canceled ? await launch() : result);
+  } finally {
+    unanswered = false;
+  }
 }
 
-/** With the front camera, since it is a photo of the painter's own face. "off" when the camera may not be used. */
+/** From the phone's own picker, which hands over the one photo chosen: no permission is asked for. Null when nothing was. */
+export async function choosePhoto(): Promise<PickedPhoto | null> {
+  return open(() => ImagePicker.launchImageLibraryAsync(OPTIONS));
+}
+
+/**
+ * With the front camera, since it is a photo of the painter's own face. "off" when the camera can't be
+ * used: up to Android 9 it also needs leave to save, which is asked for after the camera's own.
+ */
 export async function takePhoto(): Promise<PickedPhoto | "off" | null> {
   const permission = await ImagePicker.requestCameraPermissionsAsync();
   if (!permission.granted) return "off";
-  photoStarts();
-  return picked(await ImagePicker.launchCameraAsync({ ...OPTIONS, cameraType: ImagePicker.CameraType.front }));
+  try {
+    return await open(() => ImagePicker.launchCameraAsync({ ...OPTIONS, cameraType: ImagePicker.CameraType.front }));
+  } catch {
+    return "off";
+  }
 }
 
 /**

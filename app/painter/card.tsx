@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { View } from "react-native";
+import { Linking, View } from "react-native";
 
 import { authApi } from "@/api/endpoints/auth";
 import { painterApi, type PainterProfile } from "@/api/endpoints/painter";
@@ -77,6 +77,7 @@ function CardForm({ profile }: { profile: PainterProfile }) {
   const [nameRefused, setNameRefused] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [photoProblem, setPhotoProblem] = useState<string | null>(null);
+  const [cameraOff, setCameraOff] = useState(false);
   const [sending, setSending] = useState<"camera" | "phone" | null>(null);
   const saving = useSubmit();
 
@@ -106,10 +107,11 @@ function CardForm({ profile }: { profile: PainterProfile }) {
   const pick = async (from: "camera" | "phone") => {
     if (sending) return;
     setPhotoProblem(null);
+    setCameraOff(false);
     setSending(from);
     try {
       const photo = from === "camera" ? await takePhoto() : await choosePhoto();
-      if (photo === "off") setPhotoProblem(t("painter.card.cameraOff"));
+      if (photo === "off") setCameraOff(true);
       else if (photo) await send(photo);
     } catch {
       setPhotoProblem(t("painter.card.photoUnreadable"));
@@ -197,6 +199,11 @@ function CardForm({ profile }: { profile: PainterProfile }) {
           <PictureButton icon="image" label={t("painter.card.choose")} onPress={() => void pick("phone")} busy={sending === "phone"} disabled={sending === "camera"} testID="card-choose-photo" />
         </PictureButtons>
         {photoProblem ? <Banner tone="warning" message={photoProblem} testID="card-photo-problem" /> : null}
+        {cameraOff ? (
+          <Banner tone="warning" icon="camera" message={t("painter.card.cameraOff")} testID="card-camera-off">
+            <Button label={t("painter.scan.openSettings")} variant="ghost" size="sm" block={false} onPress={() => void Linking.openSettings()} testID="card-open-settings" />
+          </Banner>
+        ) : null}
       </View>
 
       <TextField
