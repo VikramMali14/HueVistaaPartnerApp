@@ -1,5 +1,9 @@
+import { useEffect } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
+import { t } from "@/i18n";
+import { announce } from "@/lib/announce";
+import { useLongWait } from "@/lib/use-long-wait";
 import { useTheme, type Hue } from "@/theme";
 
 import { Icon, type IconName } from "./Icon";
@@ -23,6 +27,7 @@ export interface ButtonProps {
   variant?: ButtonVariant;
   /** `sm` is for a button inside a card, beside other things. */
   size?: "md" | "sm";
+  /** Pressed, and waiting: it turns, and after a while says that the internet is slow. */
   loading?: boolean;
   disabled?: boolean;
   /** A picture before the label. */
@@ -72,6 +77,11 @@ export function Button({
   const quiet = variant === "ghost";
   const fg = drained ? colors.fgMute : look.fg;
   const small = size === "sm";
+  // Said on the button itself: that is where the person is looking, and a sheet covers the page's bar.
+  const slow = useLongWait(loading);
+  useEffect(() => {
+    if (slow) announce(t("offline.slow"));
+  }, [slow]);
 
   return (
     <Pressable
@@ -79,7 +89,8 @@ export function Button({
       onPress={onPress}
       disabled={inactive}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={slow ? `${label}. ${t("offline.slow")}` : label}
+      accessibilityLiveRegion={slow ? "polite" : "none"}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: inactive, busy: loading }}
       hitSlop={small ? 6 : undefined}
@@ -99,7 +110,15 @@ export function Button({
     >
       <View style={styles.row}>
         {loading ? (
-          <ActivityIndicator color={fg} />
+          <>
+            <ActivityIndicator color={fg} />
+            {/* A small button has no room for the words. */}
+            {slow && !small ? (
+              <Text variant="smallStrong" color={fg} style={styles.label} numberOfLines={2}>
+                {t("offline.slow")}
+              </Text>
+            ) : null}
+          </>
         ) : (
           <>
             {icon ? <Icon name={icon} size={small ? 18 : 21} color={fg} /> : null}

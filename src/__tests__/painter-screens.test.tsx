@@ -16,7 +16,7 @@ import * as WebBrowser from "expo-web-browser";
 import { ApiError } from "@/api/errors";
 import type { NearbyPlace, WorkAreas } from "@/api/endpoints/nearby";
 import type { PainterProfile } from "@/api/endpoints/painter";
-import type { PainterWallet, Redemption, Referral, RewardItem, RewardScan } from "@/api/endpoints/rewards";
+import type { PainterWallet, Redemption, Referral, RewardClaim, RewardItem, RewardScan } from "@/api/endpoints/rewards";
 import { queryClient } from "@/api/query-client";
 import type { UserProfile } from "@/api/types";
 import * as env from "@/config/env";
@@ -382,7 +382,7 @@ describe("A slow connection", () => {
     await tick(5_000);
     expect(screen.queryByTestId("slow")).toBeNull();
     await tick(2_000);
-    expect(screen.getByTestId("slow")).toHaveTextContent(/Slow internet\. Still loading…/);
+    expect(screen.getByTestId("slow")).toHaveTextContent(/Slow internet\. Still trying…/);
 
     await act(async () => answer(wallet()));
     await waitFor(() => expect(screen.getByLabelText("1,250")).toBeTruthy());
@@ -396,6 +396,22 @@ describe("A slow connection", () => {
     act(() => void queryClient.refetchQueries());
     await tick(10_000);
     expect(screen.queryByTestId("slow")).toBeNull();
+  });
+
+  it("is said on the button that was pressed, while it waits", async () => {
+    let answer!: (c: RewardClaim) => void;
+    mockRewards.claim.mockReturnValue(new Promise<RewardClaim>((resolve) => (answer = resolve)));
+    renderRouter("./app", { initialUrl: `/painter/claim/${TOKEN}` });
+    await waitFor(() => expect(screen.getByTestId("claim-go")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("claim-go"));
+    await tick(5_000);
+    expect(screen.queryByText("Slow internet. Still trying…")).toBeNull();
+    await tick(2_000);
+    expect(within(screen.getByTestId("claim-go")).getByText("Slow internet. Still trying…")).toBeTruthy();
+
+    await act(async () => answer({ projectId: "p1", role: "PAINTER", pointsAwarded: 100, balance: 1350, claimedAt: ist(0) }));
+    await waitFor(() => expect(screen.getByText("Points added")).toBeTruthy());
+    expect(screen.queryByText("Slow internet. Still trying…")).toBeNull();
   });
 
   it("is given one more try after an answer that never came in time, not two", async () => {

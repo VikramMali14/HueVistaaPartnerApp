@@ -70,7 +70,8 @@ In `src/components/`:
   with a field in it stands on the keyboard by itself.
 - **`SignalBar`**: "No internet right now", at the top of every page. A page never waits in grey
   for a signal: it says there is no connection, keeps what it had, and fills by itself when it is back.
-  With a weak one, a page still empty after six seconds says "Slow internet. Still loading…".
+  With a weak one, a page still empty after six seconds says "Slow internet. Still trying…", and so
+  does a button that was pressed six seconds ago.
 - **`ListGroup` / `ListRow`**: a picture on a coloured tile, a title, a line under it, a value.
 - **`Ticket`**: a voucher drawn as one, with a torn edge and what it is worth on the stub.
 - **`PictureButton`**, **`BigChoice`**: two or three ways to do a thing, side by side, each a picture.
