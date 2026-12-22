@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Text as RNText, type TextProps as RNTextProps } from "react-native";
 
 import { useTheme, type Palette, type TextVariant } from "@/theme";
@@ -34,8 +35,22 @@ export interface TextProps extends RNTextProps {
   align?: "left" | "center" | "right";
 }
 
-/** Every piece of text in the app. Picks the type role and a theme-aware colour. */
-export function Text({ variant = "body", tone, color, align, style, ...rest }: TextProps) {
+/** Its last letter is a Hindi one (the full stop "।" has room of its own). */
+const HINDI_END = /[\u0900-\u0963\u0970-\u097f]$/;
+
+function endsInHindi(children: ReactNode): boolean {
+  const last: unknown = Array.isArray(children) ? children[children.length - 1] : children;
+  return typeof last === "string" && HINDI_END.test(last);
+}
+
+/**
+ * Every piece of text in the app. Picks the type role and a theme-aware colour.
+ *
+ * Poppins draws the end of many Hindi words past the word's own width, and Android cuts a text off
+ * at that width: "नहीं" loses its dot and reads "नही". A no-break space after the last word makes the
+ * room; nobody sees or hears it. (plugins/with-measured-text.js has the other half of this.)
+ */
+export function Text({ variant = "body", tone, color, align, style, children, ...rest }: TextProps) {
   const { colors, type } = useTheme();
   const ink = color ?? colors[toneColor[tone ?? defaultTone[variant] ?? "default"]];
   return (
@@ -43,6 +58,9 @@ export function Text({ variant = "body", tone, color, align, style, ...rest }: T
       maxFontSizeMultiplier={maxScale[variant]}
       {...rest}
       style={[type[variant], { color: ink }, align && { textAlign: align }, style]}
-    />
+    >
+      {children}
+      {endsInHindi(children) ? "\u00a0" : null}
+    </RNText>
   );
 }

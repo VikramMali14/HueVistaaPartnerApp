@@ -22,9 +22,9 @@ import { useTheme } from "@/theme";
  * The camera filling the tab with the viewfinder and a torch, and two ways round it: the
  * board's PDF (P7) and typing the code (P8). Every read goes through pageForCode — a board's QR
  * goes on to P6 with a tap of the hand, and a customer's referral QR to its own page; anybody
- * else's is said to be so here, without asking the server. The camera reads every frame, so each text is handled once
- * until the screen is come back to; and it runs only while this tab is the one showing
- * (tabs stay mounted), so it never holds the camera from behind another screen.
+ * else's is said to be so here, without asking the server. The camera reads every frame, so each
+ * text is handled once until the screen is come back to; and it runs only while this tab is the one
+ * showing (tabs stay mounted), so it never holds the camera from behind another screen.
  */
 export default function PainterScan() {
   const router = useRouter();
@@ -35,6 +35,8 @@ export default function PainterScan() {
   const [torch, setTorch] = useState(false);
   const [notOurs, setNotOurs] = useState(false);
   const [broken, setBroken] = useState(false);
+  /** The camera's height left between the words and the panel: the frame is no taller, on a short phone. */
+  const [between, setBetween] = useState(0);
   const delivered = useRef<string | null>(null);
   // A ref, so frames arriving in the same instant see it at once; the state dims the frame.
   const leaving = useRef(false);
@@ -145,8 +147,8 @@ export default function PainterScan() {
           <Icon name={torch ? "flash" : "flash-off"} size={26} color={torch ? colors.sunOn : "#ffffff"} />
         </Pressable>
       </LinearGradient>
-      <View style={[styles.fill, styles.center]}>
-        <QrFrame dim={handled} />
+      <View style={[styles.fill, styles.center]} onLayout={(e) => setBetween(e.nativeEvent.layout.height)}>
+        <QrFrame dim={handled} size={between ? Math.max(140, Math.min(240, between - space.xl)) : undefined} />
       </View>
       <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: space.gutter, paddingBottom: space.xl, gap: space.md }}>
         {notOurs ? <Banner tone="warning" message={t("painter.scan.notOurs")} testID="scan-not-ours" /> : null}

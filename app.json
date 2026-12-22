@@ -96,6 +96,7 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/with-measured-text",
       [
         "expo-splash-screen",
         {

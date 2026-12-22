@@ -8,7 +8,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
-import { AppState } from "react-native";
+import { AppState, StyleSheet } from "react-native";
 
 import * as WebBrowser from "expo-web-browser";
 
@@ -550,6 +550,23 @@ describe("P6 · Claim a board", () => {
     expect(screen.getByText("You now have 1,275 points.")).toBeTruthy();
     fireEvent.press(screen.getByTestId("claim-scan-another"));
     await waitFor(() => expect(screen).toHavePathname("/painter/scan"));
+  });
+
+  it("shows the points whole on a short phone: the splash over them gives way", async () => {
+    mockRewards.claim.mockResolvedValue({ projectId: "p1", role: "PAINTER", pointsAwarded: 25, balance: 1275, claimedAt: ist(0) });
+    renderRouter("./app", { initialUrl: `/painter/claim/${TOKEN}` });
+    await waitFor(() => expect(screen.getByTestId("claim-go")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("claim-go"));
+    await waitFor(() => expect(screen.getByTestId("claim-landed")).toBeTruthy());
+    const layout = (height: number) => ({ nativeEvent: { layout: { x: 0, y: 0, width: 360, height } } });
+    const splash = () => (StyleSheet.flatten(screen.getByTestId("splash", { includeHiddenElements: true }).props.style) as { height: number }).height;
+    const full = splash();
+    fireEvent(screen.getByTestId("landed-words"), "layout", layout(150));
+    fireEvent(screen.getByTestId("landed-room"), "layout", layout(700));
+    expect(splash()).toBe(full);
+    fireEvent(screen.getByTestId("landed-room"), "layout", layout(310));
+    expect(splash()).toBeLessThan(310 - 150);
+    expect(splash()).toBeGreaterThan(60);
   });
 
   it("says in the server's words why a board can't be claimed", async () => {

@@ -18,11 +18,17 @@ const DROPS = [
   { turn: -106, far: 102, size: 14, fill: "#0aa5f3" },
 ] as const;
 
+const COIN = 118;
+const WIDTH = 270;
+/** How tall it is at full size, for a page that has to fit it in. */
+export const SPLASH_HEIGHT = 250;
+
 /**
  * Points landing: the coin, and paint thrown out from behind it in every colour of the shade card.
- * Under Reduce motion the paint is simply there.
+ * Under Reduce motion the paint is simply there. `scale` draws the whole of it smaller, for a short
+ * phone.
  */
-export function PaintSplash({ size = 118 }: { size?: number }) {
+export function PaintSplash({ scale = 1 }: { scale?: number }) {
   const reduced = useReducedMotion();
   const out = useSharedValue(reduced ? 1 : 0);
   useEffect(() => {
@@ -30,29 +36,36 @@ export function PaintSplash({ size = 118 }: { size?: number }) {
   }, [out, reduced]);
   const coin = useAnimatedStyle(() => ({ transform: [{ scale: 0.5 + out.get() * 0.5 }] }));
   return (
-    <View style={styles.box} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none">
+    <View
+      style={[styles.box, { width: WIDTH * scale, height: SPLASH_HEIGHT * scale }]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      pointerEvents="none"
+      testID="splash"
+    >
       {DROPS.map((d) => (
-        <Drop key={d.turn} drop={d} out={out} />
+        <Drop key={d.turn} drop={d} out={out} scale={scale} />
       ))}
       <Animated.View style={coin}>
-        <Coin size={size} />
+        <Coin size={Math.round(COIN * scale)} />
       </Animated.View>
     </View>
   );
 }
 
-function Drop({ drop, out }: { drop: (typeof DROPS)[number]; out: { get: () => number } }) {
+function Drop({ drop, out, scale }: { drop: (typeof DROPS)[number]; out: { get: () => number }; scale: number }) {
   const angle = (drop.turn * Math.PI) / 180;
-  const x = Math.sin(angle) * drop.far;
-  const y = -Math.cos(angle) * drop.far;
+  const x = Math.sin(angle) * drop.far * scale;
+  const y = -Math.cos(angle) * drop.far * scale;
+  const size = drop.size * scale;
   const fly = useAnimatedStyle(() => {
     const p = out.get();
     return { transform: [{ translateX: x * p }, { translateY: y * p }, { scale: p }] };
   });
-  return <Animated.View style={[styles.drop, { width: drop.size, height: drop.size, borderRadius: drop.size / 2, backgroundColor: drop.fill }, fly]} />;
+  return <Animated.View style={[styles.drop, { width: size, height: size, borderRadius: size / 2, backgroundColor: drop.fill }, fly]} />;
 }
 
 const styles = StyleSheet.create({
-  box: { width: 270, height: 250, alignItems: "center", justifyContent: "center" },
+  box: { alignItems: "center", justifyContent: "center" },
   drop: { position: "absolute" },
 });
