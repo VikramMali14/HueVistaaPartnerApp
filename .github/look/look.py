@@ -2,7 +2,7 @@
 
   look.py PLAN    words: Hindi, launch day, a big and a small phone.   all: that and everything else.
 """
-import json, os, re, subprocess, sys, time, traceback, urllib.request
+import glob, json, os, re, subprocess, sys, time, traceback, urllib.request
 
 PKG = "com.gridstore.huevistaa.partner"
 OUT = "pictures"
@@ -274,9 +274,45 @@ def store():
     big()
 
 
+def emu(*args):
+    return run("adb", "emu", *args, timeout=30).strip()
+
+
+def scanning():
+    """A board's QR on the wall of the emulator's own room: does the scanner read it?"""
+    server("launch=1&books=0&photo=1&listed=1&certified=1&empty=0&store=1")
+    start("scan", False)
+    shell(f"pm grant {PKG} android.permission.CAMERA")
+    notes.append("emu help: " + emu("help", "automation")[:500])
+    notes.append("image: " + emu("virtualscene-image", "wall", os.path.abspath(".github/look/qr.png")))
+    macros = sorted(glob.glob(os.environ["ANDROID_HOME"] + "/emulator/resources/macros/*"))
+    notes.append("macros: " + " ".join(os.path.basename(m) for m in macros))
+    go("painter/scan", "scan-room", 6)
+    walk = next((m for m in macros if "image_room" in os.path.basename(m).lower()), None)
+    if walk:
+        notes.append("play: " + emu("automation", "play", walk))
+    began = time.time()
+    for i in range(40):
+        time.sleep(0.5)
+        if i % 4 == 0:
+            shot(f"scan-walk-{i // 4:02d}")
+        if box(tree(), tid("claim-go")):
+            notes.append(f"scanned after about {time.time() - began:.0f} s")
+            shot("scan-found")
+            tap(tid("claim-go"))
+            time.sleep(1.6)
+            shot("scan-landed")
+            return
+    notes.append("the QR was not read")
+    shot("scan-end")
+
+
 def main(plan):
     if plan == "store":
         store()
+        return report()
+    if plan == "scan":
+        step("scan", scanning)
         return report()
     server("launch=1&books=0&photo=1&listed=1&certified=1&empty=0&store=0")
     step("start-hi", lambda: start("hi-big", True))
