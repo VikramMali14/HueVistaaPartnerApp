@@ -121,7 +121,7 @@ export function SwitchSides() {
             autoFocus
             testID="switch-code"
           />
-          <Button label={t("sides.confirm")} loading={busy === "code"} disabled={code.length < 6} onPress={() => void confirm(code)} />
+          <Button label={t("sides.confirm")} loading={busy === "code"} disabled={code.length < 6} onPress={() => void confirm(code)} testID="switch-confirm" />
         </View>
       </Sheet>
     </View>

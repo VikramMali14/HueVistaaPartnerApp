@@ -5,6 +5,7 @@ import { StyleSheet, View } from "react-native";
 
 import { isApiError, messageFor } from "@/api/errors";
 import { rewardsApi, type RewardClaim, type RewardClaimedBy, type RewardScan } from "@/api/endpoints/rewards";
+import { mayAskAgain } from "@/api/query-client";
 import { claimChanges, keys } from "@/api/query-keys";
 import { Banner, Button, Card, Coin, ColourScreen, Fact, IconTile, Skeleton, Text } from "@/components/ui";
 import { Landed } from "@/features/painter/Landed";
@@ -42,7 +43,7 @@ export default function ClaimBoard() {
     enabled: Boolean(token),
     staleTime: 0,
     // A refusal is an answer: only a lost connection is worth asking again.
-    retry: (failures, err) => !(isApiError(err) && err.kind === "http" && err.status < 500) && failures < 2,
+    retry: (failures, err) => !(isApiError(err) && err.kind === "http" && err.status < 500) && mayAskAgain(failures),
   });
   const claiming = useSubmit();
   const [claimed, setClaimed] = useState<RewardClaim | null>(null);

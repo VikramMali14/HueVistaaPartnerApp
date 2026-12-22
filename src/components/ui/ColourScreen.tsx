@@ -11,7 +11,7 @@ import { hairline, useTheme, type Hue } from "@/theme";
 import { BackButton } from "./BackButton";
 import { Icon, type IconName } from "./Icon";
 import { KeyboardRoom } from "./KeyboardRoom";
-import { OfflineBanner } from "./OfflineBanner";
+import { OfflineBanner, useOffline } from "./OfflineBanner";
 import { Text } from "./Text";
 import { useReducedMotion } from "./use-reduced-motion";
 
@@ -83,18 +83,22 @@ export function ColourScreen({
   const focused = useIsFocused();
   const h = hues[hue];
   const tab = back === undefined;
+  const offline = useOffline();
+  // The offline bar, when there is one, is what runs up behind the status bar.
+  const under = offline ? 0 : insets.top;
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.bg }]} testID={testID}>
-      {focused ? <StatusBar style={h.blockOn === "#ffffff" ? "light" : "dark"} /> : null}
+      {focused ? <StatusBar style={offline || h.blockOn === "#ffffff" ? "light" : "dark"} /> : null}
       <KeyboardRoom style={styles.fill}>
+        <OfflineBanner under={insets.top} />
         <ScrollView
           style={styles.fill}
           contentContainerStyle={[styles.scroll, { paddingBottom: (tab || footer ? 0 : insets.bottom) + space.xl }]}
           keyboardShouldPersistTaps="handled"
           refreshControl={
             onRefresh ? (
-              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={h.blockOn} colors={[colors.accent]} progressViewOffset={insets.top} />
+              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={h.blockOn} colors={[colors.accent]} progressViewOffset={under} />
             ) : undefined
           }
         >
@@ -104,14 +108,14 @@ export function ColourScreen({
             colors={h.block}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
-            style={{ paddingTop: insets.top + (tab ? space.sm : 0), paddingHorizontal: space.gutter, paddingBottom: LAP + (overlap ? LAID + space.md : space.lg), overflow: "hidden" }}
+            style={{ paddingTop: under + (tab || offline ? space.sm : 0), paddingHorizontal: space.gutter, paddingBottom: LAP + (overlap ? LAID + space.md : space.lg), overflow: "hidden" }}
           >
             {art ? (
               <View style={StyleSheet.absoluteFill} pointerEvents="none">
                 {art}
               </View>
             ) : ghost ? (
-              <View style={[styles.ghost, { top: insets.top + (tab ? 6 : 24) }]} pointerEvents="none">
+              <View style={[styles.ghost, { top: under + (tab ? 6 : 24) }]} pointerEvents="none">
                 <Icon name={ghost} size={132} color={h.blockGlass} />
               </View>
             ) : null}
@@ -157,8 +161,6 @@ export function ColourScreen({
             {children}
           </View>
         </ScrollView>
-        {/* Below the page rather than over the block, so it never pushes the back arrow about. */}
-        <OfflineBanner />
         {footer ? (
           <View
             style={[

@@ -78,7 +78,7 @@ export default function PainterHome() {
         wallet.isPending ? (
           <PointsFigureLoading testID="painter-wallet-loading" />
         ) : !w ? (
-          <View style={{ gap: space.sm }} accessibilityLiveRegion="polite">
+          <View style={[styles.clear, { gap: space.sm }]} accessibilityLiveRegion="polite">
             <Text variant="painterStrong" color={h.blockOn}>
               {t("painter.home.walletFailed")}
             </Text>

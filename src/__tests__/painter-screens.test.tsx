@@ -6,6 +6,7 @@
  * deleting it — is in painter-me.test.tsx, and their work books in work-screens.test.tsx.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import NetInfo, { useNetInfo, type NetInfoState } from "@react-native-community/netinfo";
 import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import { AppState, StyleSheet } from "react-native";
@@ -316,6 +317,59 @@ beforeEach(async () => {
 
 /** Lets a query, a sheet's animation or a timer move on. */
 const tick = (ms = 50) => act(async () => jest.advanceTimersByTime(ms));
+
+/** The phone gets or loses its connection: what the pages are told, and what the app's own listener is. */
+const connection = (on: boolean) => {
+  const state = { type: on ? "cellular" : "none", isConnected: on, isInternetReachable: on, details: null } as unknown as NetInfoState;
+  jest.mocked(useNetInfo).mockReturnValue(state);
+  act(() => jest.mocked(NetInfo.addEventListener).mock.calls.forEach(([told]) => told(state)));
+};
+
+// ── No connection ─────────────────────────────────────────────────────────────
+
+describe("No connection", () => {
+  const reads = () => [mockRewards.wallet, mockRewards.catalogue, mockRewards.referrals, mockRewards.scan, mockPainter.profile];
+  afterEach(() => connection(true));
+
+  it("is said as soon as the app opens, not waited out; the page fills by itself once there is one", async () => {
+    for (const read of reads()) read.mockRejectedValue(offline());
+    connection(false);
+    renderRouter("./app", { initialUrl: "/painter" });
+    connection(false);
+    await waitFor(() => expect(screen.getByText("No connection. Check your internet and try again.")).toBeTruthy());
+    expect(screen.getByTestId("offline")).toHaveTextContent(/No internet right now/);
+    expect(screen.queryByTestId("painter-wallet-loading")).toBeNull();
+    // The way to the camera is still there.
+    expect(screen.getByTestId("painter-scan")).toBeTruthy();
+
+    mockRewards.wallet.mockResolvedValue(wallet());
+    mockRewards.catalogue.mockResolvedValue(CATALOGUE);
+    connection(true);
+    await waitFor(() => expect(screen.getByLabelText("1,250")).toBeTruthy());
+    expect(screen.queryByTestId("offline")).toBeNull();
+  });
+
+  it("leaves what a page had already loaded where it was", async () => {
+    renderRouter("./app", { initialUrl: "/painter" });
+    await waitFor(() => expect(screen.getByLabelText("1,250")).toBeTruthy());
+    for (const read of reads()) read.mockRejectedValue(offline());
+    connection(false);
+    await act(async () => queryClient.refetchQueries());
+    expect(screen.getByLabelText("1,250")).toBeTruthy();
+    expect(screen.queryByText("No connection. Check your internet and try again.")).toBeNull();
+  });
+
+  it("holds a board that was scanned without one, and reads it once there is", async () => {
+    for (const read of reads()) read.mockRejectedValue(offline());
+    connection(false);
+    renderRouter("./app", { initialUrl: `/painter/claim/${TOKEN}` });
+    connection(false);
+    await waitFor(() => expect(screen.getByTestId("claim-read-failed")).toHaveTextContent(/No connection\. Check your internet and try again\./));
+    mockRewards.scan.mockResolvedValue(board());
+    connection(true);
+    await waitFor(() => expect(screen.getByTestId("claim-go")).toBeTruthy());
+  });
+});
 
 // ── P1 · Home ─────────────────────────────────────────────────────────────────
 

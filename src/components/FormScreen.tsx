@@ -1,6 +1,6 @@
 import type { Href } from "expo-router";
-import { useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
 
 import { BackButton, IconTile, Screen, Text, useKeyboardTop, type IconName } from "@/components/ui";
 import { useTheme, type Hue } from "@/theme";
@@ -28,12 +28,15 @@ export interface FormScreenProps {
  * bottom third where a thumb reaches it.
  *
  * A keyboard takes a third of the phone, more with its row of suggestions. When the fields no longer
- * fit over it, the picture and the second way on make room: a password box behind the button is one
- * nobody knows to look for.
+ * fit over it, the picture and the second way on make room; on a phone shorter still, so does the
+ * lead, and the title moves up beside the arrow. A password box behind the button is one nobody
+ * knows to look for.
  */
 export function FormScreen({ title, lead, icon, hue = "points", children, after, footer, footerMore, back = true, backFallback }: FormScreenProps) {
   const { space } = useTheme();
-  const { crowded, onRoom, onForm } = useCrowded();
+  const { given, onRoom, onForm } = useRoomForFields();
+  const crowded = given > 0;
+  const tight = given > 1;
   return (
     <Screen
       scroll
@@ -48,19 +51,21 @@ export function FormScreen({ title, lead, icon, hue = "points", children, after,
       }
     >
       <View onLayout={(e) => onForm(e.nativeEvent.layout.height)} testID="form-body">
-        {back ? <BackButton fallback={backFallback} /> : <View style={{ height: space.xl }} />}
-        <View style={{ gap: space.xs, marginTop: crowded ? space.xs : space.lg, marginBottom: crowded ? space.md : space.xl }}>
-          {icon && !crowded ? (
-            <View style={{ marginBottom: space.xs }} testID="form-picture">
-              <IconTile icon={icon} hue={hue} size={60} solid />
-            </View>
-          ) : null}
-          <Text variant="title1" accessibilityRole="header">
-            {title}
-          </Text>
-          {typeof lead === "string" ? <Text variant="lead">{lead}</Text> : lead}
+        <View style={tight ? [styles.line, { gap: space.sm, marginBottom: space.xs }] : null}>
+          {back ? <BackButton fallback={backFallback} /> : tight ? null : <View style={{ height: space.xl }} />}
+          <View style={tight ? styles.beside : { gap: space.xs, marginTop: crowded ? space.xs : space.lg, marginBottom: crowded ? space.md : space.xl }}>
+            {icon && !crowded ? (
+              <View style={{ marginBottom: space.xs }} testID="form-picture">
+                <IconTile icon={icon} hue={hue} size={60} solid />
+              </View>
+            ) : null}
+            <Text variant={tight ? "title3" : "title1"} accessibilityRole="header">
+              {title}
+            </Text>
+            {tight ? null : typeof lead === "string" ? <Text variant="lead">{lead}</Text> : lead}
+          </View>
         </View>
-        <View style={{ gap: space.lg }}>{children}</View>
+        <View style={{ gap: tight ? space.sm : space.lg }}>{children}</View>
       </View>
       {after ? <View style={{ marginTop: space.lg }}>{after}</View> : null}
     </Screen>
@@ -68,14 +73,28 @@ export function FormScreen({ title, lead, icon, hue = "points", children, after,
 }
 
 /**
- * Whether the keyboard is up and the form too tall for what it leaves. Once so, it stays so until the
- * keyboard goes: the smaller form fits again, and the page would jump to and fro.
+ * How much of the page has made room for the fields while the keyboard is up: nothing (0), the picture
+ * and the second way on (1), the lead too (2). What has gone stays gone until the keyboard does: the
+ * smaller form fits again, and the page would jump to and fro.
  */
-function useCrowded() {
+function useRoomForFields() {
   const keyboard = useKeyboardTop() !== null;
   const [room, onRoom] = useState(0);
   const [form, onForm] = useState(0);
-  const [crowded, setCrowded] = useState(false);
-  if (crowded ? !keyboard : keyboard && room > 0 && form > room) setCrowded(!crowded);
-  return { crowded, onRoom, onForm };
+  const [given, setGiven] = useState(0);
+  const short = keyboard && room > 0 && form > room;
+  if (keyboard ? short && given === 0 : given > 0) setGiven(keyboard ? 1 : 0);
+  // The form without its picture is measured before anything more is asked of it.
+  useEffect(() => {
+    if (!short || given !== 1) return;
+    const measured = setTimeout(() => setGiven(2), 80);
+    return () => clearTimeout(measured);
+  }, [short, given, room, form]);
+  return { given, onRoom, onForm };
 }
+
+const styles = StyleSheet.create({
+  line: { flexDirection: "row", alignItems: "center" },
+  // As far down as the arrow's own margin puts it.
+  beside: { flex: 1, paddingTop: 8 },
+});

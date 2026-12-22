@@ -28,11 +28,14 @@ export function formatMobileForDisplay(value: string): string {
   return d.length > 5 ? `${d.slice(0, 5)} ${d.slice(5)}` : d;
 }
 
-/** "+91 98765 43210" for a confirmed Indian mobile; anything else as the server wrote it. */
+/**
+ * "+91 98765 43210" for an Indian mobile, and for the made-up numbers (+91 50000 …) of the team's
+ * test accounts; anything else as the server wrote it.
+ */
 export function displayPhone(e164: string | null | undefined): string {
   if (!e164) return "";
   // Non-breaking spaces: a number read out to a caller shouldn't wrap across two lines.
-  return isIndianMobile(e164) ? `+91 ${formatMobileForDisplay(e164)}`.replace(/ /g, "\u00a0") : e164;
+  return isIndianMobile(e164) || /^\+91\d{10}$/.test(e164) ? `+91 ${formatMobileForDisplay(e164)}`.replace(/ /g, "\u00a0") : e164;
 }
 
 export function validateMobile(value: string): MessageKey | null {

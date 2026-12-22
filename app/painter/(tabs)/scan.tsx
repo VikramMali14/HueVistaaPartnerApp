@@ -7,7 +7,7 @@ import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Banner, Button, ColourScreen, Icon, QrFrame, Text } from "@/components/ui";
+import { Banner, Button, ColourScreen, Icon, OfflineBanner, QrFrame, Text, useOffline } from "@/components/ui";
 import { BoardPicture } from "@/features/painter/BoardPicture";
 import { pageForCode } from "@/features/painter/reward-token";
 import { ScanWays } from "@/features/painter/ScanWays";
@@ -30,6 +30,7 @@ export default function PainterScan() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors, radius, space } = useTheme();
+  const offline = useOffline();
   const [permission, requestPermission] = useCameraPermission();
   const [focused, setFocused] = useState(false);
   const [torch, setTorch] = useState(false);
@@ -126,8 +127,9 @@ export default function PainterScan() {
           />
         </>
       ) : null}
+      <OfflineBanner under={insets.top} />
       {/* Shaded behind the words, whatever the camera is pointed at. */}
-      <LinearGradient colors={["rgba(4,8,28,.82)", "rgba(4,8,28,.5)", "rgba(4,8,28,0)"]} style={[styles.top, { paddingTop: insets.top + space.md, paddingHorizontal: space.gutter, paddingBottom: space.xxl, gap: space.md }]}>
+      <LinearGradient colors={["rgba(4,8,28,.82)", "rgba(4,8,28,.5)", "rgba(4,8,28,0)"]} style={[styles.top, { paddingTop: (offline ? 0 : insets.top) + space.md, paddingHorizontal: space.gutter, paddingBottom: space.xxl, gap: space.md }]}>
         <View style={[styles.fill, { gap: 2 }]}>
           <Text variant="title1" color="#ffffff" accessibilityRole="header">
             {t("painter.scan.title")}

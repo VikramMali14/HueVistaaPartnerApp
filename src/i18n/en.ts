@@ -47,7 +47,7 @@ export const en = {
     screenBroke: "Something went wrong on this screen. Anything you saved is safe — try again.",
   },
   offline: {
-    banner: "You're offline. Showing what was saved.",
+    banner: "No internet right now",
   },
   time: {
     // Comma-separated, January first. Dates are written by hand, not through Intl (lib/dates.ts).

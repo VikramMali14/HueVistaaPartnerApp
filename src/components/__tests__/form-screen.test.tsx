@@ -71,6 +71,24 @@ describe("a form over the keyboard", () => {
     expect(screen.getByText("Sign in with mobile number")).toBeOnTheScreen();
   });
 
+  it("on a very short phone gives up the lead too, and keeps the title beside the arrow", async () => {
+    show();
+    form(480);
+    room(456);
+    await keyboard(true);
+    room(237);
+    // Without its picture the form is measured again first: on most phones that is enough.
+    form(350);
+    expect(screen.getByText("The email and password of your account.")).toBeOnTheScreen();
+    await act(async () => new Promise((done) => setTimeout(done, 120)));
+    expect(screen.queryByText("The email and password of your account.")).toBeNull();
+    for (const kept of ["Sign in with email", "Fields", "Sign in"]) expect(screen.getByText(kept)).toBeOnTheScreen();
+
+    await keyboard(false);
+    expect(screen.getByText("The email and password of your account.")).toBeOnTheScreen();
+    expect(screen.getByTestId("form-picture")).toBeOnTheScreen();
+  });
+
   it("makes room for a message that comes while the keyboard is up", async () => {
     show();
     form(480);
