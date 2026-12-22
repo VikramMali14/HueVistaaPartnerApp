@@ -89,8 +89,8 @@ const SAID: readonly (readonly [RegExp, string])[] = [
   [/^Couldn't mint a voucher code just now\. Try again in a moment\.$/, "अभी वाउचर नहीं बन पाया। थोड़ी देर में फिर से कोशिश करें।"],
 
   // The card, its photo and its PIN.
-  [/^Write your area and town, so customers know where you are\.$/, "अपना इलाका और शहर लिखें, ताकि ग्राहकों को पता रहे कि आप कहाँ हैं।"],
-  [/^Enter the PIN code you work in first, so customers near you can find you\.$/, "पहले उस इलाके का पिन कोड डालें जहाँ आप काम करते हैं, ताकि पास के ग्राहक आपको ढूँढ सकें।"],
+  [/^Write your area and town, so customers know where you are\.$/, "अपना इलाक़ा और शहर लिखें, ताकि ग्राहकों को पता रहे कि आप कहाँ हैं।"],
+  [/^Enter the PIN code you work in first, so customers near you can find you\.$/, "पहले उस इलाक़े का पिन कोड डालें जहाँ आप काम करते हैं, ताकि पास के ग्राहक आपको ढूँढ सकें।"],
   [/^We couldn't find that PIN code\. Check the six digits and try again\.$/, "यह पिन कोड हमें नहीं मिला। छह अंक जाँचकर फिर से डालें।"],
   [/^That isn't a PIN code\. A PIN has six digits, like (\d{6})\.$/, "पिन कोड में छह अंक होते हैं, जैसे $1।"],
   [/^Couldn't read that photo\.$/, "यह फ़ोटो पढ़ी नहीं जा सकी। कोई दूसरी फ़ोटो चुनें।"],
