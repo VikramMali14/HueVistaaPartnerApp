@@ -165,6 +165,34 @@ def start_by_code(tag, hindi):
     shot(f"{tag}-signed-in")
 
 
+def nobody(tag, hindi):
+    """A number no account holds: what the page says over the keyboard, where its button goes, and coming back."""
+    fresh(tag, hindi)
+    tap(tid("welcome-mobile"))
+    there(tid("phone-input"))
+    time.sleep(1.2)
+    shell("input text 9000000000")
+    time.sleep(0.8)
+    tap(tid("phone-send"))
+    there(tid("no-account-painter"), 12)
+    time.sleep(1.2)
+    shot(f"{tag}-says")
+    if tall("no-account-painter") < 100 or tall("no-account-shop") < 90:
+        notes.append(f"{tag}: a way on is cut off")
+    tap(tid("no-account-painter"), wait=6)
+    notes.append(f"{tag}: in front " + shell("dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity'").strip()[:150])
+    shot(f"{tag}-website")
+    for _ in range(4):
+        if box(tree(), tid("phone-came-back")):
+            break
+        shell("input keyevent 4")
+        time.sleep(2)
+    there(tid("phone-came-back"), 6)
+    left = tall("phone-send")
+    shot(f"{tag}-back")
+    notes.append(f"{tag}: back, with the number " + ("still there" if "90000 00000" in tree() else "GONE") + f", and {left} px of Send code")
+
+
 TOKEN = "A" * 27
 LAUNCH = [
     ("painter", "home"),
@@ -875,6 +903,7 @@ def photos():
     notes.append("opened again: " + ("Home" if box(tree(), tid("painter-avatar")) else "ANOTHER page"))
     shot("ph-opened-again")
     step("feet", lambda: feet("ft"))
+    step("nobody", lambda: nobody("en-nobody", False))
 
 
 def feet(tag):
@@ -1019,6 +1048,8 @@ def main(plan):
         step("sent-running", lambda: pdf_sent("hi-big", False))
         step("sent-closed", lambda: pdf_sent("hi-big", True))
     big()
+    if plan == "words":
+        step("nobody", lambda: nobody("hi-nobody", True))
     report()
 
 

@@ -305,7 +305,11 @@ const routes = [
     /^shop@/.test(body.email ?? "")
       ? { accessToken: "shop-access", refreshToken: "shop-refresh", tokenType: "Bearer", expiresIn: 900, user: SHOP_USER }
       : { accessToken: "fake-access", refreshToken: "fake-refresh", tokenType: "Bearer", expiresIn: 900, user: user() }],
-  ["POST", /^\/api\/auth\/phone\/start$/, () => ({ phone: "*********3210", expiresInSeconds: 600, resendAfterSeconds: 30 })],
+  // Nobody has an account with 90000 00000: a sign-in page is told so, and no code goes out.
+  ["POST", /^\/api\/auth\/phone\/start$/, (m, q, body) =>
+    body.purpose === "signin" && /9000000000$/.test(body.phone)
+      ? { $status: 404, status: 404, error: "Not Found", message: "This mobile number isn't registered with HueVistaa yet. Create your account first, then sign in.", code: "PHONE_NOT_REGISTERED" }
+      : { phone: "*********3210", expiresInSeconds: 600, resendAfterSeconds: 30 }],
   ["POST", /^\/api\/auth\/phone\/verify$/, () => ({ accessToken: "fake-access", refreshToken: "fake-refresh", tokenType: "Bearer", expiresIn: 900, user: user() })],
   ["POST", /^\/api\/auth\/refresh$/, () => ({ accessToken: "fake-access", refreshToken: "fake-refresh", tokenType: "Bearer", expiresIn: 900 })],
   ["POST", /^\/api\/auth\/logout$/, () => null],
@@ -439,7 +443,7 @@ http
         const m = url.pathname.match(pattern);
         if (m && method === req.method) {
           const out = answer(m, url.searchParams, body);
-          res.writeHead(out === null ? 204 : 200, { ...cors, "content-type": "application/json" });
+          res.writeHead(out === null ? 204 : (out.$status ?? 200), { ...cors, "content-type": "application/json" });
           return res.end(out === null ? "" : JSON.stringify(out));
         }
       }
