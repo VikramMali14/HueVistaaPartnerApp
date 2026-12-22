@@ -38,6 +38,7 @@ const user = () => ({
   sides: [
     { id: "side-p", kind: "PAINTER", name: "Ramesh Kumar", current: true },
     { id: "side-c", kind: "CUSTOMER", name: "Ramesh Kumar", current: false },
+    ...(state.sides ? [{ id: "side-s", kind: "SHOP", role: "RETAILER", label: "Sharma Paints", current: false, main: true, needsCode: true }] : []),
   ],
   createdAt: "2026-03-02T10:00:00",
 });
@@ -308,6 +309,7 @@ const routes = [
   ["POST", /^\/api\/auth\/phone\/verify$/, () => ({ accessToken: "fake-access", refreshToken: "fake-refresh", tokenType: "Bearer", expiresIn: 900, user: user() })],
   ["POST", /^\/api\/auth\/refresh$/, () => ({ accessToken: "fake-access", refreshToken: "fake-refresh", tokenType: "Bearer", expiresIn: 900 })],
   ["POST", /^\/api\/auth\/logout$/, () => null],
+  ["POST", /^\/api\/auth\/profiles\/switch$/, () => ({ emailCodeRequired: true, challengeToken: "challenge-1", emailHint: "s***p@example.com" })],
   ["GET", /^\/api\/auth\/profile$/, user],
   ["GET", /^\/api\/painter\/points$/, wallet],
   ["GET", /^\/api\/painter\/rewards$/, catalogue],

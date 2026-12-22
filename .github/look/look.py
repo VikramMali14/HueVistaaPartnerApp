@@ -127,7 +127,7 @@ def start(tag, hindi, who="ramesh@example.com"):
         time.sleep(0.8)
     shell("input text correcthorse")
     time.sleep(0.8)
-    shot(f"{tag}-password")
+    shot(f"{tag}-both-typed")
     tap(tid("email-submit"))
     time.sleep(3)
     if box(tree(), tid("welcome-email")) or box(tree(), tid("email-submit")):
@@ -145,14 +145,21 @@ def start_by_code(tag, hindi):
     time.sleep(0.8)
     shot(f"{tag}-phone")
     tap(tid("phone-send"))
-    there(tid("code-input"))
+    # The code's own field can't be seen (the six boxes are drawn from it): its button can.
+    try:
+        there(tid("code-continue"), 8)
+    except RuntimeError:
+        notes.append(f"{tag}: the code page's button is out of sight")
     time.sleep(1.4)
     shell("input text 1234")
     time.sleep(0.6)
+    left = tall("code-continue")
     shot(f"{tag}-code")
+    if left < 60:
+        notes.append(f"{tag}: only {left} px of the code page's button in view over the keyboard")
     shell("input text 56")
     time.sleep(4)
-    if not box(tree(), tid("home-scan")):
+    if not box(tree(), tid("painter-scan")):
         notes.append(f"{tag}: after the code, the home page isn't there")
     shot(f"{tag}-signed-in")
 
@@ -183,9 +190,20 @@ WORK = [
 ]
 
 
-def tour(tag, pages):
+def tour(tag, pages, cold=False):
+    if cold:  # just closed: the first link only starts the app
+        go(pages[0][0], settle=5)
     for path, name in pages:
         step(f"{tag}-{name}", lambda p=path, n=name: go(p, f"{tag}-{n}"))
+
+
+def scrolled(tag, path, name, screens):
+    """The rest of a long page, a screen at a time."""
+    go(path)
+    for n in range(2, screens + 2):
+        shell("input swipe 540 1750 540 650 500")
+        time.sleep(1.2)
+        shot(f"{tag}-{name}-{n}")
 
 
 def landed(tag):
@@ -208,6 +226,20 @@ def big():
     time.sleep(2)
 
 
+PDF = 'text="colour-board.pdf"'
+
+
+def read_out(what):
+    """Waits for the board's QR to be found in the PDF."""
+    began = time.time()
+    while time.time() - began < 30:
+        if box(tree(), tid("claim-go")):
+            notes.append(f"{what}: the QR was found in about {time.time() - began:.0f} s")
+            return
+        time.sleep(0.5)
+    notes.append(f"{what}: the QR was NOT found")
+
+
 def pdf(tag):
     """The board as a PDF, through Android's own file picker, read by the reader in its WebView."""
     run("adb", "push", "scripts/board-reader/fixtures/colour-board.pdf", "/sdcard/Download/colour-board.pdf")
@@ -215,22 +247,28 @@ def pdf(tag):
     go("painter/upload-board")
     tap(tid("upload-choose"), wait=3)
     shot(f"{tag}-picker")
-    xml = tree()
-    if not box(xml, "colour-board.pdf"):
-        for want in ('content-desc="Show roots"', 'content-desc="रूट दिखाएं"'):
-            if box(xml, want):
-                tap(want)
-        for want in ('text="Downloads"', 'text="डाउनलोड"'):
-            if box(tree(), want):
-                tap(want, wait=2)
-                break
-    tap("colour-board.pdf", 10, wait=1)
-    for i in range(12):
-        time.sleep(1)
-        if box(tree(), tid("claim-go")):
-            notes.append(f"{tag}: the PDF's QR was found in about {i + 1} s")
-            break
+    tap(PDF, 10, wait=0.5)
+    read_out("PDF chosen in the app")
     shot(f"{tag}-pdf-read")
+
+
+def pdf_sent(tag, closed):
+    """The board as a customer sends it: a PDF tapped in another app and opened with this one."""
+    how = "closed" if closed else "running"
+    if closed:
+        shell(f"am force-stop {PKG}")
+    shell("am force-stop com.google.android.documentsui")
+    shell("am start -W -n com.google.android.documentsui/com.android.documentsui.files.FilesActivity")
+    time.sleep(2.5)
+    shot(f"{tag}-files-{how}")
+    tap(PDF, 10, wait=2.5)
+    shot(f"{tag}-open-with-{how}")
+    if box(tree(), 'text="HueVistaa Partner"'):
+        tap('text="HueVistaa Partner"', 6, wait=1.2)
+    if box(tree(), 'text="Just once"'):
+        tap('text="Just once"', 6, wait=0.5)
+    read_out(f"PDF sent, the app {how}")
+    shot(f"{tag}-sent-{how}")
 
 
 def camera(tag):
@@ -265,6 +303,25 @@ def keyboard(tag):
         step(f"{tag}-{name}", lambda p=path, n=name: go(p, f"{tag}-keys-{n}", 2.6))
 
 
+def sheet(tag, path, opener, field):
+    """A sheet with a field in it: does it stand on the keyboard?"""
+    go(path)
+    for _ in range(8):
+        if tall(opener) > 60:
+            break
+        shell("input swipe 350 1500 350 900 300")
+        time.sleep(0.8)
+    tap(tid(opener), 6, wait=2.4)
+    there(tid(field), 8)
+    left = tall(field)
+    shot(tag)
+    if left < 60:
+        notes.append(f"{tag}: only {left} px of the field in view over the keyboard")
+    shell("input keyevent 4")
+    shell("input keyevent 4")
+    time.sleep(0.6)
+
+
 def middle():
     """The phone most painters carry: 720 by 1600."""
     shell("wm size 720x1600")
@@ -280,6 +337,7 @@ def offline(tag):
     time.sleep(6)
     shot(f"{tag}-offline")
     go("painter/rewards", f"{tag}-offline-rewards", 4)
+    go(f"painter/claim/{TOKEN}", f"{tag}-offline-claim", 4)
     shell("svc wifi enable; svc data enable")
     time.sleep(6)
     shot(f"{tag}-online-again")
@@ -390,13 +448,13 @@ def main(plan):
         step("start-hi", lambda: start("hi-big", True))
         server("launch=0&books=1")
         shell(f"am force-stop {PKG}")
-        tour("hi-big", WORK)
+        tour("hi-big", WORK, True)
         # Large text, as an older painter sets it.
         shell("settings put system font_scale 1.3")
         time.sleep(2)
         server("launch=1&books=0")
         shell(f"am force-stop {PKG}")
-        tour("hi-large-text", LAUNCH)
+        tour("hi-large-text", LAUNCH, True)
         shell("settings put system font_scale 1.0")
         shell("cmd uimode night yes")
         time.sleep(2)
@@ -408,8 +466,17 @@ def main(plan):
         shell(f"am start -W -n {PKG}/.MainActivity")
         time.sleep(4)
         shot("hi-big-reopened")
+        server("sides=1")
+        shell(f"am force-stop {PKG}")
+        step("sheet-code", lambda: sheet("hi-big-sheet-code", "painter/profile", "switch-to-side-s", "switch-confirm"))
+        server("sides=0")
         step("start-shop", lambda: start("shop-big", False, "shop@example.com"))
         tour("shop-big", [("shop", "today"), ("shop/staff", "staff"), ("shop/me", "me")])
+        server("launch=0&books=1")
+        shell(f"am force-stop {PKG}")
+        tour("shop-books", [("shop", "today"), ("shop/staff", "staff"), ("shop/prices", "prices"), ("shop/asks", "asks")], True)
+        step("sheet-reply", lambda: sheet("shop-books-sheet-reply", "shop/asks", "answer-r1", "answer-reply"))
+        server("launch=1&books=0")
         step("offline", lambda: (start("en-net", False), offline("en-net")))
         step("launcher", lambda: launcher("en-net"))
         return report()
@@ -420,20 +487,27 @@ def main(plan):
     tour("hi-small", LAUNCH[:7])
     step("landed-small", lambda: landed("hi-small"))
     if plan == "day":
+        big()
+        for path, name, screens in (("painter", "home", 2), ("painter/rewards", "rewards", 1), ("painter/nearby", "nearby", 1), ("painter/profile", "me", 1), ("painter/card", "card", 1), ("painter/points-rules", "rules", 2), ("painter/points", "points", 1), ("delete-account", "delete", 1)):
+            step(f"more-{name}", lambda p=path, n=name, s=screens: scrolled("hi-big", p, n, s))
+        small()
         step("scan-ask", lambda: go("painter/scan", "hi-small-scan-ask", 3))
         step("scan-small", lambda: camera("hi-small"))
         big()
         step("scan-big", lambda: camera("hi-big"))
         step("pdf", lambda: pdf("hi-big"))
+        step("sent-running", lambda: pdf_sent("hi-big", False))
+        step("sent-closed", lambda: pdf_sent("hi-big", True))
     big()
     report()
 
 
 def report():
-    crash = shell("logcat -d -b crash | tail -25")
+    # Each crash from its first line, which says whose it was.
+    crash = "\n".join(part[:900] for part in re.split(r"FATAL EXCEPTION|\*\*\* \*\*\* \*\*\*", shell("logcat -d -b crash"))[1:][:3])
     js = shell("logcat -d -s ReactNativeJS:* AndroidRuntime:E | tail -30")
     with open("notes.json", "w") as f:
-        json.dump({"notes": notes, "crash": crash[-1500:], "js": js[-1800:]}, f, ensure_ascii=False)
+        json.dump({"notes": notes, "crash": crash[:2600], "js": js[-1800:]}, f, ensure_ascii=False)
 
 
 try:

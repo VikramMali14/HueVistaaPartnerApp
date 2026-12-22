@@ -99,6 +99,7 @@ jobs:
           - { name: rest-36, apk: after, api: 36, plan: rest }
           - { name: store-36, apk: after, api: 36, plan: store }
           - { name: words-26, apk: after, api: 26, plan: words }
+          - { name: words-24, apk: after, api: 24, plan: words }
           - { name: scan-36, apk: after, api: 36, plan: scan }
     env:
       GH_TOKEN: ${{ github.token }}
