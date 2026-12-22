@@ -97,7 +97,12 @@
     "plugins": [
       "expo-router",
       "./plugins/with-measured-text",
-      "./plugins/with-phone-buttons",
+      [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": true
+        }
+      ],
       [
         "expo-splash-screen",
         {

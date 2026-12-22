@@ -6,6 +6,7 @@ import { Poppins_700Bold } from "@expo-google-fonts/poppins/700Bold";
 import { Poppins_800ExtraBold } from "@expo-google-fonts/poppins/800ExtraBold";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
+import { NavigationBar } from "expo-navigation-bar";
 import { Stack, type ErrorBoundaryProps } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -93,6 +94,9 @@ function Root({ ready }: { ready: boolean }) {
   return (
     <>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+      {/* Back, Home and Recents, on a phone that has them along its foot: dark on a light page. The strip
+          behind them is asked for in app.json, since the splash screen's theme has none on Android 10 and 11. */}
+      <NavigationBar style={scheme === "dark" ? "light" : "dark"} />
       {/* A new language redraws every screen in place: each one draws with the theme, which
           follows the language (theme/index.ts useTheme). */}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: "slide_from_right" }} />
