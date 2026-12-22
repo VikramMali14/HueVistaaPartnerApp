@@ -3,6 +3,7 @@ import { Animated, Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { useTheme } from "@/theme";
 
+import { noRing } from "./no-ring";
 import { Text } from "./Text";
 import { useReducedMotion } from "./use-reduced-motion";
 
@@ -78,7 +79,12 @@ export const CodeInput = forwardRef<CodeInputHandle, CodeInputProps>(function Co
     <View style={styles.wrap}>
       <Text variant="fieldLabel">{label}</Text>
       <Pressable onPress={() => input.current?.focus()} accessible={false}>
-        <Animated.View style={[styles.row, { transform: [{ translateX: offset }] }]}>
+        <Animated.View
+          style={[styles.row, { transform: [{ translateX: offset }] }]}
+          // The field over them holds the same digits, and says them.
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
           {Array.from({ length }, (_, i) => {
             const isActive = focused && editable && i === active;
             const borderColor = error ? colors.dangerText : isActive ? colors.accentText : colors.ruleStrong;
@@ -130,7 +136,7 @@ export const CodeInput = forwardRef<CodeInputHandle, CodeInputProps>(function Co
           accessibilityHint={error ?? undefined}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          style={styles.hidden}
+          style={[styles.hidden, noRing]}
         />
       </Pressable>
       {error ? (
@@ -154,6 +160,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   digit: { fontSize: 25, lineHeight: 36, letterSpacing: 0 },
-  // Covers the boxes so a tap lands in it, but draws nothing.
-  hidden: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0, color: "transparent", fontSize: 1 },
+  // Covers the boxes so a tap lands in it, and nothing of it shows. Never opacity 0: a phone takes that
+  // for a field nobody can see, so it doesn't offer the texted code, and a screen reader misses it.
+  hidden: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.02, color: "transparent", fontSize: 1 },
 });
