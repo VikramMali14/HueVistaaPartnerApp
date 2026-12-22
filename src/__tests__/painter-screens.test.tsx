@@ -169,8 +169,8 @@ const wallet = (extra: Partial<PainterWallet> = {}): PainterWallet => ({
     { id: "l2", pointsRemaining: 1130, expiresAt: ist(200 * DAY) },
   ],
   recentActivity: [
-    { id: "a1", points: 25, type: "PROJECT_QR_EARNED", label: "Board for the Sharma flat", createdAt: ist(-DAY) },
-    { id: "a2", points: -300, type: "SPENT_ON_PAINTER_REWARD", label: "₹500 cash voucher", createdAt: ist(-2 * DAY) },
+    { id: "a1", points: 25, type: "PROJECT_QR_EARNED", label: "Board scanned", createdAt: ist(-DAY) },
+    { id: "a2", points: -300, type: "SPENT_ON_PAINTER_REWARD", label: "Redeemed", createdAt: ist(-2 * DAY) },
   ],
   ...extra,
 });
@@ -318,7 +318,7 @@ describe("P1 · Home", () => {
     const next = await waitFor(() => screen.getByTestId("painter-next-reward"));
     expect(within(next).getByText("₹500 cash voucher")).toBeTruthy();
     expect(within(next).getByText("Ready")).toBeTruthy();
-    expect(screen.getByText("Board for the Sharma flat")).toBeTruthy();
+    expect(screen.getByText("Board scanned")).toBeTruthy();
     // A painter with boards behind them knows how it works.
     expect(screen.queryByText("How it works")).toBeNull();
     fireEvent.press(next);
@@ -790,7 +790,7 @@ describe("P10 · P11 · Vouchers", () => {
     ]);
     renderRouter("./app", { initialUrl: "/painter/vouchers" });
     await waitFor(() => expect(screen.getByText("On their way")).toBeTruthy());
-    expect(screen.getByText(/Out of stock at the depot\s150 points went back on your balance\./)).toBeTruthy();
+    expect(screen.getByText(/^Refunded · \d+ \w+ \d{4}\s150 points went back on your balance\.\sOut of stock at the depot$/)).toBeTruthy();
     fireEvent.press(screen.getByTestId("voucher-r1"));
     await waitFor(() => expect(screen).toHavePathname("/painter/voucher/r1"));
     expect(screen.getByText("On its way")).toBeTruthy();
@@ -962,6 +962,7 @@ describe("P5 · Customers near you", () => {
     expect(card.getByText("Naupada, Thane")).toBeTruthy();
     expect(card.getByLabelText("Photo of Ravi Kumar")).toBeTruthy();
     expect(card.getByText(/4\.6/)).toBeTruthy();
+    expect(card.getByTestId("painter-certified")).toBeTruthy();
     // Where they work — not a distance, nor any divisions.
     expect(card.getByText("Thane, Maharashtra")).toBeTruthy();
     expect(card.queryByText(/Works in|km away/)).toBeNull();
@@ -983,6 +984,10 @@ describe("P5 · Customers near you", () => {
     renderRouter("./app", { initialUrl: "/painter/nearby" });
     await waitFor(() => expect(screen.getByTestId("nearby-certified")).toBeTruthy());
     expect(screen.getByText(/^Customers are shown certified painters only/)).toBeTruthy();
+    // Nothing promised that isn't so: the card has no certified mark yet, and the switch alone isn't enough.
+    expect(screen.getByText("What customers will see")).toBeTruthy();
+    expect(screen.queryByTestId("painter-certified")).toBeNull();
+    expect(screen.getByText("Switch this on. You also need to be certified.")).toBeTruthy();
 
     fireEvent(screen.getByTestId("nearby-switch"), "valueChange", true);
     await waitFor(() => expect(screen.getByText("Switched on. Customers will see you once you're HueVistaa Certified.")).toBeTruthy());

@@ -76,15 +76,27 @@ export function formatServerMonth(iso: string | null | undefined): string {
   return `${monthName(ist.getUTCMonth(), "long")} ${ist.getUTCFullYear()}`;
 }
 
+/**
+ * "4:20 pm" for a moment, in India. Hindi says the part of the day first, and by the hours people go
+ * by — "दोपहर 12:05", "रात 9:40" — so noon is never called evening.
+ */
+export function formatClock(at: number): string {
+  const ist = new Date(at + IST_OFFSET_MS);
+  const hours = ist.getUTCHours();
+  // Night, morning, afternoon, evening, night: from midnight, 4, 12, 16 and 20.
+  const part = [4, 12, 16, 20, 24].findIndex((until) => hours < until);
+  return t("time.clock", {
+    time: `${hours % 12 || 12}:${String(ist.getUTCMinutes()).padStart(2, "0")}`,
+    part: t("time.dayParts").split(",")[part]?.trim() ?? "",
+  });
+}
+
 /** "14 Mar, 4:20 pm" from a server time, in India; "—" when there isn't one. */
 export function formatServerDateTime(iso: string | null | undefined): string {
   const at = serverMoment(iso);
   if (!Number.isFinite(at)) return "—";
   const ist = new Date(at + IST_OFFSET_MS);
-  const hours = ist.getUTCHours();
-  const minutes = String(ist.getUTCMinutes()).padStart(2, "0");
-  const half = hours < 12 ? t("time.am") : t("time.pm");
-  return `${ist.getUTCDate()} ${monthName(ist.getUTCMonth())}, ${hours % 12 || 12}:${minutes} ${half}`;
+  return `${ist.getUTCDate()} ${monthName(ist.getUTCMonth())}, ${formatClock(at)}`;
 }
 
 /**

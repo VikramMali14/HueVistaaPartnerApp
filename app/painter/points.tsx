@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 
 import { Button, Card, Coin, ColourScreen, ErrorState, ListGroup, ListRow, Pill, SectionHeader, Skeleton, Text } from "@/components/ui";
 import { HowItWorks } from "@/features/painter/HowItWorks";
-import { batchPill, movementLook, pendingLine, points, signedPoints } from "@/features/painter/points";
+import { batchPill, movementLabel, movementLook, pendingLine, points, signedPoints } from "@/features/painter/points";
 import { PointsFigure, PointsFigureLoading } from "@/features/painter/PointsFigure";
 import { useWallet } from "@/features/painter/use-painter";
 import { t } from "@/i18n";
@@ -64,7 +64,7 @@ export default function PainterPoints() {
                   <ListRow
                     key={row.id}
                     {...movementLook(row)}
-                    title={row.label}
+                    title={movementLabel(row)}
                     detail={formatServerDateTime(row.createdAt)}
                     value={signedPoints(row.points)}
                     valueTone={row.points >= 0 ? "success" : "default"}

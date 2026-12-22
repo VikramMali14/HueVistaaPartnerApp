@@ -1,3 +1,5 @@
+import { setLanguage } from "@/i18n";
+
 import { calendarDaysUntil, daysUntil, formatDate, formatServerDate, formatServerDateTime, istHour, serverMoment } from "../dates";
 
 describe("dates", () => {
@@ -27,6 +29,14 @@ describe("dates", () => {
     expect(formatServerDateTime("2026-03-14T16:20:00")).toBe("14 Mar, 4:20 pm");
     expect(formatServerDateTime("2026-03-14T00:05:00")).toBe("14 Mar, 12:05 am");
     expect(formatServerDate(undefined)).toBe("—");
+  });
+
+  // Hindi puts the part of the day first, and noon is afternoon: never "12:05 शाम".
+  it("says the time of day in Hindi as people say it", () => {
+    setLanguage("hi");
+    const said = ["00:05", "04:00", "09:12", "12:05", "15:59", "16:20", "19:59", "20:00"].map((time) => formatServerDateTime(`2026-03-14T${time}:00`).replace("14 मार्च, ", ""));
+    setLanguage("en");
+    expect(said).toEqual(["रात 12:05", "सुबह 4:00", "सुबह 9:12", "दोपहर 12:05", "दोपहर 3:59", "शाम 4:20", "शाम 7:59", "रात 8:00"]);
   });
 
   it("counts days left rounded up, and never below none", () => {

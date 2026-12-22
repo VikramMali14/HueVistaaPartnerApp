@@ -7,7 +7,7 @@ import { messageFor } from "@/api/errors";
 import { givenName } from "@/features/account/display-name";
 import { HowItWorks } from "@/features/painter/HowItWorks";
 import { PainterAvatar } from "@/features/painter/PainterAvatar";
-import { expirySentence, expiryWarning, movementLook, nextReward, points, signedPoints } from "@/features/painter/points";
+import { expirySentence, expiryWarning, movementLabel, movementLook, nextReward, points, signedPoints } from "@/features/painter/points";
 import { PointsFigure, PointsFigureLoading } from "@/features/painter/PointsFigure";
 import { ScanCard } from "@/features/painter/ScanCard";
 import { useCatalogue, usePainterProfile, useWallet } from "@/features/painter/use-painter";
@@ -187,7 +187,7 @@ export default function PainterHome() {
               <ListRow
                 key={row.id}
                 {...movementLook(row)}
-                title={row.label}
+                title={movementLabel(row)}
                 detail={formatServerDateTime(row.createdAt)}
                 value={signedPoints(row.points)}
                 valueTone={row.points >= 0 ? "success" : "default"}

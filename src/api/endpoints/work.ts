@@ -223,6 +223,9 @@ export interface CommissionShop {
   shopPhone?: string | null;
   status: ShopLinkStatus;
   commissionType: "PERCENT_OF_BILL" | "PRODUCT_WISE";
+  /** The share of the bill, in hundredths of a percent (300 is 3%); null for a set amount per pack. */
+  percentBp?: number | null;
+  /** The same in the server's own words, in English. */
   terms: string;
   balancePaise: number;
   pendingClaims: number;

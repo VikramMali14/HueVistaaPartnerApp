@@ -24,7 +24,7 @@ export const painterEn = {
       today: "today",
       tomorrow: "tomorrow",
       inDays: "in {n} days",
-      oldestFirst: "Spending always takes from the batch closest to expiring first.",
+      oldestFirst: "Your oldest points are always used first.",
       spend: "Get a voucher",
       seeWhatTheyBuy: "See what they buy",
       scan: "Scan a finished board",
@@ -70,6 +70,16 @@ export const painterEn = {
       earned: "+{n}",
       spent: "−{n}",
       useBy: "Use by {date}",
+      movement: {
+        scanned: "Board scanned",
+        redeemed: "Redeemed",
+        refunded: "Redemption refunded",
+        bookReferral: "Combination Book referral",
+        bookReferralBack: "Referral refunded",
+        roomReferral: "Room referral",
+        roomReferralBack: "Room referral refunded",
+        expired: "Expired",
+      },
     },
     scan: {
       title: "Scan the board",
@@ -296,6 +306,8 @@ export const painterEn = {
       savedPin: "PIN code saved.",
       removed: "PIN code removed. You're hidden from customers.",
       confirmMobile: "Confirm your mobile number",
+      previewLater: "What customers will see",
+      hiddenWaits: "Switch this on. You also need to be certified.",
     },
     profile: {
       title: "Your trade profile",
@@ -394,6 +406,7 @@ export const painterEn = {
       save: "Save my card",
       saved: "Your card is saved.",
       failed: "Couldn't save that. Try again.",
+      leadLater: "Customers see this once you're HueVistaa Certified.",
     },
     reviews: {
       title: "Reviews",
@@ -484,6 +497,11 @@ export const painterEn = {
       emptyBody: "Make one on the painter website. It measures the rooms and works out the price.",
       customerMobile: "Call {name}",
       note: "Note",
+      unitSqFt: "sq ft",
+      unitRunningFt: "running ft",
+      unitPiece: "pcs",
+      unitDay: "days",
+      unitJob: "job",
     },
     sites: {
       title: "Sites",
@@ -603,6 +621,8 @@ export const painterEn = {
       shopSale: "Written by the shop",
       moneyTitle: "Your money at this shop",
       waitingTitle: "Did this money reach you?",
+      termsPercent: "{percent} of the bill",
+      termsProduct: "Fixed ₹ for each pack",
     },
   },
   nearby: {

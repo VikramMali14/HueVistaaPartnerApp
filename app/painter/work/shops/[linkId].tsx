@@ -10,7 +10,7 @@ import { Card, ColourScreen, ConfirmSheet, CountUp, ErrorState, ListGroup, ListR
 import { env } from "@/config/env";
 import { PaymentCard } from "@/features/work/PaymentCard";
 import { useKhata } from "@/features/work/use-work";
-import { rollingRupees } from "@/features/work/words";
+import { rollingRupees, shopTerms } from "@/features/work/words";
 import { t, type MessageKey } from "@/i18n";
 import { formatDate, serverMoment } from "@/lib/dates";
 import { formatRupees } from "@/lib/money";
@@ -108,7 +108,7 @@ function Opened({ k, linkId, refetch }: { k: CommissionKhata; linkId: string; re
       ghost="shop"
       back="/painter/work/shops"
       title={shop.shopName}
-      lede={[shop.place, shop.terms].filter(Boolean).join("\n")}
+      lede={[shop.place, shopTerms(shop)].filter(Boolean).join("\n")}
       head={
         <View testID="khata-balance">
           <Text variant="label" color={h.blockSoft}>

@@ -43,7 +43,7 @@ export function expiryWarning(wallet: Pick<PainterWallet, "nextExpiringPoints" |
   return { points: wallet.nextExpiringPoints, days };
 }
 
-/** "120 points expire in 3 days. Spending always takes from the batch closest to expiring first." */
+/** "120 points expire in 3 days. Your oldest points are always used first." */
 export function expirySentence(warning: ExpiryWarning): string {
   const when = warning.days === 0 ? t("painter.home.today") : warning.days === 1 ? t("painter.home.tomorrow") : t("painter.home.inDays", { n: warning.days });
   const first = warning.points === 1 ? t("painter.home.expiresOne", { points: points(1), when }) : t("painter.home.expiresMany", { points: points(warning.points), when });
@@ -121,6 +121,26 @@ export function movementLook(row: Pick<PointsActivity, "type" | "points">): { ic
     default:
       return { icon: row.points < 0 ? "minus" : "points", hue: row.points < 0 ? "plain" : "points" };
   }
+}
+
+const MOVEMENT: Record<string, MessageKey> = {
+  PROJECT_QR_EARNED: "painter.points.movement.scanned",
+  SPENT_ON_PAINTER_REWARD: "painter.points.movement.redeemed",
+  PAINTER_REWARD_REFUNDED: "painter.points.movement.refunded",
+  PAINTER_REFERRAL_EARNED: "painter.points.movement.bookReferral",
+  PAINTER_REFERRAL_REVERSED: "painter.points.movement.bookReferralBack",
+  ROOM_REFERRAL_EARNED: "painter.points.movement.roomReferral",
+  ROOM_REFERRAL_REVERSED: "painter.points.movement.roomReferralBack",
+  EXPIRED: "painter.points.movement.expired",
+};
+
+/**
+ * What a line of the statement is for. The server words each one, in English: the ones a painter gets
+ * are said in their own language, and a kind added there later is shown as the server words it.
+ */
+export function movementLabel(row: Pick<PointsActivity, "type" | "label">): string {
+  const key = MOVEMENT[row.type];
+  return key ? t(key) : row.label;
 }
 
 /**

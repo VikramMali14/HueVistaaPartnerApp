@@ -197,9 +197,11 @@ function Listing({ profile, onRefresh }: { profile: PainterProfile; onRefresh: (
     ? certified
       ? t("painter.nearby.seenBody")
       : t("painter.nearby.waitingBody")
-    : ready
-      ? t("painter.nearby.hiddenBody")
-      : t("painter.nearby.hiddenNeeds");
+    : !ready
+      ? t("painter.nearby.hiddenNeeds")
+      : certified
+        ? t("painter.nearby.hiddenBody")
+        : t("painter.nearby.hiddenWaits");
 
   let status: string | null = null;
   if (finding) status = t("painter.nearby.pinFinding");
@@ -336,7 +338,7 @@ function Listing({ profile, onRefresh }: { profile: PainterProfile; onRefresh: (
       </ListGroup>
 
       <View style={{ gap: space.sm }}>
-        <SectionHeader title={t("painter.nearby.preview")} actionLabel={t("painter.nearby.editDetails")} onAction={() => router.push("/painter/card")} />
+        <SectionHeader title={certified ? t("painter.nearby.preview") : t("painter.nearby.previewLater")} actionLabel={t("painter.nearby.editDetails")} onAction={() => router.push("/painter/card")} />
         <Card>
           <View testID="nearby-preview">
             {/* The number shows only to a customer who presses Call. */}

@@ -87,13 +87,14 @@ export default function Vouchers() {
                   icon={r.status === "FULFILLED" ? "check-circle" : "history"}
                   hue={r.status === "FULFILLED" ? "customers" : "plain"}
                   title={rewardTitle(r.itemTitle)}
-                  detail={
-                    r.status === "REJECTED"
-                      ? [r.rejectionReason?.trim(), t("painter.vouchers.refundedPlain", { points: points(r.pointsSpent) })].filter(Boolean).join("\n")
-                      : `${formatServerDate(r.handledAt ?? r.requestedAt)}\n${r.voucherCode}`
-                  }
-                  tag={<Pill label={redemptionStatus(r.status)} tone={r.status === "FULFILLED" ? "success" : "plain"} />}
-                  spoken={`${rewardTitle(r.itemTitle)}, ${redemptionStatus(r.status)}`}
+                  // In words, not a pill at the end of the row: a refund's reason needs the width.
+                  detail={[
+                    `${redemptionStatus(r.status)} · ${formatServerDate(r.handledAt ?? r.requestedAt)}`,
+                    r.status === "REJECTED" ? t("painter.vouchers.refundedPlain", { points: points(r.pointsSpent) }) : r.voucherCode,
+                    r.status === "REJECTED" ? r.rejectionReason?.trim() : null,
+                  ]
+                    .filter(Boolean)
+                    .join("\n")}
                   onPress={() => open(r)}
                   testID={`voucher-${r.id}`}
                 />

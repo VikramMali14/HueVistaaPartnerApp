@@ -8,7 +8,7 @@ import type {
   StaffDay,
 } from "@/api/endpoints/shop";
 import { t, type MessageKey } from "@/i18n";
-import { istHour, monthName, serverMoment } from "@/lib/dates";
+import { formatClock, istHour, monthName, serverMoment } from "@/lib/dates";
 import { formatRupees } from "@/lib/money";
 
 /** India Standard Time is UTC+5:30 all year. */
@@ -38,12 +38,7 @@ export function timeLabel(iso: string | null | undefined): string | null {
 }
 
 /** "7:31 pm" for a moment, in India. */
-export function clockLabel(at: number): string {
-  const ist = new Date(at + IST_OFFSET_MS);
-  const hours = ist.getUTCHours();
-  const minutes = String(ist.getUTCMinutes()).padStart(2, "0");
-  return `${hours % 12 || 12}:${minutes} ${hours < 12 ? t("time.am") : t("time.pm")}`;
-}
+export const clockLabel = formatClock;
 
 /** "3 h 12 min", "45 min" — how long, never below a minute's worth of nothing. */
 export function durationLabel(ms: number): string {

@@ -9,7 +9,7 @@ import { keys } from "@/api/query-keys";
 import { Banner, BigChoice, Button, Card, ColourScreen, ErrorState, Fact, ListGroup, ListRow, SectionHeader, Skeleton, Text, useToast, type BigChoiceTone, type IconName } from "@/components/ui";
 import { env } from "@/config/env";
 import { useEstimate } from "@/features/work/use-work";
-import { estimateStatus, whatsappUrl } from "@/features/work/words";
+import { estimateStatus, unitWord, whatsappUrl } from "@/features/work/words";
 import { t } from "@/i18n";
 import { formatServerDate } from "@/lib/dates";
 import { formatRupees } from "@/lib/money";
@@ -22,7 +22,6 @@ const ANSWERS: { status: EstimateStatus; icon: IconName; tone: BigChoiceTone }[]
   { status: "ACCEPTED", icon: "check", tone: "success" },
   { status: "DECLINED", icon: "x", tone: "danger" },
 ];
-const UNIT: Record<string, string> = { SQ_FT: "sq ft", R_FT: "running ft", PIECE: "pcs", DAY: "days", JOB: "job" };
 
 /**
  * P16 · Estimate. Web reference:
@@ -134,7 +133,7 @@ function Opened({ e, refetch }: { e: Estimate; refetch: () => Promise<unknown> }
             icon="roller"
             hue="estimates"
             title={l.name}
-            detail={`${l.qty.toLocaleString("en-IN", { maximumFractionDigits: 2 })} ${UNIT[l.unit] ?? ""} · ${l.withMaterial ? t("work.estimates.withMaterial") : t("work.estimates.labourOnly")}`}
+            detail={`${l.qty.toLocaleString("en-IN", { maximumFractionDigits: 2 })} ${unitWord(l.unit)} · ${l.withMaterial ? t("work.estimates.withMaterial") : t("work.estimates.labourOnly")}`}
             value={formatRupees(l.amountPaise)}
             valueTone="default"
           />

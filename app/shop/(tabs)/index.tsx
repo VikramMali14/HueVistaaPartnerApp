@@ -23,8 +23,8 @@ function firstName(name: string | null | undefined): string | null {
 
 /** "Suresh: Apex 10 L" — who is waiting, and for what. */
 function newestLine(w: Waiting | null | undefined): string | null {
-  if (!w?.by && !w?.item) return null;
-  return t("shop.today.newest", { by: w.by ?? "", item: w.item ?? "" });
+  if (!w?.by || !w.item) return w?.by ?? w?.item ?? null;
+  return t("shop.today.newest", { by: w.by, item: w.item });
 }
 
 /**

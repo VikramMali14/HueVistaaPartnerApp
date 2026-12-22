@@ -163,7 +163,7 @@ function CardForm({ profile }: { profile: PainterProfile }) {
       ghost="me"
       back="/painter/profile"
       title={t("painter.card.title")}
-      lede={t("painter.card.lead")}
+      lede={profile.certified ? t("painter.card.lead") : t("painter.card.leadLater")}
       overlap={
         <Card testID="card-preview">
           <MyCard

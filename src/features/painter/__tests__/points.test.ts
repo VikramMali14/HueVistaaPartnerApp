@@ -8,6 +8,7 @@ import {
   expirySentence,
   expiryWarning,
   isRedeemableNow,
+  movementLabel,
   movementLook,
   nextReward,
   pendingLine,
@@ -60,10 +61,23 @@ describe("points", () => {
     expect(expiryWarning(null, NOW)).toBeNull();
   });
 
+  // The server words each line of the statement in English.
+  it("says what each movement was for in the painter's language, and a new kind as the server words it", () => {
+    const kinds = ["PROJECT_QR_EARNED", "SPENT_ON_PAINTER_REWARD", "PAINTER_REWARD_REFUNDED", "PAINTER_REFERRAL_EARNED", "PAINTER_REFERRAL_REVERSED", "ROOM_REFERRAL_EARNED", "ROOM_REFERRAL_REVERSED", "EXPIRED"];
+    expect(kinds.map((type) => movementLabel({ type, label: "The server's words" }))).toEqual([
+      "Board scanned", "Redeemed", "Redemption refunded", "Combination Book referral", "Referral refunded", "Room referral", "Room referral refunded", "Expired",
+    ]);
+    expect(movementLabel({ type: "FESTIVAL_BONUS", label: "Festival bonus" })).toBe("Festival bonus");
+    setLanguage("hi");
+    const hindi = movementLabel({ type: "PROJECT_QR_EARNED", label: "Board scanned" });
+    setLanguage("en");
+    expect(hindi).toBe("बोर्ड स्कैन किया");
+  });
+
   // An hour left tonight rounds up to a day; it still has to say "today".
   it("says today and tomorrow by the date in India", () => {
     const tonight = expiryWarning(wallet({ nextExpiryAt: "2026-10-05T22:00:00" }), NOW)!;
-    expect(expirySentence(tonight)).toBe("120 points expire today. Spending always takes from the batch closest to expiring first.");
+    expect(expirySentence(tonight)).toBe("120 points expire today. Your oldest points are always used first.");
     const tomorrow = expiryWarning(wallet({ nextExpiringPoints: 1, nextExpiryAt: "2026-10-06T08:00:00" }), NOW)!;
     expect(expirySentence(tomorrow)).toMatch(/^1 point expires tomorrow\./);
     expect(expirySentence({ points: 40, days: 3 })).toMatch(/^40 points expire in 3 days\./);

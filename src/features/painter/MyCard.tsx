@@ -9,8 +9,9 @@ import { t } from "@/i18n";
 import { ownPhotoUrl } from "./listing";
 
 /**
- * The painter's own card, drawn as a customer sees it once they are certified. `name` and `address`
- * stand in for the saved ones while they are being typed.
+ * The painter's own card, drawn as a customer sees it — with the HueVistaa Certified mark only when it
+ * is theirs, so the picture never promises it. `name` and `address` stand in for the saved ones while
+ * they are being typed.
  */
 export function MyCard({
   profile,
@@ -39,7 +40,7 @@ export function MyCard({
         rating: profile.rating ?? null,
         ratingCount: profile.ratingCount ?? 0,
         jobsCompleted: profile.jobsCompleted ?? 0,
-        certified: true,
+        certified: Boolean(profile.certified),
         // Not shown on the card; the place is.
         distanceKm: null,
         place,
