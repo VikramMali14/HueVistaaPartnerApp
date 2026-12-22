@@ -332,6 +332,16 @@ def stopped(n, what, old, now):
     notes.append(f"{what}: " + " / ".join(x.strip()[:170] for x in first[:7]))
 
 
+def process():
+    """The app's process. pidof says nothing now and then with the app alive (Android 8): asked again."""
+    for _ in range(5):
+        now = shell(f"pidof {PKG}").strip()
+        if now.isdigit():
+            return now
+        time.sleep(0.4)
+    return ""
+
+
 def again(minutes):
     """The same pages over and over, to catch the app stopping: which page it was on, and why."""
     import random
@@ -346,7 +356,7 @@ def again(minutes):
     step("start-hi", lambda: start("hi-big", True))
     chance = random.Random(os.environ.get("ROW", "x"))
     end = time.time() + minutes * 60
-    pid = shell(f"pidof {PKG}").strip()
+    pid = process()
     opened = stops = rounds = 0
     before = "signing in"
     while time.time() < end and stops < 6:
@@ -355,18 +365,53 @@ def again(minutes):
         for path, name in pages:
             go(path, None, settle=chance.choice([0.25, 0.6, 1.0, 1.6]))
             opened += 1
-            now = shell(f"pidof {PKG}").strip()
+            now = process()
             if now != pid:
                 stops += 1
                 time.sleep(2)
                 stopped(stops, f"opening {name} after {before}, round {rounds}, page {opened}", pid, now)
                 shell(f"am start -W -n {PKG}/.MainActivity")
                 time.sleep(3)
-                pid = shell(f"pidof {PKG}").strip()
+                pid = process()
                 name = "a new start"
             before = name
     notes.append(f"{rounds} rounds, {opened} pages opened, {stops} stops; anr: " + shell("ls /data/anr 2>/dev/null | wc -l").strip())
     shot("at-the-end")
+    print("##### " + notes[-1], flush=True)
+
+
+def crashed():
+    """Whether the phone wrote down a crash since the last look."""
+    return len(re.sub(r"--------- beginning of \w+|\s", "", shell("logcat -d -b crash"))) > 40
+
+
+def first(minutes):
+    """A fresh app, signed in, then every page once with its picture: over and over, as in the run where it stopped."""
+    run("adb", "root")
+    time.sleep(3)
+    run("adb", "wait-for-device")
+    shell("settings put global hide_error_dialogs 1")
+    run("adb", "logcat", "-G", "8M")
+    shell("rm -f /data/tombstones/*")
+    shell("logcat -b crash -c")
+    end = time.time() + minutes * 60
+    rounds = opened = stops = 0
+    while time.time() < end and stops < 5:
+        rounds += 1
+        shell("logcat -b main -b system -c")
+        step(f"start-{rounds}", lambda: start("first", True))
+        pid, before, began = process(), "signing in", time.time()
+        for path, name in [("", "")] + LAUNCH + LAUNCH[5:6]:
+            if name:
+                go(path, f"first-{name}")
+                opened += 1
+            if crashed() or not pid:
+                stops += 1
+                time.sleep(2)
+                stopped(stops, f"opening {name or 'the app'} after {before}, round {rounds}, {int(time.time() - began)} s after signing in", pid, process())
+                break
+            before = name or before
+    notes.append(f"{rounds} fresh starts, {opened} pages opened, {stops} stops; anr: " + shell("ls /data/anr 2>/dev/null | wc -l").strip())
     print("##### " + notes[-1], flush=True)
 
 
@@ -1242,6 +1287,9 @@ def main(plan):
     server("launch=1&books=0&photo=1&listed=1&certified=1&empty=0&store=0")
     if plan == "again":
         again(14)
+        return report()
+    if plan == "first":
+        first(20)
         return report()
     if plan == "forms":
         for size, name in ((big, "big"), (middle, "mid"), (small, "small")):

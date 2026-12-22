@@ -15,7 +15,7 @@ Google changes its forms, so read each question's wording as you answer it.
 | 2 | **Confirm the package name** `com.gridstore.huevistaa.partner`. | It can never change after the first upload. |
 | 3 | **Put the legal pages live** (HueVistaFrontEnd: privacy, terms, delete account). | Google opens the addresses you give it. The privacy policy has to describe this app, and the terms have to hold the painters' points rules. |
 | 4 | **Make two test accounts** for Google's reviewers. | See "App access" below. |
-| 5 | **Decide how painters get certified.** | Only HueVistaa Certified painters are shown to customers, and a painter pays ₹299 a year for that on the painter website. The Google Play build must not send anybody to pay outside Google Play, so in this app the row opens our help page instead. Your team can also grant a year from the admin console. |
+| 5 | **Decide how painters get certified.** | Only HueVistaa Certified painters are shown to customers, and a painter pays ₹299 a year for that on the painter website. The Google Play build must not send anybody to pay outside Google Play, so in this app the row opens our help page instead. Your team can also grant a year from the admin console. To sell the year in the app, it would have to go through Google Play Billing, as rooms do in the homeowner app. |
 | 6 | **Ask a native Hindi speaker to read the app once.** | The Hindi was written with care and checked, but not by a native speaker. |
 | 7 | **Decide how long a painter stays signed in.** | The server ends a sign-in that wasn't used for 7 days (`app.refresh-token.expiration-ms`, the websites' too). A painter who scans a board every few weeks would need a new texted code each time. 60 days suits a phone app better. |
 
@@ -214,8 +214,8 @@ places: the server, that file, and the terms.
 
 ## Paying outside Google Play
 
-Google lets no app lead people to pay anywhere else: not with a button, a link or a sentence, in the
-app or in its listing. The Google Play build keeps to that:
+An app in Google Play may not lead people to pay for anything digital outside it: not with a button, a
+link or a sentence, in the app or in its listing. The Google Play build keeps to that:
 
 - It sells nothing, and names no price for anything HueVistaa sells.
 - **HueVistaa Certified** opens our help page, not the page where the year is paid.
