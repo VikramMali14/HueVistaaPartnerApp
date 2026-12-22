@@ -29,6 +29,7 @@ import { MyCard } from "@/features/painter/MyCard";
 import { choosePhoto, photoForm, photoLeftBehind, takePhoto, type PickedPhoto } from "@/features/painter/photo";
 import { usePainterProfile } from "@/features/painter/use-painter";
 import { t } from "@/i18n";
+import { dropCopies } from "@/lib/phone-copies";
 import { useAlive } from "@/lib/use-alive";
 import { useSubmit } from "@/lib/use-submit";
 import { displayPhone, NAME_MAX, validateName } from "@/lib/validation";
@@ -87,18 +88,18 @@ function CardForm({ profile }: { profile: PainterProfile }) {
 
   const send = useCallback(
     async (photo: PickedPhoto) => {
-      let form: FormData;
       try {
-        form = await photoForm(photo);
-      } catch {
-        setPhotoProblem(t("painter.card.photoUnreadable"));
-        return;
-      }
-      try {
+        const form = await photoForm(photo).catch(() => null);
+        if (!form) {
+          setPhotoProblem(t("painter.card.photoUnreadable"));
+          return;
+        }
         queryClient.setQueryData(keys.painterProfile, await painterApi.updatePhoto(form));
         toast.show(t("painter.card.photoSaved"), "success");
       } catch (err) {
         setPhotoProblem(messageFor(err, t("painter.card.photoFailed")));
+      } finally {
+        dropCopies("photos");
       }
     },
     [queryClient, toast],

@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Image } from "expo-image";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { authApi } from "@/api/endpoints/auth";
@@ -8,6 +9,7 @@ import { queryClient } from "@/api/query-client";
 import type { AuthResponse, UserProfile } from "@/api/types";
 
 import { deviceToken, keepDeviceToken } from "@/features/auth/device";
+import { dropCopies } from "@/lib/phone-copies";
 
 import { forgetRememberedRoute } from "./pending-route";
 import { partnerSide, type Side } from "./sides";
@@ -111,10 +113,17 @@ async function endOnServer(): Promise<void> {
   await Promise.race([authApi.logout().catch(() => {}), new Promise((resolve) => setTimeout(resolve, LOGOUT_WAIT_MS))]);
 }
 
-/** Everything kept for one account goes with it: the screens' data and the cached profile. */
+/** The pictures the phone kept — a painter's own photo is one of them — and what was picked on it. */
+async function forgetPictures(): Promise<void> {
+  dropCopies("photos");
+  dropCopies("boards");
+  await Promise.all([Image.clearMemoryCache(), Image.clearDiskCache()]).catch(() => {});
+}
+
+/** Everything kept for one account goes with it: the screens' data, the cached profile and the pictures. */
 async function forgetAccountData(): Promise<void> {
   queryClient.clear();
-  await AsyncStorage.removeItem(PROFILE_CACHE_KEY).catch(() => {});
+  await Promise.all([AsyncStorage.removeItem(PROFILE_CACHE_KEY).catch(() => {}), forgetPictures()]);
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -220,7 +229,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     // Another account than the one on screen — a switch to another side of the person: nothing the
     // last one loaded (a shop's staff, a painter's points) may show under the new one.
-    if (signedInId.current && signedInId.current !== profile.id) queryClient.clear();
+    if (signedInId.current && signedInId.current !== profile.id) {
+      queryClient.clear();
+      await forgetPictures();
+    }
     await cacheProfile(profile);
     signedInId.current = profile.id;
     setState({ status: "signedIn", profile });

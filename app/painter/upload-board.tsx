@@ -11,6 +11,7 @@ import type { ReaderJob, ReaderOutcome, ReaderProgress } from "@/features/painte
 import { takeSharedBoard } from "@/features/painter/shared-board";
 import { t } from "@/i18n";
 import { announce } from "@/lib/announce";
+import { dropCopies } from "@/lib/phone-copies";
 import { useTheme } from "@/theme";
 
 /** A file being read, and whether another app opened us with it. */
@@ -75,6 +76,9 @@ export default function UploadBoard() {
     reading.current += 1;
     setStage({ kind: "idle" });
   };
+
+  // The phone's picker hands over a copy of the PDF, which goes when this page does.
+  useEffect(() => () => dropCopies("boards"), []);
 
   // A file opened with HueVistaa from another app, handed over by app/+native-intent.tsx.
   useEffect(() => {

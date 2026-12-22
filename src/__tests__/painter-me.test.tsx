@@ -1,9 +1,10 @@
 /**
  * The painter's own account through the partner app's REAL route tree: Me, the card customers see and
  * its photo, their reviews, and deleting the account from inside the app — which Google Play asks
- * for. Only the network, the secure store, and the phone's camera and photos are faked.
+ * for. Only the network, the secure store, and the phone's camera, photos and files are faked.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Image } from "expo-image";
 import { fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import * as WebBrowser from "expo-web-browser";
 
@@ -40,6 +41,11 @@ jest.mock("expo-image-manipulator", () => ({
     manipulate: () => ({ resize: mockResize, renderAsync: async () => ({ saveAsync: async () => ({ uri: "file:///cache/small.jpg" }) }) }),
   },
 }));
+
+// What the phone keeps: the copies its pickers make, and the pictures already shown.
+const mockDropCopies = jest.fn();
+jest.mock("@/lib/phone-copies", () => ({ dropCopies: (of: string) => mockDropCopies(of) }));
+const clearedPictures = jest.spyOn(Image, "clearDiskCache").mockResolvedValue(true);
 
 const mockAuth = {
   profile: jest.fn<Promise<UserProfile>, []>(),
@@ -108,6 +114,8 @@ beforeEach(async () => {
   }
   mockWallet.mockReset();
   mockResize.mockClear();
+  mockDropCopies.mockClear();
+  clearedPictures.mockClear();
   jest.mocked(WebBrowser.openBrowserAsync).mockClear();
   queryClient.clear();
   await AsyncStorage.clear();
@@ -231,6 +239,9 @@ describe("My card", () => {
     expect(mockPainter.updatePhoto).toHaveBeenCalledWith(expect.any(FormData));
     expect(mockResize).toHaveBeenCalledWith({ height: 1600 });
     expect(mockPicker.requestCameraPermissionsAsync).not.toHaveBeenCalled();
+    // The phone's own copies of it, which say where it was taken, go once it is sent.
+    expect(mockDropCopies.mock.calls).toEqual([["photos"]]);
+    expect(mockDropCopies.mock.invocationCallOrder[0]).toBeGreaterThan(mockPainter.updatePhoto.mock.invocationCallOrder[0]!);
     // The photo is theirs now, on the card above.
     await waitFor(() => expect(within(screen.getByTestId("card-preview")).getByLabelText("Photo of Ravi Kumar")).toBeTruthy());
   });
@@ -328,6 +339,9 @@ describe("Delete my account", () => {
     expect(mockAuth.logout).not.toHaveBeenCalled();
     expect(mockSecure["hvp.refresh"]).toBeUndefined();
     expect(mockSecure["hvp.access"]).toBeUndefined();
+    // Nor does their photo stay on the phone, or a board they picked.
+    expect(clearedPictures).toHaveBeenCalled();
+    expect(mockDropCopies.mock.calls).toEqual(expect.arrayContaining([["photos"], ["boards"]]));
   });
 
   it("says why when the server refuses, and leaves the painter signed in", async () => {
