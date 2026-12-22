@@ -38,7 +38,7 @@ export const PhoneField = forwardRef<TextInput, PhoneFieldProps>(function PhoneF
 ) {
   const { colors, radius } = useTheme();
   const [focused, setFocused] = useState(false);
-  const borderColor = error ? colors.dangerText : focused ? colors.fg : colors.ruleStrong;
+  const borderColor = error ? colors.dangerText : focused ? colors.accentText : colors.ruleStrong;
 
   return (
     <View style={styles.wrap}>
@@ -46,7 +46,7 @@ export const PhoneField = forwardRef<TextInput, PhoneFieldProps>(function PhoneF
       <View
         style={[
           styles.box,
-          { backgroundColor: colors.surface, borderColor, borderRadius: radius.md, opacity: editable ? 1 : 0.55 },
+          { backgroundColor: colors.surface, borderColor, borderRadius: radius.sm, opacity: editable ? 1 : 0.55 },
         ]}
       >
         <Text style={styles.prefix} tone="soft" accessibilityElementsHidden importantForAccessibility="no">
@@ -69,8 +69,8 @@ export const PhoneField = forwardRef<TextInput, PhoneFieldProps>(function PhoneF
           accessibilityHint={error ?? hint}
           placeholder="98765 43210"
           placeholderTextColor={colors.fgMuteDeep}
-          selectionColor={colors.accent}
-          cursorColor={colors.fg}
+          selectionColor={colors.accentSoft}
+          cursorColor={colors.accentText}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);
@@ -84,7 +84,7 @@ export const PhoneField = forwardRef<TextInput, PhoneFieldProps>(function PhoneF
         />
       </View>
       {error ? (
-        <Text style={styles.error} tone="danger" accessibilityLiveRegion="polite">
+        <Text variant="smallStrong" tone="danger" accessibilityLiveRegion="polite">
           {error}
         </Text>
       ) : hint ? (
@@ -97,20 +97,20 @@ export const PhoneField = forwardRef<TextInput, PhoneFieldProps>(function PhoneF
 });
 
 const styles = StyleSheet.create({
-  wrap: { gap: 8 },
-  box: { minHeight: 52, flexDirection: "row", alignItems: "center", borderWidth: hairline },
-  prefix: { fontFamily: fonts.semibold, fontSize: 16, paddingLeft: 14, paddingRight: 10 },
-  divider: { width: hairline, alignSelf: "stretch", marginVertical: 12 },
+  wrap: { gap: 7 },
+  box: { minHeight: 60, flexDirection: "row", alignItems: "center", borderWidth: 1.5 },
+  prefix: { fontFamily: fonts.bold, fontSize: 19, lineHeight: 28, paddingLeft: 16, paddingRight: 12 },
+  divider: { width: hairline, alignSelf: "stretch", marginVertical: 13 },
   input: {
     flex: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 13,
-    fontFamily: fonts.regular,
-    fontSize: 16,
+    minWidth: 0,
+    paddingHorizontal: 13,
+    paddingVertical: 12,
+    fontFamily: fonts.bold,
+    fontSize: 20,
     fontVariant: ["tabular-nums"],
-    letterSpacing: 0.5,
+    letterSpacing: 0.6,
     // The box's border shows focus; in the web preview the browser would add a second ring.
     outlineWidth: 0,
   },
-  error: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18 },
 });

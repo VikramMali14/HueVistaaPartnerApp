@@ -39,7 +39,7 @@ export default function Estimates() {
   } else if (!estimates.data) {
     body = <ErrorState error={estimates.error} onRetry={() => void estimates.refetch()} />;
   } else if (list.length === 0) {
-    body = <EmptyState icon="file-text" title={t("work.estimates.empty")} actionLabel={t("work.estimates.new")} onAction={newOne} />;
+    body = <EmptyState icon="document" title={t("work.estimates.empty")} actionLabel={t("work.estimates.new")} onAction={newOne} />;
   } else {
     body = (
       <ListGroup>

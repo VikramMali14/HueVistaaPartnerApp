@@ -65,7 +65,7 @@ export default function MyWork() {
         ) : null}
         {books ? (
           <ListRow
-            icon="file-text"
+            icon="document"
             title={t("work.estimatesLabel")}
             detail={waiting ? `${waiting} · ${t("work.estimates.open")}` : t("work.estimatesHint")}
             onPress={() => router.push("/painter/work/estimates")}
@@ -83,7 +83,7 @@ export default function MyWork() {
         ) : null}
         {withShops ? (
           <ListRow
-            icon="shopping-bag"
+            icon="shop"
             title={t("work.shopsLabel")}
             detail={due ? t("work.shops.totalDue", { amount: formatRupees(due) }) : t("work.shopsHint")}
             onPress={() => router.push("/painter/work/shops")}

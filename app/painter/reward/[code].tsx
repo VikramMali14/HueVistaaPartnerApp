@@ -1,29 +1,27 @@
-import Feather from "@expo/vector-icons/Feather";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 
 import { messageFor } from "@/api/errors";
 import { rewardsApi, type Redemption } from "@/api/endpoints/rewards";
 import { keys, redeemChanges } from "@/api/query-keys";
-import { BackButton, Banner, Button, Card, ConfirmSheet, EmptyState, ErrorState, Screen, Skeleton, Text } from "@/components/ui";
-import { categoryIcon, categoryLabel, points, rewardStatus } from "@/features/painter/points";
+import { BackButton, Banner, Button, Card, ColourScreen, ConfirmSheet, EmptyState, ErrorState, Fact, Screen, Skeleton, Steps, Text } from "@/components/ui";
+import { points, rewardBody, rewardStatus, rewardTitle } from "@/features/painter/points";
 import { displayPhone, isUnanswered, RequestKey } from "@/features/painter/redeem";
 import { useCatalogue, usePainterProfile, useWallet } from "@/features/painter/use-painter";
+import { VoucherTicket } from "@/features/painter/VoucherTicket";
 import { t } from "@/i18n";
 import { useSubmit } from "@/lib/use-submit";
 import { useTheme } from "@/theme";
 
 /**
- * P9 · Reward detail. Spec: docs/05-screens-painter.md — P9. Web reference:
- * HueVistaaPainter app/(app)/(painter)/rewards/redeem-sheet.tsx.
+ * P9 · One voucher. Web reference: HueVistaaPainter app/(app)/(painter)/rewards/redeem-sheet.tsx.
  *
- * What it is, what it costs and what's left, and Redeem — which says first who will ring,
- * what comes off the balance, and that only the team can give points back. Redeeming is one
- * request that spends the points; its key is kept for this item until a redemption comes
- * back, so pressing again after an answer that never came is the same redemption, never a
- * second (redeem.ts). Done: the voucher (P11).
+ * What it is worth and what it costs, what is left after, and what happens once it is redeemed: the
+ * points come off, the team rings, the voucher comes to the mobile. Redeeming is one request that
+ * spends the points; its key is kept for this item until a redemption comes back, so pressing again
+ * after an answer that never came is the same redemption, never a second (redeem.ts). Done: P11.
  *
  * Held back, with the reason, when: there's no confirmed mobile (→ S4), the balance is
  * short, it's out of stock, or the account isn't a painter's.
@@ -31,7 +29,7 @@ import { useTheme } from "@/theme";
 export default function RewardDetail() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { colors, space } = useTheme();
+  const { space } = useTheme();
   const { code = "" } = useLocalSearchParams<{ code: string }>();
   const catalogue = useCatalogue();
   const wallet = useWallet();
@@ -45,35 +43,26 @@ export default function RewardDetail() {
   const phone = painter.data?.phoneVerified ? painter.data.phone : null;
   const phoneKnown = painter.isSuccess;
 
-  if (catalogue.isPending) {
-    return (
-      <Screen>
-        <BackButton fallback="/painter/rewards" />
-        <View style={{ gap: space.sm, marginTop: space.lg }} testID="reward-loading">
-          <Skeleton height={56} width={56} radius={28} />
-          <Skeleton height={28} width="70%" />
-          <Skeleton height={80} radius={16} />
-        </View>
-      </Screen>
-    );
-  }
-  if (catalogue.isError && !catalogue.data) {
-    return (
-      <Screen>
-        <BackButton fallback="/painter/rewards" />
-        <ErrorState error={catalogue.error} onRetry={() => void catalogue.refetch()} />
-      </Screen>
-    );
-  }
   if (!item) {
     return (
       <Screen>
         <BackButton fallback="/painter/rewards" />
-        <EmptyState icon="gift" title={t("painter.reward.notFound")} actionLabel={t("painter.reward.back")} onAction={() => router.replace("/painter/rewards")} />
+        {catalogue.isPending ? (
+          <View style={{ gap: space.md, marginTop: space.lg }} testID="reward-loading">
+            <Skeleton height={30} width="70%" />
+            <Skeleton height={128} radius={20} />
+          </View>
+        ) : catalogue.isError && !catalogue.data ? (
+          <ErrorState error={catalogue.error} onRetry={() => void catalogue.refetch()} />
+        ) : (
+          <EmptyState icon="voucher" hue="rewards" title={t("painter.reward.notFound")} actionLabel={t("painter.reward.back")} onAction={() => router.replace("/painter/rewards")} />
+        )}
       </Screen>
     );
   }
 
+  const title = rewardTitle(item.title);
+  const balance = wallet.data?.balance;
   const status = rewardStatus(item, wallet.data?.canRedeem);
   // Only once the wallet and profile have answered: never offered on a guess.
   const canPress = item.inStock && item.affordable && wallet.data?.canRedeem === true && phoneKnown && Boolean(phone);
@@ -102,17 +91,22 @@ export default function RewardDetail() {
     });
 
   return (
-    <Screen
-      scroll
-      contentStyle={{ gap: space.lg }}
+    <ColourScreen
+      hue="rewards"
+      ghost="voucher"
+      back="/painter/rewards"
+      title={title}
+      lede={rewardBody(item)}
+      overlap={<VoucherTicket item={item} canRedeem={wallet.data?.canRedeem} said={t("painter.reward.costs")} testID="reward-facts" />}
       footer={
         <View style={{ gap: space.xs }}>
           {phoneKnown && !phone ? (
-            <Banner tone="warning" message={t("painter.reward.noPhone")} testID="reward-no-phone">
-              <Button variant="ghost" block={false} label={t("painter.rewards.addMobile")} onPress={() => router.push("/mobile-number")} />
+            <Banner tone="warning" icon="phone" message={t("painter.reward.noPhone")} testID="reward-no-phone">
+              <Button variant="ghost" size="sm" block={false} label={t("painter.rewards.addMobile")} onPress={() => router.push("/mobile-number")} />
             </Banner>
           ) : null}
           <Button
+            icon={canPress ? "voucher" : undefined}
             label={canPress ? t("painter.reward.redeem", { points: points(item.pointsCost) }) : status.text}
             onPress={() => {
               setError(null);
@@ -124,52 +118,35 @@ export default function RewardDetail() {
         </View>
       }
     >
-      <BackButton fallback="/painter/rewards" />
+      {balance !== undefined || item.stock != null ? (
+        <Card>
+          {balance !== undefined ? <Fact label={t("painter.rewards.balance")} value={points(balance)} /> : null}
+          {balance !== undefined && item.affordable ? <Fact label={t("painter.reward.after")} value={points(balance - item.pointsCost)} /> : null}
+          {/* No count is shown for a shelf with no limit: there's nothing to say about it. */}
+          {item.stock != null ? <Fact label={t("painter.reward.stock")} value={item.stock > 0 ? t("painter.reward.stockLeft", { n: item.stock }) : t("painter.rewards.outOfStock")} /> : null}
+        </Card>
+      ) : null}
+
       <View style={{ gap: space.sm }}>
-        <View style={[styles.icon, { backgroundColor: colors.surfaceSoft }]}>
-          <Feather name={categoryIcon(item.category)} size={28} color={colors.accentText} />
-        </View>
-        <Text variant="label" tone="mute">
-          {categoryLabel(item.category)}
+        <Text variant="title3" accessibilityRole="header">
+          {t("painter.reward.nextTitle")}
         </Text>
-        <Text variant="title1" accessibilityRole="header">
-          {item.title}
-        </Text>
-        {item.description ? (
-          <Text variant="painterBody" tone="soft">
-            {item.description}
-          </Text>
-        ) : null}
+        <Card>
+          <Steps
+            steps={[
+              { icon: "points", hue: "points", title: t("painter.reward.step1"), body: t("painter.reward.step1Body", { points: points(item.pointsCost) }) },
+              { icon: "phone", hue: "customers", title: t("painter.reward.step2"), body: phone ? t("painter.reward.step2Body", { phone: displayPhone(phone) }) : t("painter.reward.step2Plain") },
+              { icon: "voucher", hue: "rewards", title: t("painter.reward.step3"), body: t("painter.reward.step3Body") },
+            ]}
+          />
+        </Card>
       </View>
-      <Card lit={canPress}>
-        <View style={{ gap: space.xs }} testID="reward-facts">
-          <View style={styles.row}>
-            <Text variant="painterBody" tone="soft" style={styles.fill}>
-              {t("painter.reward.costs")}
-            </Text>
-            <Text variant="title3" tone="accent">
-              {points(item.pointsCost)}
-            </Text>
-          </View>
-          {item.stock != null ? (
-            // No count is shown for a shelf with no limit: there's nothing to say about it.
-            <View style={styles.row}>
-              <Text variant="painterBody" tone="soft" style={styles.fill}>
-                {t("painter.reward.stock")}
-              </Text>
-              <Text variant="painterStrong">{item.stock > 0 ? t("painter.reward.stockLeft", { n: item.stock }) : t("painter.rewards.outOfStock")}</Text>
-            </View>
-          ) : null}
-          <Text variant="small" tone={status.tone}>
-            {status.text}
-          </Text>
-        </View>
-      </Card>
+
       {error && !confirming ? <Banner tone="danger" message={error} testID="reward-error" /> : null}
 
       <ConfirmSheet
         visible={confirming}
-        title={t("painter.reward.confirmTitle", { title: item.title })}
+        title={t("painter.reward.confirmTitle", { title })}
         body={phone ? t("painter.reward.confirmCall", { phone: displayPhone(phone) }) : undefined}
         consequences={[t("painter.reward.confirmSpend", { points: points(item.pointsCost) }), t("painter.reward.confirmFinal")]}
         confirmLabel={t("painter.reward.redeem", { points: points(item.pointsCost) })}
@@ -179,12 +156,6 @@ export default function RewardDetail() {
         onCancel={() => setConfirming(false)}
         testID="redeem-sheet"
       />
-    </Screen>
+    </ColourScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center" },
-  fill: { flex: 1 },
-  icon: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
-});

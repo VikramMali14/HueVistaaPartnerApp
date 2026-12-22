@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet } from "react-native";
 
-import { fonts, hairline, useTheme } from "@/theme";
+import { hairline, useTheme } from "@/theme";
 
+import { Icon, type IconName } from "./Icon";
 import { Text } from "./Text";
 
 export interface ChipProps {
@@ -9,19 +10,18 @@ export interface ChipProps {
   selected: boolean;
   onPress: () => void;
   disabled?: boolean;
-  /** "radio" when it is one choice of a set (C23): read as checked or not, not as a button. */
+  icon?: IconName;
+  /** "radio" when it is one choice of a set: read as checked or not, not as a button. */
   role?: "button" | "radio";
   /** Read after the label (e.g. what the choice does). */
   accessibilityHint?: string;
   testID?: string;
 }
 
-/**
- * A filter pill (the website's `.hv-studio-pill`). Chosen is inverted — ink on paper
- * turned round — like the Segmented control, so it reads at a glance without colour.
- */
-export function Chip({ label, selected, onPress, disabled, role = "button", accessibilityHint, testID }: ChipProps) {
+/** One choice of a few, in a capsule: royal when it is the chosen one. */
+export function Chip({ label, selected, onPress, disabled, icon, role = "button", accessibilityHint, testID }: ChipProps) {
   const { colors, radius } = useTheme();
+  const ink = selected ? colors.accentOn : colors.fgSoft;
   return (
     <Pressable
       testID={testID}
@@ -30,18 +30,19 @@ export function Chip({ label, selected, onPress, disabled, role = "button", acce
       accessibilityRole={role}
       accessibilityState={role === "radio" ? { checked: selected, disabled: Boolean(disabled) } : { selected, disabled: Boolean(disabled) }}
       accessibilityHint={accessibilityHint}
-      hitSlop={{ top: 6, bottom: 6 }}
+      hitSlop={{ top: 4, bottom: 4 }}
       style={({ pressed }) => [
         styles.chip,
         {
           borderRadius: radius.pill,
-          backgroundColor: selected ? colors.fg : pressed ? colors.surfaceSoft : colors.surface,
-          borderColor: selected ? colors.fg : colors.ruleStrong,
+          backgroundColor: selected ? colors.accent : pressed ? colors.surfaceSoft : colors.surface,
+          borderColor: selected ? colors.accent : colors.ruleStrong,
           opacity: disabled && !selected ? 0.5 : 1,
         },
       ]}
     >
-      <Text style={[styles.label, { color: selected ? colors.bg : colors.fgSoft }]} numberOfLines={1}>
+      {icon ? <Icon name={icon} size={17} color={ink} /> : null}
+      <Text variant="smallStrong" color={ink} numberOfLines={1}>
         {label}
       </Text>
     </Pressable>
@@ -49,6 +50,5 @@ export function Chip({ label, selected, onPress, disabled, role = "button", acce
 }
 
 const styles = StyleSheet.create({
-  chip: { minHeight: 36, paddingHorizontal: 14, justifyContent: "center", borderWidth: hairline },
-  label: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 18 },
+  chip: { minHeight: 42, paddingHorizontal: 15, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, borderWidth: hairline },
 });

@@ -1,4 +1,3 @@
-import Feather from "@expo/vector-icons/Feather";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useState, type ReactNode } from "react";
@@ -8,20 +7,7 @@ import { messageFor } from "@/api/errors";
 import { shopApi, type LeaveRequest, type PriceRequest } from "@/api/endpoints/shop";
 import { AttendanceAsks } from "@/features/shop/AttendanceAsks";
 import { keys } from "@/api/query-keys";
-import {
-  Button,
-  EmptyState,
-  ErrorState,
-  Pill,
-  type PillTone,
-  Screen,
-  Segmented,
-  Sheet,
-  Skeleton,
-  Text,
-  TextField,
-  useToast,
-} from "@/components/ui";
+import { Button, EmptyState, ErrorState, Icon, Pill, type PillTone, Screen, Segmented, Sheet, Skeleton, Text, TextField, useToast } from "@/components/ui";
 import { useShop } from "@/features/shop/ShopContext";
 import { ShopGate } from "@/features/shop/ShopGate";
 import { ShopHeader } from "@/features/shop/ShopHeader";
@@ -131,7 +117,7 @@ function PriceQuestions({ orgId, query }: { orgId: string; query: ReturnType<typ
     }
   };
 
-  if (query.data.length === 0) return <EmptyState icon="message-circle" title={t("shop.asks.noQuestions")} />;
+  if (query.data.length === 0) return <EmptyState icon="message" title={t("shop.asks.noQuestions")} />;
 
   return (
     <View style={{ gap: space.sm }} testID="price-questions">
@@ -149,7 +135,7 @@ function PriceQuestions({ orgId, query }: { orgId: string; query: ReturnType<typ
           ) : null}
           <Button
             variant="secondary"
-            icon="corner-down-right"
+            icon="arrow-in"
             label={t("shop.asks.answer")}
             onPress={() => {
               setReply("");
@@ -376,12 +362,12 @@ function AskCard({ children, waiting = false, testID }: { children: ReactNode; w
           gap: space.xs,
           borderRadius: radius.md,
           backgroundColor: colors.surface,
-          borderColor: waiting ? colors.ruleBrass : colors.rule,
+          borderColor: waiting ? colors.ruleAccent : colors.rule,
           borderLeftColor: waiting ? colors.accent : colors.rule,
         },
       ]}
     >
-      {waiting ? <Feather name="clock" size={14} color={colors.accentText} style={styles.clock} /> : null}
+      {waiting ? <Icon name="clock" size={14} color={colors.accentText} style={styles.clock} /> : null}
       {children}
     </View>
   );

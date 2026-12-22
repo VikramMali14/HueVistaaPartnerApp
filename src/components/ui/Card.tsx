@@ -1,31 +1,31 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 
-import { hairline, useTheme } from "@/theme";
+import { hairline, lift, useTheme } from "@/theme";
 
 export interface CardProps {
   children: ReactNode;
   onPress?: () => void;
-  /** Press and hold — a room card's menu. Said to the screen reader as an action. */
+  /** Press and hold. Said to the screen reader as an action. */
   onLongPress?: () => void;
   accessibilityLabel?: string;
   /** What a press and hold does, for the screen reader. */
   accessibilityHint?: string;
-  /** A lit brass hairline along the top edge — for the one card that matters most. */
+  /** A royal edge, for the one card that matters most. */
   lit?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
 
-/** A surface separated by a hairline, not a shadow. */
+/** A white panel, lifted a little off the page. On a dark page a hairline does the lifting. */
 export function Card({ children, onPress, onLongPress, accessibilityLabel, accessibilityHint, lit = false, style, testID }: CardProps) {
-  const { colors, radius, space } = useTheme();
+  const { colors, radius, scheme, space } = useTheme();
   const base: ViewStyle = {
     backgroundColor: colors.surface,
     borderRadius: radius.md,
-    borderColor: colors.rule,
-    borderTopColor: lit ? colors.accent : colors.rule,
+    borderColor: lit ? colors.accentSoft : colors.rule,
     padding: space.lg,
+    boxShadow: scheme === "light" ? lift.card : undefined,
   };
 
   if (!onPress) return <View style={[styles.card, base, style]} testID={testID}>{children}</View>;
@@ -40,12 +40,7 @@ export function Card({ children, onPress, onLongPress, accessibilityLabel, acces
       accessibilityHint={accessibilityHint}
       accessibilityActions={onLongPress ? [{ name: "longpress" }] : undefined}
       onAccessibilityAction={(e) => e.nativeEvent.actionName === "longpress" && onLongPress?.()}
-      style={({ pressed }) => [
-        styles.card,
-        base,
-        pressed && { backgroundColor: colors.surfaceSoft },
-        style,
-      ]}
+      style={({ pressed }) => [styles.card, base, pressed && { backgroundColor: colors.surfaceSoft }, style]}
     >
       {children}
     </Pressable>

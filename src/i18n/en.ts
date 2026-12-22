@@ -105,19 +105,18 @@ export const en = {
   auth: {
     welcome: {
       tag: "Partner",
-      headlineStart: "Your shop or your trade, ",
-      headlineEm: "in one app",
-      headlineEnd: ".",
-      lead: "Sign in once. A shop sees its day; a painter sees their points, rewards and work.",
       shopTitle: "For paint shops",
-      shopBody: "Price questions, asks for leave, who's in today",
+      shopBody: "Price questions, asks for leave, and who's in today.",
       painterTitle: "For painters",
-      painterBody: "Points, rewards, scan a board, your work",
+      painterBody: "Scan boards for points and cash vouchers. Keep attendance, estimates, sites and shop accounts.",
       mobile: "Continue with mobile number",
       email: "Sign in with email",
       notHere: "Work at a shop's counter? Use HueVistaa Staff. Choosing colours for your home? Use HueVistaa.",
       otherLanguage: "हिन्दी",
       otherLanguageLabel: "Switch to Hindi",
+      headline: "Your paint work, in one app",
+      joinPainter: "New here? Join as a painter",
+      joinPainterHint: "Make your account on our website, then sign in here",
     },
     phone: {
       title: "Your mobile number",
@@ -192,16 +191,15 @@ export const en = {
   tabs: {
     // The painter's tabs, as the HueVistaa app names them.
     home: "Home",
-    points: "Points",
     scan: "Scan",
     rewards: "Rewards",
-    nearby: "Nearby",
     // The shop's tabs.
     today: "Today",
     staff: "Staff",
     asks: "Asks",
     prices: "Prices",
     me: "Me",
+    customers: "Customers",
   },
   settings: {
     title: "Settings",

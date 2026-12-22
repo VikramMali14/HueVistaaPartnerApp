@@ -41,7 +41,7 @@ export function Skeleton({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={[
-        { width, height, borderRadius: radius ?? r.sm, backgroundColor: colors.surfaceSoft, opacity: pulse },
+        { width, height, borderRadius: radius ?? r.sm, backgroundColor: colors.rule, opacity: pulse },
         style,
       ]}
     />

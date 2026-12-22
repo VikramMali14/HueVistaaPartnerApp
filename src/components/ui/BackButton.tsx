@@ -1,17 +1,20 @@
-import Feather from "@expo/vector-icons/Feather";
 import { useRouter, type Href } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { t } from "@/i18n";
-import { minTouch, useTheme } from "@/theme";
+import { hairline, minTouch, useTheme, type Hue } from "@/theme";
+
+import { Icon } from "./Icon";
 
 /**
- * The back arrow at the top of a pushed screen. Goes back when there is somewhere to go
- * back to; otherwise to `fallback` (a screen opened straight from a link has no history).
+ * The back arrow at the top of a pushed screen, in a circle of its own. Goes back when there is
+ * somewhere to go back to; otherwise to `fallback` (a screen opened straight from a link has no
+ * history). `onHue` draws it see-through, for a coloured block.
  */
-export function BackButton({ fallback = "/welcome", onPress }: { fallback?: Href; onPress?: () => void }) {
+export function BackButton({ fallback = "/welcome", onPress, onHue }: { fallback?: Href; onPress?: () => void; onHue?: Hue }) {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, hues } = useTheme();
+  const block = onHue ? hues[onHue] : null;
   return (
     <View style={styles.row}>
       <Pressable
@@ -19,15 +22,19 @@ export function BackButton({ fallback = "/welcome", onPress }: { fallback?: Href
         accessibilityRole="button"
         accessibilityLabel={t("common.back")}
         hitSlop={8}
-        style={({ pressed }) => [styles.button, pressed && { opacity: 0.6 }]}
+        style={({ pressed }) => [
+          styles.button,
+          block ? { backgroundColor: block.blockGlass } : { backgroundColor: colors.surface, borderColor: colors.rule, borderWidth: hairline },
+          pressed && { opacity: 0.6 },
+        ]}
       >
-        <Feather name="arrow-left" size={22} color={colors.fg} />
+        <Icon name="arrow-left" size={24} color={block ? block.blockOn : colors.fg} />
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", marginLeft: -12 },
-  button: { width: minTouch, height: minTouch, alignItems: "center", justifyContent: "center" },
+  row: { flexDirection: "row", marginTop: 8 },
+  button: { width: minTouch - 4, height: minTouch - 4, borderRadius: minTouch / 2, alignItems: "center", justifyContent: "center" },
 });

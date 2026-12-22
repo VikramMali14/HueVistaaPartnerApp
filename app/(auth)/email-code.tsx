@@ -79,7 +79,7 @@ export default function ShopEmailCode() {
 
   if (!challenge) {
     return (
-      <FormScreen title={t("auth.emailCode.title")}>
+      <FormScreen icon="mail" title={t("auth.emailCode.title")}>
         <Banner tone="warning" message={t("auth.emailCode.lost")}>
           <Button variant="secondary" block={false} label={t("auth.emailCode.startAgain")} onPress={() => router.replace("/welcome")} />
         </Banner>
@@ -89,6 +89,7 @@ export default function ShopEmailCode() {
 
   return (
     <FormScreen
+      icon="mail"
       title={t("auth.emailCode.title")}
       lead={hint ? t("auth.emailCode.lead", { email: hint }) : t("auth.emailCode.leadNoHint")}
       footer={

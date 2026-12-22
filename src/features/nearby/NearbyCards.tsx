@@ -154,7 +154,7 @@ export function ShopCard({ shop: s }: { shop: NearbyShop }) {
         ) : null}
         <View style={[styles.row, { gap: space.xs }]}>
           <View style={styles.fill}>
-            <Button icon="navigation" label={t("nearby.directions")} onPress={() => open(shopDirectionsHref(s))} testID={`directions-${s.id}`} />
+            <Button icon="directions" label={t("nearby.directions")} onPress={() => open(shopDirectionsHref(s))} testID={`directions-${s.id}`} />
           </View>
           {tel ? <Button variant="secondary" block={false} icon="phone" label={t("nearby.call")} accessibilityHint={s.phone ?? undefined} onPress={() => open(tel)} testID={`shop-call-${s.id}`} /> : null}
         </View>

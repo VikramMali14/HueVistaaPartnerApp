@@ -29,7 +29,7 @@ export function ShopGate({ children }: { children: (shop: Shop) => ReactNode }) 
   if (!shop) {
     return (
       <View style={{ gap: space.md }}>
-        <EmptyState icon="shopping-bag" title={t("shop.noShop")} />
+        <EmptyState icon="shop" title={t("shop.noShop")} />
         <Button variant="secondary" icon="external-link" label={t("shop.me.website")} onPress={() => void openWebPage(webPages.shopDashboard)} />
       </View>
     );

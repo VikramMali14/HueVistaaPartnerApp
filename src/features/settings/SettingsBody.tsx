@@ -46,9 +46,9 @@ export function SettingsBody() {
       </View>
 
       <ListGroup>
-        <ListRow icon="help-circle" title={t("settings.help")} detail={t("settings.helpHint")} onPress={() => void openWebPage(webPages.contact)} testID="settings-help" />
+        <ListRow icon="help" title={t("settings.help")} detail={t("settings.helpHint")} onPress={() => void openWebPage(webPages.contact)} testID="settings-help" />
         <ListRow icon="shield" title={t("settings.privacy")} onPress={() => void openWebPage(webPages.privacy)} />
-        <ListRow icon="file-text" title={t("settings.terms")} onPress={() => void openWebPage(webPages.terms)} />
+        <ListRow icon="document" title={t("settings.terms")} onPress={() => void openWebPage(webPages.terms)} />
       </ListGroup>
 
       <ListGroup>

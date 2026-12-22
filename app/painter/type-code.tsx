@@ -1,14 +1,16 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
+import { View } from "react-native";
 
 import { Button, TextField } from "@/components/ui";
 import { FormScreen } from "@/components/FormScreen";
+import { BoardPicture } from "@/features/painter/BoardPicture";
 import { rewardTokenFrom } from "@/features/painter/reward-token";
 import { t } from "@/i18n";
 
 /**
- * P8 · Type the code. Spec: docs/05-screens-painter.md — P8. Web reference: the typed path
- * of HueVistaaPainter app/(app)/(painter)/scan/scan-screen.tsx.
+ * P8 · Type the code. Web reference: the typed path of HueVistaaPainter
+ * app/(app)/(painter)/scan/scan-screen.tsx.
  *
  * For a board too creased or too dark to scan: one field that takes the code or the whole
  * link (pasted as it is), checked the way the camera checks a read, then P6.
@@ -34,6 +36,7 @@ export default function TypeCode() {
 
   return (
     <FormScreen
+      icon="keyboard"
       title={t("painter.typeCode.title")}
       lead={t("painter.typeCode.lead")}
       backFallback="/painter/scan"
@@ -57,6 +60,9 @@ export default function TypeCode() {
         error={error}
         testID="type-code-field"
       />
+      <View style={{ alignItems: "center" }}>
+        <BoardPicture width={170} point="code" />
+      </View>
     </FormScreen>
   );
 }

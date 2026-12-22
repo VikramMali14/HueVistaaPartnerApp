@@ -1,10 +1,9 @@
-import Feather from "@expo/vector-icons/Feather";
 import { Redirect } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
 import { useSession } from "@/auth/session";
 import { homeFor, partnerSide } from "@/auth/sides";
-import { BrandLockup, Button, Screen, Text } from "@/components/ui";
+import { BrandLockup, Button, Icon, Screen, Text } from "@/components/ui";
 import { t } from "@/i18n";
 import { useTheme } from "@/theme";
 
@@ -25,7 +24,7 @@ export default function NotPartner() {
       <View style={[styles.body, { gap: space.lg }]} testID="not-partner">
         <BrandLockup size="sm" />
         <View style={[styles.icon, { backgroundColor: colors.surfaceSoft }]}>
-          <Feather name="smartphone" size={28} color={colors.fgSoft} />
+          <Icon name="mobile" size={28} color={colors.fgSoft} />
         </View>
         <Text variant="title2" accessibilityRole="header">
           {t("notPartner.title")}

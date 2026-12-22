@@ -1,9 +1,8 @@
-import Feather from "@expo/vector-icons/Feather";
 import { useEffect, useState } from "react";
 import { AppState, Pressable, StyleSheet, View } from "react-native";
 import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
-import { Text, useReducedMotion } from "@/components/ui";
+import { Icon, Text, useReducedMotion } from "@/components/ui";
 import { t } from "@/i18n";
 import { buzz } from "@/lib/haptics";
 import { fonts, minTouch, useTheme } from "@/theme";
@@ -65,7 +64,7 @@ export function LowestPrice({ price, testID }: { price: number; testID?: string 
           style={[styles.shown, { borderRadius: radius.sm, backgroundColor: `${colors.warmFill}26`, borderColor: `${colors.warmText}55` }]}
         >
           <View style={styles.shownRow}>
-            <Feather name="eye-off" size={14} color={colors.warmText} />
+            <Icon name="eye-off" size={14} color={colors.warmText} />
             <Text style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: colors.warmText, fontVariant: ["tabular-nums"] }}>
               {priceRupees(price)}
             </Text>
@@ -93,7 +92,7 @@ export function LowestPrice({ price, testID }: { price: number; testID?: string 
         { borderRadius: radius.pill, borderColor: colors.ruleStrong, backgroundColor: pressed ? colors.surfaceSoft : "transparent" },
       ]}
     >
-      <Feather name="eye" size={15} color={colors.accentText} />
+      <Icon name="eye" size={15} color={colors.accentText} />
       <Text variant="small" style={{ color: colors.accentText, fontFamily: fonts.semibold }}>
         {t("shop.prices.showLowest")}
       </Text>

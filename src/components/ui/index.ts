@@ -1,7 +1,4 @@
-/**
- * The design-system components (docs/design.md). Most come from the HueVistaa app as they are,
- * so the three apps share one look; the staff app's own pieces sit beside them.
- */
+/** The app's own parts, drawn with the theme (docs/design.md). Both sides, the shop's and the painter's, use these. */
 export { Avatar, initials } from "./Avatar";
 export { BackButton } from "./BackButton";
 export { BalanceChip } from "./BalanceChip";
@@ -11,28 +8,37 @@ export { BrandMark } from "./BrandMark";
 export { Button, type ButtonProps, type ButtonVariant } from "./Button";
 export { Card, type CardProps } from "./Card";
 export { Chip, type ChipProps } from "./Chip";
+export { Coin } from "./Coin";
+export { ColourScreen, type ColourScreenProps } from "./ColourScreen";
 export { CodeInput, type CodeInputHandle, type CodeInputProps } from "./CodeInput";
 export { ConfirmSheet, type ConfirmSheetProps } from "./ConfirmSheet";
 export { CountUp } from "./CountUp";
+export { Fact } from "./Fact";
+export { FanDeck } from "./FanDeck";
+export { Icon, type IconName } from "./Icon";
 export { IconButton, type IconButtonProps } from "./IconButton";
+export { IconTile } from "./IconTile";
 export { ListGroup, ListRow, type ListRowProps } from "./ListRow";
 export { OfflineBanner } from "./OfflineBanner";
 export { PhoneField, type PhoneFieldProps } from "./PhoneField";
 export { Pill, type PillTone } from "./Pill";
 export { PressableScale, type PressableScaleProps } from "./PressableScale";
+export { ProgressBar } from "./ProgressBar";
 export { QrFrame } from "./QrFrame";
 export { RemoteImage } from "./RemoteImage";
 export { Screen, type ScreenProps } from "./Screen";
 export { ScreenHeader } from "./ScreenHeader";
 export { SearchBar } from "./SearchBar";
 export { SectionHeader } from "./SectionHeader";
-export { Segmented, type SegmentedProps } from "./Segmented";
+export { Segmented, type SegmentedOption, type SegmentedProps } from "./Segmented";
 export { Sheet, type SheetProps } from "./Sheet";
 export { Skeleton } from "./Skeleton";
 export { EmptyState, ErrorState, type EmptyStateProps, type ErrorStateProps } from "./States";
+export { Steps, type Step } from "./Steps";
 export { Stepper, type StepperProps } from "./Stepper";
 export { Switch, type SwitchProps } from "./Switch";
-export { Em, Text, type TextProps, type TextTone } from "./Text";
+export { Text, type TextProps, type TextTone } from "./Text";
 export { TextField, type TextFieldProps } from "./TextField";
+export { Ticket } from "./Ticket";
 export { ToastProvider, useToast, type ToastTone } from "./Toast";
 export { useReducedMotion } from "./use-reduced-motion";

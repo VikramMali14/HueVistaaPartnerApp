@@ -1,4 +1,3 @@
-import Feather from "@expo/vector-icons/Feather";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -8,7 +7,7 @@ import { messageFor } from "@/api/errors";
 import { painterApi, type PainterProfile } from "@/api/endpoints/painter";
 import { keys } from "@/api/query-keys";
 import { useSession } from "@/auth/session";
-import { BackButton, Banner, Button, Chip, ErrorState, ListGroup, ListRow, Screen, Skeleton, Text, TextField, useToast } from "@/components/ui";
+import { BackButton, Banner, Button, Chip, ErrorState, Icon, ListGroup, ListRow, Screen, Skeleton, Text, TextField, useToast } from "@/components/ui";
 import { addItem, AREAS, rupees, SPECIALTIES, tradeBody, wholeNumber } from "@/features/painter/listing";
 import { OwnHome } from "@/features/painter/OwnHome";
 import { displayPhone } from "@/features/painter/redeem";
@@ -280,7 +279,7 @@ function TradeForm({ profile, onRefresh }: { profile: PainterProfile; onRefresh:
       <SwitchSides />
 
       <ListGroup>
-        <ListRow icon="life-buoy" title={t("account.helpSupport")} onPress={() => void openWebPage(webPages.contact)} testID="profile-help" />
+        <ListRow icon="help" title={t("account.helpSupport")} onPress={() => void openWebPage(webPages.contact)} testID="profile-help" />
       </ListGroup>
     </Screen>
   );
@@ -332,7 +331,7 @@ function ItemList({
               <Text style={[styles.itemText, { color: colors.bg }]} numberOfLines={1}>
                 {item}
               </Text>
-              <Feather name="x" size={16} color={colors.bg} />
+              <Icon name="x" size={16} color={colors.bg} />
             </Pressable>
           ))}
         </View>

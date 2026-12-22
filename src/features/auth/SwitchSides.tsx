@@ -89,7 +89,7 @@ export function SwitchSides() {
           return (
             <ListRow
               key={side.id}
-              icon={side.kind === "PAINTER" ? "tool" : "shopping-bag"}
+              icon={side.kind === "PAINTER" ? "tools" : "shop"}
               title={t("sides.switchTo", { name })}
               detail={side.kind === "PAINTER" ? t("sides.painterHint") : side.needsCode ? t("sides.shopHint") : undefined}
               busy={busy === side.id}
@@ -100,7 +100,7 @@ export function SwitchSides() {
         })}
         {canStartPainter ? (
           <ListRow
-            icon="tool"
+            icon="tools"
             title={t("sides.startPainter")}
             detail={t("sides.startPainterHint")}
             busy={busy === "painter"}

@@ -1,10 +1,10 @@
-import Feather from "@expo/vector-icons/Feather";
 import { useNetInfo } from "@react-native-community/netinfo";
 import { StyleSheet, View } from "react-native";
 
 import { t } from "@/i18n";
-import { hairline, useTheme } from "@/theme";
+import { useTheme } from "@/theme";
 
+import { Icon } from "./Icon";
 import { Text } from "./Text";
 
 /**
@@ -20,11 +20,11 @@ export function OfflineBanner() {
 
   return (
     <View
-      style={[styles.bar, { backgroundColor: colors.surfaceSoft, borderBottomColor: colors.rule }]}
+      style={[styles.bar, { backgroundColor: colors.warmFill }]}
       accessibilityLiveRegion="polite"
     >
-      <Feather name="wifi-off" size={14} color={colors.fgSoft} />
-      <Text variant="small" tone="soft">
+      <Icon name="wifi-off" size={17} color={colors.ivory} />
+      <Text variant="smallStrong" color={colors.ivory}>
         {t("offline.banner")}
       </Text>
     </View>
@@ -39,6 +39,5 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 6,
     paddingHorizontal: 16,
-    borderBottomWidth: hairline,
   },
 });

@@ -1,8 +1,7 @@
-import Feather from "@expo/vector-icons/Feather";
 import { StyleSheet, View } from "react-native";
 
 import { useSession } from "@/auth/session";
-import { Avatar, ListGroup, ListRow, Screen, ScreenHeader, Text } from "@/components/ui";
+import { Avatar, Icon, ListGroup, ListRow, Screen, ScreenHeader, Text } from "@/components/ui";
 import { useShop } from "@/features/shop/ShopContext";
 import { SwitchSides } from "@/features/auth/SwitchSides";
 import { SettingsBody } from "@/features/settings/SettingsBody";
@@ -56,7 +55,7 @@ export default function ShopMe() {
               style={[styles.shop, { backgroundColor: colors.surface, borderColor: colors.rule, borderRadius: radius.md }]}
             >
               <View style={[styles.shopIcon, { backgroundColor: `${colors.accent}29` }]}>
-                <Feather name="shopping-bag" size={18} color={colors.accentText} />
+                <Icon name="shop" size={18} color={colors.accentText} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text variant="bodyStrong">{shop.name}</Text>

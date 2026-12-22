@@ -16,8 +16,7 @@ export interface SwitchProps {
 
 /**
  * A labelled on/off row (docs/02 `Switch`): the label and its note on the left, the switch
- * on the right, brass when on — as the studio's walls list draws it. The whole row is one
- * switch to a screen reader.
+ * on the right, green when on. The whole row is one switch to a screen reader.
  */
 export function Switch({ label, note, value, onValueChange, disabled, testID }: SwitchProps) {
   const { colors, space } = useTheme();
@@ -38,7 +37,7 @@ export function Switch({ label, note, value, onValueChange, disabled, testID }: 
         accessibilityLabel={label}
         accessibilityState={{ disabled: Boolean(disabled), checked: value }}
         accessibilityHint={note ?? undefined}
-        trackColor={{ true: colors.accent, false: colors.ruleStrong }}
+        trackColor={{ true: colors.success, false: colors.ruleStrong }}
         thumbColor={colors.ivory}
         {...{ activeThumbColor: colors.ivory }}
         testID={testID}

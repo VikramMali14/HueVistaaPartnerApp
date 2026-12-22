@@ -1,20 +1,23 @@
-import Feather from "@expo/vector-icons/Feather";
 import { CameraView, type BarcodeScanningResult } from "expo-camera";
 import * as Haptics from "expo-haptics";
+import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, Linking, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Banner, Button, IconButton, QrFrame, Screen, Text } from "@/components/ui";
+import { Banner, Button, ColourScreen, Icon, QrFrame, Text } from "@/components/ui";
+import { BoardPicture } from "@/features/painter/BoardPicture";
 import { rewardTokenFrom } from "@/features/painter/reward-token";
+import { ScanWays } from "@/features/painter/ScanWays";
 import { t } from "@/i18n";
 import { useCameraPermission } from "@/lib/use-camera-permission";
 import { useTheme } from "@/theme";
 
 /**
- * P3 · Scan. Spec: docs/05-screens-painter.md — P3. Web reference:
- * HueVistaaPainter app/(app)/(painter)/scan/scan-screen.tsx, components/app/qr-scanner.tsx.
+ * P3 · Scan. Web reference: HueVistaaPainter app/(app)/(painter)/scan/scan-screen.tsx,
+ * components/app/qr-scanner.tsx.
  *
  * The camera filling the tab with the viewfinder and a torch, and two ways round it: the
  * board's PDF (P7) and typing the code (P8). Every read goes through rewardTokenFrom — a
@@ -26,7 +29,7 @@ import { useTheme } from "@/theme";
 export default function PainterScan() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { colors, space } = useTheme();
+  const { colors, radius, space } = useTheme();
   const [permission, requestPermission] = useCameraPermission();
   const [focused, setFocused] = useState(false);
   const [torch, setTorch] = useState(false);
@@ -67,16 +70,9 @@ export default function PainterScan() {
     router.push({ pathname: "/painter/claim/[token]", params: { token } });
   };
 
-  const ways = (
-    <View style={{ gap: space.xs }}>
-      <Button variant="secondary" icon="file-text" label={t("painter.scan.pdf")} onPress={() => router.push("/painter/upload-board")} testID="scan-pdf" />
-      <Button variant="secondary" icon="type" label={t("painter.scan.type")} onPress={() => router.push("/painter/type-code")} testID="scan-type" />
-    </View>
-  );
-
   if (!permission) {
     return (
-      <View style={[styles.fill, styles.center, { backgroundColor: colors.bgDeep }]} testID="scan-starting">
+      <View style={[styles.fill, styles.center, { backgroundColor: colors.bg }]} testID="scan-starting">
         <ActivityIndicator color={colors.accentText} />
       </View>
     );
@@ -84,71 +80,80 @@ export default function PainterScan() {
 
   if (!permission.granted || broken) {
     const denied = !permission.canAskAgain;
+    const off = broken || denied;
     return (
-      <Screen
-        scroll
-        edges={["top"]}
+      <ColourScreen
+        hue="points"
+        ghost={off ? "camera-off" : "camera"}
+        title={denied && !broken ? t("painter.scan.deniedTitle") : t("painter.scan.askTitle")}
+        lede={broken ? t("painter.scan.noCamera") : denied ? t("painter.scan.deniedBody") : t("painter.scan.askBody")}
         contentStyle={{ gap: space.lg }}
+        testID="scan-permission"
         footer={
-          <View style={{ gap: space.xs }}>
-            {broken ? null : denied ? (
-              <Button label={t("painter.scan.openSettings")} onPress={() => void Linking.openSettings()} />
-            ) : (
-              <Button label={t("painter.scan.allow")} icon="camera" onPress={() => void requestPermission()} testID="scan-allow" />
-            )}
-            {ways}
-          </View>
+          broken ? null : denied ? (
+            <Button label={t("painter.scan.openSettings")} icon="settings" onPress={() => void Linking.openSettings()} />
+          ) : (
+            <Button variant="sun" label={t("painter.scan.allow")} icon="camera" onPress={() => void requestPermission()} testID="scan-allow" />
+          )
         }
       >
-        <View style={{ gap: space.sm, marginTop: space.xl }} testID="scan-permission">
-          <Feather name={broken || denied ? "camera-off" : "camera"} size={40} color={colors.accentText} />
-          <Text variant="title1" accessibilityRole="header">
-            {broken ? t("painter.scan.askTitle") : denied ? t("painter.scan.deniedTitle") : t("painter.scan.askTitle")}
-          </Text>
-          <Text variant="painterBody" tone="soft">
-            {broken ? t("painter.scan.noCamera") : denied ? t("painter.scan.deniedBody") : t("painter.scan.askBody")}
+        <View style={styles.picture}>
+          <BoardPicture />
+          <Text variant="small" tone="soft" align="center">
+            {t("painter.scan.where")}
           </Text>
         </View>
-      </Screen>
+        <ScanWays />
+      </ColourScreen>
     );
   }
 
   return (
-    <View style={[styles.fill, { backgroundColor: "#000" }]} testID="scan-camera">
+    <View style={[styles.fill, styles.dark]} testID="scan-camera">
       {focused ? (
-        <CameraView
-          style={StyleSheet.absoluteFill}
-          facing="back"
-          enableTorch={torch}
-          barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-          onBarcodeScanned={onRead}
-          onMountError={() => setBroken(true)}
-          testID="camera"
-        />
+        <>
+          <StatusBar style="light" />
+          <CameraView
+            style={StyleSheet.absoluteFill}
+            facing="back"
+            enableTorch={torch}
+            barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
+            onBarcodeScanned={onRead}
+            onMountError={() => setBroken(true)}
+            testID="camera"
+          />
+        </>
       ) : null}
-      <View style={[styles.top, { paddingTop: insets.top + space.xs, paddingHorizontal: space.gutter, gap: space.xs }]}>
+      {/* Shaded behind the words, whatever the camera is pointed at. */}
+      <LinearGradient colors={["rgba(4,8,28,.82)", "rgba(4,8,28,.5)", "rgba(4,8,28,0)"]} style={[styles.top, { paddingTop: insets.top + space.md, paddingHorizontal: space.gutter, paddingBottom: space.xxl, gap: space.md }]}>
         <View style={[styles.fill, { gap: 2 }]}>
-          <Text variant="title2" accessibilityRole="header" style={styles.onCamera}>
+          <Text variant="title1" color="#ffffff" accessibilityRole="header">
             {t("painter.scan.title")}
           </Text>
-          <Text variant="small" style={styles.onCamera}>
+          <Text variant="body" color="#e6ebff">
             {t("painter.scan.hint")}
           </Text>
         </View>
-        <IconButton
-          variant="onPhoto"
-          icon={torch ? "zap" : "zap-off"}
-          label={torch ? t("painter.scan.torchOff") : t("painter.scan.torchOn")}
+        <Pressable
           onPress={() => setTorch((on) => !on)}
+          accessibilityRole="button"
+          accessibilityLabel={torch ? t("painter.scan.torchOff") : t("painter.scan.torchOn")}
+          hitSlop={6}
+          style={({ pressed }) => [styles.torch, { backgroundColor: torch ? colors.sun : "rgba(255,255,255,.18)", opacity: pressed ? 0.7 : 1 }]}
           testID="scan-torch"
-        />
-      </View>
+        >
+          <Icon name={torch ? "flash" : "flash-off"} size={26} color={torch ? colors.sunOn : "#ffffff"} />
+        </Pressable>
+      </LinearGradient>
       <View style={[styles.fill, styles.center]}>
         <QrFrame dim={handled} />
       </View>
-      <View style={[styles.bottom, { paddingBottom: space.lg, paddingHorizontal: space.gutter, gap: space.sm }]}>
+      <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: space.gutter, paddingBottom: space.xl, gap: space.md }}>
         {notOurs ? <Banner tone="warning" message={t("painter.scan.notOurs")} testID="scan-not-ours" /> : null}
-        {ways}
+        <Text variant="smallStrong" tone="soft" align="center">
+          {t("painter.scan.cantScan")}
+        </Text>
+        <ScanWays />
       </View>
     </View>
   );
@@ -156,8 +161,9 @@ export default function PainterScan() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  dark: { backgroundColor: "#04081c" },
   center: { alignItems: "center", justifyContent: "center" },
+  picture: { alignItems: "center", gap: 12 },
   top: { flexDirection: "row", alignItems: "flex-start" },
-  bottom: {},
-  onCamera: { color: "#ffffff", textShadowColor: "rgba(0,0,0,0.6)", textShadowRadius: 4 },
+  torch: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
 });

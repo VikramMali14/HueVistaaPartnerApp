@@ -58,7 +58,7 @@ export default function Shops() {
   } else if (!shops.data) {
     body = <ErrorState error={shops.error} onRetry={() => void shops.refetch()} />;
   } else if (list.length === 0) {
-    body = <EmptyState icon="shopping-bag" title={t("work.shops.empty")} />;
+    body = <EmptyState icon="shop" title={t("work.shops.empty")} />;
   } else {
     body = (
       <>

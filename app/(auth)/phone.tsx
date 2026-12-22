@@ -47,6 +47,7 @@ export default function PhoneNumber() {
 
   return (
     <FormScreen
+      icon="mobile"
       title={t("auth.phone.title")}
       lead={t("auth.phone.lead")}
       footer={<Button label={t("auth.phone.send")} onPress={send} disabled={!valid} loading={busy} testID="phone-send" />}

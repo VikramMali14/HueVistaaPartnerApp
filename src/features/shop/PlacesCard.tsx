@@ -1,10 +1,9 @@
-import Feather from "@expo/vector-icons/Feather";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { messageFor } from "@/api/errors";
 import { shopApi, type Place, type PlaceSave } from "@/api/endpoints/shop";
-import { Button, Card, Chip, Sheet, Text, TextField, useToast } from "@/components/ui";
+import { Button, Card, Chip, Icon, type IconName, Sheet, Text, TextField, useToast } from "@/components/ui";
 import { t } from "@/i18n";
 import { buzz } from "@/lib/haptics";
 import { useTheme } from "@/theme";
@@ -31,7 +30,7 @@ const SITE_DAYS = [
 /** How far round the owner an area reaches. */
 const AREA_RADII = [1000, 2000, 5000] as const;
 
-const ICON: Record<ReturnType<typeof placeKind>, keyof typeof Feather.glyphMap> = { PLACE: "map-pin", AREA: "map", SITE: "home" };
+const ICON: Record<ReturnType<typeof placeKind>, IconName> = { PLACE: "map-pin", AREA: "area", SITE: "home" };
 
 /**
  * Where the shop's staff mark themselves present from — the shop, its godown — and saving one from
@@ -151,7 +150,7 @@ export function PlacesCard({
           ].filter(Boolean);
           return (
             <View key={place.id} style={[styles.place, { opacity: place.openToday === false ? 0.6 : 1 }]} testID={`place-${place.id}`}>
-              <Feather name={ICON[kind]} size={18} color={colors.accentText} style={styles.icon} />
+              <Icon name={ICON[kind]} size={18} color={colors.accentText} style={styles.icon} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text variant="bodyStrong">{place.name}</Text>
                 {details.length > 0 ? (
@@ -169,7 +168,7 @@ export function PlacesCard({
       )}
       <Button
         variant="secondary"
-        icon="crosshair"
+        icon="locate"
         label={t("shop.register.savePlace")}
         onPress={() => {
           setError(null);

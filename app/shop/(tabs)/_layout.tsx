@@ -8,9 +8,9 @@ import { TabBar, type TabIcon } from "@/navigation/TabBar";
 const ICONS: Record<string, TabIcon> = {
   index: "sun",
   staff: "users",
-  asks: "inbox",
+  asks: "message",
   prices: "tag",
-  me: "user",
+  me: { on: "me", off: "me-off" },
 };
 
 /**

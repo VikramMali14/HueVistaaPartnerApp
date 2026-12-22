@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet, TextInput, View } from "react-native";
 
-import { fonts, hairline, useTheme } from "@/theme";
+import { useTheme } from "@/theme";
 
 import { Text } from "./Text";
 import { useReducedMotion } from "./use-reduced-motion";
@@ -81,7 +81,7 @@ export const CodeInput = forwardRef<CodeInputHandle, CodeInputProps>(function Co
         <Animated.View style={[styles.row, { transform: [{ translateX: offset }] }]}>
           {Array.from({ length }, (_, i) => {
             const isActive = focused && editable && i === active;
-            const borderColor = error ? colors.dangerText : isActive ? colors.fg : colors.ruleStrong;
+            const borderColor = error ? colors.dangerText : isActive ? colors.accentText : colors.ruleStrong;
             return (
               <View
                 key={i}
@@ -134,7 +134,7 @@ export const CodeInput = forwardRef<CodeInputHandle, CodeInputProps>(function Co
         />
       </Pressable>
       {error ? (
-        <Text style={styles.error} tone="danger" accessibilityLiveRegion="polite">
+        <Text variant="smallStrong" tone="danger" accessibilityLiveRegion="polite">
           {error}
         </Text>
       ) : null}
@@ -143,18 +143,17 @@ export const CodeInput = forwardRef<CodeInputHandle, CodeInputProps>(function Co
 });
 
 const styles = StyleSheet.create({
-  wrap: { gap: 8 },
+  wrap: { gap: 7 },
   row: { flexDirection: "row", gap: 8 },
   box: {
     flex: 1,
-    maxWidth: 56,
-    height: 58,
+    maxWidth: 58,
+    height: 62,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: hairline,
+    borderWidth: 1.5,
   },
-  digit: { fontSize: 24, lineHeight: 30 },
+  digit: { fontSize: 25, lineHeight: 36, letterSpacing: 0 },
   // Covers the boxes so a tap lands in it, but draws nothing.
   hidden: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0, color: "transparent", fontSize: 1 },
-  error: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18 },
 });

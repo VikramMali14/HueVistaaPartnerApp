@@ -1,4 +1,3 @@
-import Feather from "@expo/vector-icons/Feather";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -6,25 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { messageFor } from "@/api/errors";
 import { shopApi, type AttendanceStatus, type Place, type RegisterDay, type StaffDay } from "@/api/endpoints/shop";
 import { keys } from "@/api/query-keys";
-import {
-  Avatar,
-  Button,
-  Card,
-  Chip,
-  EmptyState,
-  ErrorState,
-  IconButton,
-  ListGroup,
-  ListRow,
-  Pill,
-  type PillTone,
-  PressableScale,
-  Screen,
-  Skeleton,
-  Switch,
-  Text,
-  useToast,
-} from "@/components/ui";
+import { Avatar, Button, Card, Chip, EmptyState, ErrorState, Icon, IconButton, ListGroup, ListRow, Pill, type PillTone, PressableScale, Screen, Skeleton, Switch, Text, useToast } from "@/components/ui";
 import { MarkSheet } from "@/features/shop/MarkSheet";
 import { PlacesCard } from "@/features/shop/PlacesCard";
 import { useShop } from "@/features/shop/ShopContext";
@@ -223,7 +204,7 @@ export default function ShopStaff() {
                   testID="website-month"
                 />
                 <ListRow
-                  icon="credit-card"
+                  icon="cash"
                   title={t("shop.register.salaryLink")}
                   detail={canDo(data, "EXPORTS") ? t("shop.register.toKeepExcel") : t("shop.register.toKeep")}
                   onPress={() => void openWebPage(webPages.shopSalary)}
@@ -409,7 +390,7 @@ function StaffRow({ day, onPress }: { day: StaffDay; onPress: () => void }) {
         ))}
         {held ? (
           <View style={styles.note} testID={`overtime-held-${day.staffId}`}>
-            <Feather name="pause-circle" size={13} color={colors.fgMute} />
+            <Icon name="pause" size={13} color={colors.fgMute} />
             <Text variant="small" tone="soft" style={{ flex: 1 }}>
               {t("shop.register.overtimeHeld")}
             </Text>
@@ -422,7 +403,7 @@ function StaffRow({ day, onPress }: { day: StaffDay; onPress: () => void }) {
         ) : null}
         {day.staffNote?.trim() ? (
           <View style={styles.note}>
-            <Feather name="message-square" size={13} color={colors.fgMute} />
+            <Icon name="message" size={13} color={colors.fgMute} />
             <Text variant="small" tone="soft" style={{ flex: 1 }} numberOfLines={2}>
               {t("shop.register.note", { note: day.staffNote.trim() })}
             </Text>
@@ -430,7 +411,7 @@ function StaffRow({ day, onPress }: { day: StaffDay; onPress: () => void }) {
         ) : null}
         {outWhere && day.outNote?.trim() ? (
           <View style={styles.note}>
-            <Feather name="message-square" size={13} color={colors.fgMute} />
+            <Icon name="message" size={13} color={colors.fgMute} />
             <Text variant="small" tone="soft" style={{ flex: 1 }} numberOfLines={2}>
               {t("shop.register.outNote", { note: day.outNote.trim() })}
             </Text>

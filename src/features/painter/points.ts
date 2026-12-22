@@ -1,6 +1,8 @@
 import type { PainterWallet, PointsActivity, Redemption, RewardItem } from "@/api/endpoints/rewards";
+import type { IconName } from "@/components/ui";
 import { t, type MessageKey } from "@/i18n";
 import { calendarDaysUntil, daysUntil, serverMoment } from "@/lib/dates";
+import type { Hue } from "@/theme";
 
 /**
  * The painter's points as the painter website words them (HueVistaaPainter
@@ -58,47 +60,66 @@ export function batchPill(expiresAt: string, now: number = Date.now()): string |
 }
 
 /**
- * P1's reward card: the cheapest thing the balance already buys, else the one closest to
- * it (fewest points to go). In stock only; nothing when the catalogue is empty.
+ * What a painter can redeem today: cash vouchers. The catalogue holds gifts too — tools, site kit,
+ * safety gear — but they aren't on offer yet, and the painter website offers none either (its
+ * lib/labels.ts). The day they are, their categories are added here and there together.
+ */
+const REDEEMABLE_CATEGORIES: readonly string[] = ["VOUCHER"];
+export function isRedeemableNow(item: Pick<RewardItem, "category">): boolean {
+  return REDEEMABLE_CATEGORIES.includes(item.category);
+}
+
+/** The vouchers on offer, the cheapest first: the order points reach them in. */
+export function vouchersOf(items: readonly RewardItem[] | undefined): RewardItem[] {
+  return (items ?? []).filter(isRedeemableNow).sort((a, b) => a.pointsCost - b.pointsCost);
+}
+
+/** "₹500" out of "₹500 cash voucher": what the voucher is worth, to draw it large. Null when its title doesn't say. */
+export function voucherWorth(title: string | null | undefined): string | null {
+  return title?.match(/₹\s?[\d,]+/)?.[0].replace(/\s/g, "") ?? null;
+}
+
+/**
+ * The catalogue's words are the server's, in English. The two vouchers' are known, so they are said
+ * in the painter's own language; one an administrator has worded some other way is shown as written.
+ */
+export function rewardTitle(title: string): string {
+  const worth = title.match(/^(₹[\d,]+) cash voucher$/)?.[1];
+  return worth ? t("painter.rewards.cash", { worth }) : title;
+}
+export function rewardBody(item: Pick<RewardItem, "title" | "description">): string | null {
+  const worth = item.title.match(/^(₹[\d,]+) cash voucher$/)?.[1];
+  if (worth && /cash voucher, sent to your mobile by the HueVistaa team\.$/.test(item.description ?? "")) return t("painter.rewards.cashBody", { worth });
+  return item.description?.trim() || null;
+}
+
+/**
+ * P1's reward card: the cheapest voucher the balance already buys, else the one closest to
+ * it (fewest points to go). In stock only; nothing when none is on offer.
  */
 export function nextReward(items: readonly RewardItem[] | undefined): RewardItem | null {
-  const live = (items ?? []).filter((i) => i.inStock);
-  const ready = live.filter((i) => i.affordable).sort((a, b) => a.pointsCost - b.pointsCost);
-  if (ready[0]) return ready[0];
-  return [...live].sort((a, b) => a.pointsShort - b.pointsShort || a.pointsCost - b.pointsCost)[0] ?? null;
+  const live = vouchersOf(items).filter((i) => i.inStock);
+  return live.find((i) => i.affordable) ?? [...live].sort((a, b) => a.pointsShort - b.pointsShort)[0] ?? null;
 }
 
-/** The categories present, in the website's order, then any the app doesn't know yet. */
-const CATEGORY_ORDER = ["TOOLS", "SITE_KIT", "SAFETY", "GEAR", "VOUCHER", "TRAINING"];
-export function categoriesOf(items: readonly RewardItem[]): string[] {
-  const present = new Set(items.map((i) => i.category));
-  const known = CATEGORY_ORDER.filter((c) => present.has(c));
-  return [...known, ...[...present].filter((c) => !CATEGORY_ORDER.includes(c)).sort()];
+/** How much of a reward's cost the balance covers, from 0 to 1. */
+export function shareOf(item: Pick<RewardItem, "pointsCost" | "pointsShort">): number {
+  return item.pointsCost > 0 ? Math.max(0, Math.min(1, (item.pointsCost - item.pointsShort) / item.pointsCost)) : 1;
 }
 
-/** A category's name, or the server's own word for one this version doesn't know. */
-export function categoryLabel(category: string | null | undefined): string {
-  if (!category) return "";
-  return CATEGORY_ORDER.includes(category) ? t(`painter.categories.${category}` as MessageKey) : category;
-}
-
-/** A Feather icon for a category — the catalogue carries no pictures. */
-export function categoryIcon(category: string | null | undefined): "tool" | "package" | "shield" | "shopping-bag" | "credit-card" | "book-open" | "gift" {
-  switch (category) {
-    case "TOOLS":
-      return "tool";
-    case "SITE_KIT":
-      return "package";
-    case "SAFETY":
-      return "shield";
-    case "GEAR":
-      return "shopping-bag";
-    case "VOUCHER":
-      return "credit-card";
-    case "TRAINING":
-      return "book-open";
+/** The picture and colour beside a line of the statement: a board scanned, a voucher, points that ran out. */
+export function movementLook(row: Pick<PointsActivity, "type" | "points">): { icon: IconName; hue: Hue } {
+  switch (row.type) {
+    case "PROJECT_QR_EARNED":
+      return { icon: "scan", hue: "points" };
+    case "SPENT_ON_PAINTER_REWARD":
+      return { icon: "voucher", hue: "rewards" };
+    case "PAINTER_REWARD_REFUNDED":
+      return { icon: "history", hue: "customers" };
+    case "EXPIRED":
+      return { icon: "expired", hue: "plain" };
     default:
-      return "gift";
+      return { icon: row.points < 0 ? "minus" : "points", hue: row.points < 0 ? "plain" : "points" };
   }
 }
 

@@ -1,12 +1,11 @@
-import Feather from "@expo/vector-icons/Feather";
-import type { ComponentProps } from "react";
 import { Pressable, StyleSheet } from "react-native";
 
-import { fonts, hairline, useTheme } from "@/theme";
+import { hairline, useTheme } from "@/theme";
 
+import { Icon, type IconName } from "./Icon";
 import { Text } from "./Text";
 
-/** "3 rooms left" — a balance you can tap through to (C27). */
+/** "1,250 points" — a balance you can tap through to. */
 export function BalanceChip({
   label,
   icon,
@@ -14,7 +13,7 @@ export function BalanceChip({
   testID,
 }: {
   label: string;
-  icon: ComponentProps<typeof Feather>["name"];
+  icon: IconName;
   onPress?: () => void;
   testID?: string;
 }) {
@@ -29,13 +28,13 @@ export function BalanceChip({
         styles.chip,
         {
           borderRadius: radius.pill,
-          borderColor: colors.ruleBrass,
+          borderColor: colors.ruleAccent,
           backgroundColor: pressed ? colors.surfaceSoft : colors.surface,
         },
       ]}
     >
-      <Feather name={icon} size={15} color={colors.accentText} />
-      <Text style={[styles.label, { color: colors.fg }]} numberOfLines={1}>
+      <Icon name={icon} size={18} color={colors.accentText} />
+      <Text variant="smallStrong" numberOfLines={1}>
         {label}
       </Text>
     </Pressable>
@@ -43,13 +42,5 @@ export function BalanceChip({
 }
 
 const styles = StyleSheet.create({
-  chip: {
-    minHeight: 38,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 14,
-    borderWidth: hairline,
-  },
-  label: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 18 },
+  chip: { minHeight: 42, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 15, borderWidth: hairline },
 });

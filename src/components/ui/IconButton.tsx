@@ -1,13 +1,12 @@
-import Feather from "@expo/vector-icons/Feather";
-import type { ComponentProps } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { fonts, hairline, useTheme } from "@/theme";
 
+import { Icon, type IconName } from "./Icon";
 import { Text } from "./Text";
 
 export interface IconButtonProps {
-  icon: ComponentProps<typeof Feather>["name"];
+  icon: IconName;
   /** Said by the screen reader; there is no visible label. */
   label: string;
   onPress: () => void;
@@ -41,10 +40,10 @@ export function IconButton({ icon, label, onPress, disabled, variant = "plain", 
         },
       ]}
     >
-      <Feather name={icon} size={22} color={colors.fg} />
+      <Icon name={icon} size={24} color={colors.fg} />
       {badge ? (
-        <View style={[styles.badge, { backgroundColor: colors.accent }]}>
-          <Text style={[styles.badgeText, { color: colors.accentOn }]}>{badge > 99 ? "99+" : badge}</Text>
+        <View style={[styles.badge, { backgroundColor: colors.sun }]}>
+          <Text style={[styles.badgeText, { color: colors.sunOn }]}>{badge > 99 ? "99+" : badge}</Text>
         </View>
       ) : null}
     </Pressable>

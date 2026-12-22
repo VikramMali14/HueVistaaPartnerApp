@@ -1,8 +1,7 @@
-import Feather from "@expo/vector-icons/Feather";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { ScreenHeader, Segmented, Text } from "@/components/ui";
+import { Icon, ScreenHeader, Segmented, Text } from "@/components/ui";
 import { t } from "@/i18n";
 import { useTheme } from "@/theme";
 
@@ -27,7 +26,7 @@ export function ShopHeader({ eyebrow, title, right }: { eyebrow?: string | null;
         />
       ) : shop ? (
         <View style={styles.line}>
-          <Feather name="shopping-bag" size={14} color={colors.fgMute} />
+          <Icon name="shop" size={14} color={colors.fgMute} />
           <Text variant="body" tone="soft" testID="shop-name">
             {shop.name}
           </Text>

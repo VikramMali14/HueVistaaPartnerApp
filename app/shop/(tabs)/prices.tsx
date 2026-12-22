@@ -1,9 +1,8 @@
-import Feather from "@expo/vector-icons/Feather";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { isApiError } from "@/api/errors";
-import { EmptyState, ErrorState, PressableScale, Screen, SearchBar, Skeleton, Text } from "@/components/ui";
+import { EmptyState, ErrorState, Icon, PressableScale, Screen, SearchBar, Skeleton, Text } from "@/components/ui";
 import { PriceItemCard } from "@/features/shop/PriceItemCard";
 import { searchItems } from "@/features/shop/price-search";
 import { useShop } from "@/features/shop/ShopContext";
@@ -99,11 +98,11 @@ export default function ShopPrices() {
               testID="prices-edit"
               style={[styles.edit, { borderColor: colors.rule, borderRadius: radius.sm }]}
             >
-              <Feather name="edit-2" size={16} color={colors.fgMute} />
+              <Icon name="edit" size={16} color={colors.fgMute} />
               <Text variant="small" tone="soft" style={{ flex: 1 }}>
                 {t("shop.prices.edit")}
               </Text>
-              <Feather name="external-link" size={14} color={colors.accentText} />
+              <Icon name="external-link" size={14} color={colors.accentText} />
             </PressableScale>
             {body}
           </>

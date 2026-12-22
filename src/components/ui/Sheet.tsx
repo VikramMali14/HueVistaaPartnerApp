@@ -42,7 +42,7 @@ export function Sheet({ visible, onClose, title, children, testID }: SheetProps)
       navigationBarTranslucent
     >
       <View style={styles.fill} testID={testID}>
-        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,.5)", opacity: shown }]}>
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim, opacity: shown }]}>
           <Pressable
             style={styles.fill}
             onPress={onClose}
@@ -56,7 +56,7 @@ export function Sheet({ visible, onClose, title, children, testID }: SheetProps)
             styles.panel,
             {
               backgroundColor: colors.surface,
-              borderColor: colors.ruleStrong,
+              borderColor: colors.rule,
               borderTopLeftRadius: radius.lg,
               borderTopRightRadius: radius.lg,
               paddingBottom: insets.bottom + space.md,
@@ -68,7 +68,7 @@ export function Sheet({ visible, onClose, title, children, testID }: SheetProps)
           <ScrollView
             bounces={false}
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ paddingHorizontal: space.gutter, paddingTop: space.sm, gap: space.md }}
+            contentContainerStyle={{ paddingHorizontal: space.gutter, paddingTop: space.md, gap: space.md }}
           >
             {title ? (
               <Text variant="title2" accessibilityRole="header">
@@ -94,5 +94,5 @@ const styles = StyleSheet.create({
     borderWidth: hairline,
     borderBottomWidth: 0,
   },
-  grabber: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, marginTop: 10 },
+  grabber: { alignSelf: "center", width: 44, height: 5, borderRadius: 3, marginTop: 10 },
 });

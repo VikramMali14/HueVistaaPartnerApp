@@ -1,4 +1,3 @@
-import Feather from "@expo/vector-icons/Feather";
 import {
   createContext,
   useCallback,
@@ -12,8 +11,9 @@ import {
 import { Animated, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { hairline, motion, useTheme } from "@/theme";
+import { dark, lift, motion, useTheme } from "@/theme";
 
+import { Icon } from "./Icon";
 import { Text } from "./Text";
 import { useReducedMotion } from "./use-reduced-motion";
 
@@ -53,7 +53,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 function ToastView({ message, tone, onDone }: { message: string; tone: ToastTone; onDone: () => void }) {
-  const { colors, radius } = useTheme();
+  const { radius } = useTheme();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   // An animated value is created once and kept for the toast's life.
@@ -68,7 +68,8 @@ function ToastView({ message, tone, onDone }: { message: string; tone: ToastTone
   }, [appear, onDone, reduced]);
 
   const icon = tone === "success" ? "check-circle" : tone === "error" ? "alert-circle" : "info";
-  const iconColor = tone === "success" ? colors.successText : tone === "error" ? colors.dangerText : colors.fgSoft;
+  // Always the dark panel, in both themes: it stands clear of any page it lands on.
+  const iconColor = tone === "success" ? dark.successText : tone === "error" ? dark.dangerText : dark.accentText;
 
   return (
     <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, styles.layer]}>
@@ -80,15 +81,15 @@ function ToastView({ message, tone, onDone }: { message: string; tone: ToastTone
           {
             marginTop: insets.top + 12,
             borderRadius: radius.md,
-            backgroundColor: colors.surfaceSoft,
-            borderColor: colors.ruleStrong,
+            backgroundColor: dark.surfaceSoft,
+            boxShadow: lift.raised,
             opacity: appear,
             transform: [{ translateY: appear.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] }) }],
           },
         ]}
       >
-        <Feather name={icon} size={18} color={iconColor} />
-        <Text variant="small" style={styles.text}>
+        <Icon name={icon} size={24} color={iconColor} />
+        <Text variant="bodyStrong" color={dark.fg} style={styles.text}>
           {message}
         </Text>
       </Animated.View>
@@ -107,16 +108,11 @@ const styles = StyleSheet.create({
   toast: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderWidth: hairline,
+    gap: 11,
+    paddingLeft: 14,
+    paddingRight: 18,
+    paddingVertical: 13,
     maxWidth: 480,
-    shadowColor: "#000",
-    shadowOpacity: 0.25,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 6,
   },
   text: { flexShrink: 1 },
 });

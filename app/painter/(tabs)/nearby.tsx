@@ -1,4 +1,3 @@
-import Feather from "@expo/vector-icons/Feather";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
@@ -9,7 +8,7 @@ import { nearbyApi } from "@/api/endpoints/nearby";
 import { painterApi, type PainterProfile } from "@/api/endpoints/painter";
 import { keys } from "@/api/query-keys";
 import { useSession } from "@/auth/session";
-import { Banner, Button, Card, ErrorState, Screen, Skeleton, Switch, Text, TextField, useToast } from "@/components/ui";
+import { Banner, Button, Card, ErrorState, Icon, Screen, Skeleton, Switch, Text, TextField, useToast } from "@/components/ui";
 import { PainterCardBody } from "@/features/nearby/NearbyCards";
 import { cityLine, isPin, pinDigits } from "@/features/nearby/nearby";
 import { useWorkAreas } from "@/features/nearby/use-nearby";
@@ -365,7 +364,7 @@ function Need({ done, label, action, onPress }: { done: boolean; label: string; 
   const { colors, space } = useTheme();
   return (
     <View style={[styles.row, { gap: space.sm }]}>
-      <Feather name={done ? "check-circle" : "alert-circle"} size={18} color={done ? colors.successText : colors.accentText} />
+      <Icon name={done ? "check-circle" : "alert-circle"} size={18} color={done ? colors.successText : colors.accentText} />
       <Text variant="body" style={styles.fill}>
         {label}
       </Text>

@@ -35,7 +35,7 @@ export default function Code() {
   // Opened without a number (a stale link, or the app was restarted part-way).
   if (!isIndianMobile(phone)) {
     return (
-      <FormScreen title={t("auth.code.title")} backFallback="/phone">
+      <FormScreen icon="message" title={t("auth.code.title")} backFallback="/phone">
         <Banner tone="warning" message={t("auth.code.lost")}>
           <Button variant="secondary" block={false} label={t("auth.code.enterNumber")} onPress={() => router.replace("/phone")} />
         </Banner>
@@ -127,6 +127,7 @@ function CodeForPhone({ phone, resendAfter }: { phone: string; resendAfter: numb
 
   return (
     <FormScreen
+      icon="message"
       title={t("auth.code.title")}
       lead={t("auth.code.sentTo", { phone: `+91 ${formatMobileForDisplay(phone)}` })}
       backFallback="/phone"
@@ -156,8 +157,8 @@ function CodeForPhone({ phone, resendAfter }: { phone: string; resendAfter: numb
 
       {noAccount ? (
         <Banner tone="warning" message={t("auth.code.noAccount")} testID="code-no-account">
-          <Button variant="secondary" block={false} icon="shopping-bag" label={t("auth.code.startShop")} onPress={() => void openWebPage(webPages.shopTrial)} />
-          <Button variant="secondary" block={false} icon="award" label={t("auth.code.becomePainter")} onPress={() => void openWebPage(webPages.painterJoin)} />
+          <Button variant="secondary" block={false} icon="shop" label={t("auth.code.startShop")} onPress={() => void openWebPage(webPages.shopTrial)} />
+          <Button variant="secondary" block={false} icon="paint" label={t("auth.code.becomePainter")} onPress={() => void openWebPage(webPages.painterJoin)} />
           <Button variant="ghost" block={false} label={t("auth.code.otherNumber")} onPress={() => router.replace("/phone")} />
         </Banner>
       ) : null}

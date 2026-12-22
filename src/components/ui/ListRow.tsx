@@ -1,18 +1,25 @@
-import Feather from "@expo/vector-icons/Feather";
-import { Children, Fragment, type ComponentProps, type ReactNode } from "react";
+import { Children, Fragment, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
-import { hairline, useTheme } from "@/theme";
+import { hairline, lift, useTheme, type Hue } from "@/theme";
 
-import { Text } from "./Text";
+import { Icon, type IconName } from "./Icon";
+import { IconTile } from "./IconTile";
+import { Text, type TextTone } from "./Text";
 
 export interface ListRowProps {
   title: string;
   /** A second line under the title. */
   detail?: string;
-  /** On the right, before the chevron: "Verified", "English". */
+  /** On the right, before the chevron: "Verified", "English", "₹1,500". */
   value?: string;
-  icon?: ComponentProps<typeof Feather>["name"];
+  /** The value's colour. One with a colour is set heavier: an amount, a state worth seeing. */
+  valueTone?: TextTone;
+  icon?: IconName;
+  /** The colour of the part of the app the row is about. */
+  hue?: Hue;
+  /** In place of the icon: a face, a coin. */
+  lead?: ReactNode;
   onPress?: () => void;
   /** Press and hold (a hidden extra, like Settings' version opening the live-colour check). */
   onLongPress?: () => void;
@@ -23,15 +30,24 @@ export interface ListRowProps {
   testID?: string;
 }
 
-/** One row of a grouped list: icon, title (and detail), value, chevron. */
-export function ListRow({ title, detail, value, icon, onPress, onLongPress, tone = "default", busy = false, testID }: ListRowProps) {
-  const { colors, space } = useTheme();
-  const ink = tone === "danger" ? colors.dangerText : colors.fg;
+/** One row of a grouped list: a picture, a title (and detail), a value, a chevron. */
+export function ListRow({ title, detail, value, valueTone, icon, hue = "plain", lead, onPress, onLongPress, tone = "default", busy = false, testID }: ListRowProps) {
+  const { colors, radius, space } = useTheme();
+  const danger = tone === "danger";
   const body = (
     <>
-      {icon ? <Feather name={icon} size={20} color={tone === "danger" ? colors.dangerText : colors.fgSoft} /> : null}
+      {lead ??
+        (icon ? (
+          danger ? (
+            <View style={[styles.dangerTile, { backgroundColor: colors.dangerWash, borderRadius: radius.sm }]}>
+              <Icon name={icon} size={21} color={colors.dangerText} />
+            </View>
+          ) : (
+            <IconTile icon={icon} hue={hue} size={40} />
+          )
+        ) : null)}
       <View style={styles.text}>
-        <Text variant="body" style={{ color: ink }}>
+        <Text variant="bodyStrong" tone={danger ? "danger" : "default"}>
           {title}
         </Text>
         {detail ? (
@@ -41,14 +57,14 @@ export function ListRow({ title, detail, value, icon, onPress, onLongPress, tone
         ) : null}
       </View>
       {value ? (
-        <Text variant="small" tone="mute" numberOfLines={2} style={styles.value}>
+        <Text variant={valueTone ? "bodyStrong" : "small"} tone={valueTone ?? "mute"} numberOfLines={2} style={styles.value}>
           {value}
         </Text>
       ) : null}
       {busy ? (
         <ActivityIndicator size="small" color={colors.fgMute} />
       ) : onPress ? (
-        <Feather name="chevron-right" size={18} color={colors.fgMute} />
+        <Icon name="chevron-right" size={22} color={colors.fgMute} />
       ) : null}
     </>
   );
@@ -79,38 +95,37 @@ export function ListRow({ title, detail, value, icon, onPress, onLongPress, tone
   );
 }
 
-/** Rows on one surface, split by hairlines, with an optional heading above. */
+/** Rows on one panel, split by hairlines, with an optional heading above. */
 export function ListGroup({ title, children }: { title?: string; children: ReactNode }) {
-  const { colors, radius, space } = useTheme();
+  const { colors, radius, scheme, space } = useTheme();
   const rows = Children.toArray(children).filter(Boolean);
   return (
     <View style={{ gap: space.xs }}>
       {title ? (
-        <Text variant="label" tone="mute" accessibilityRole="header" style={{ paddingHorizontal: space.xxs }}>
+        <Text variant="title3" accessibilityRole="header">
           {title}
         </Text>
       ) : null}
-      <View
-        style={[
-          styles.group,
-          { backgroundColor: colors.surface, borderColor: colors.rule, borderRadius: radius.md },
-        ]}
-      >
-        {rows.map((row, i) => (
-          <Fragment key={i}>
-            {i > 0 ? <View style={[styles.rule, { backgroundColor: colors.rule, marginLeft: space.md }]} /> : null}
-            {row}
-          </Fragment>
-        ))}
+      {/* The lift is on a view of its own: the panel clips its rows, and would clip its shadow too. */}
+      <View style={{ borderRadius: radius.md, boxShadow: scheme === "light" ? lift.card : undefined }}>
+        <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.rule, borderRadius: radius.md }]}>
+          {rows.map((row, i) => (
+            <Fragment key={i}>
+              {i > 0 ? <View style={[styles.rule, { backgroundColor: colors.rule, marginLeft: space.md }]} /> : null}
+              {row}
+            </Fragment>
+          ))}
+        </View>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: 56, flexDirection: "row", alignItems: "center", paddingVertical: 10 },
-  text: { flex: 1, gap: 2 },
-  value: { maxWidth: "55%", textAlign: "right" },
+  row: { minHeight: 64, flexDirection: "row", alignItems: "center", paddingVertical: 11 },
+  dangerTile: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  text: { flex: 1, gap: 1 },
+  value: { maxWidth: "50%", textAlign: "right" },
   group: { borderWidth: hairline, overflow: "hidden" },
   rule: { height: hairline },
 });

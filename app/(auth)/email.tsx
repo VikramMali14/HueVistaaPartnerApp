@@ -56,6 +56,7 @@ export default function EmailSignIn() {
 
   return (
     <FormScreen
+      icon="mail"
       title={t("auth.email.title")}
       lead={t("auth.email.lead")}
       footer={

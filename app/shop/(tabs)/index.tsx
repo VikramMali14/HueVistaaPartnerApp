@@ -1,4 +1,3 @@
-import Feather from "@expo/vector-icons/Feather";
 import { useRouter } from "expo-router";
 import type { ComponentProps } from "react";
 import { StyleSheet, View } from "react-native";
@@ -6,7 +5,7 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 
 import type { ShopAlert, StaffDay, Waiting } from "@/api/endpoints/shop";
 import { useSession } from "@/auth/session";
-import { Card, ListGroup, ListRow, Pill, type PillTone, PressableScale, Screen, Skeleton, Text, useReducedMotion } from "@/components/ui";
+import { Card, Icon, type IconName, ListGroup, ListRow, Pill, type PillTone, PressableScale, Screen, Skeleton, Text, useReducedMotion } from "@/components/ui";
 import { useShop } from "@/features/shop/ShopContext";
 import { ShopGate } from "@/features/shop/ShopGate";
 import { ShopHeader } from "@/features/shop/ShopHeader";
@@ -17,7 +16,7 @@ import { openWebPage, webPages } from "@/lib/open-web";
 import { usePullToRefresh } from "@/lib/use-pull-to-refresh";
 import { hairline, useTheme } from "@/theme";
 
-type Icon = ComponentProps<typeof Feather>["name"];
+type Icon = IconName;
 
 /** The first word of a name — "Good morning, Ramesh" reads warmer than the whole of it. */
 function firstName(name: string | null | undefined): string | null {
@@ -101,7 +100,7 @@ function NeedsYou({ alert, onOpen }: { alert: ShopAlert; onOpen: (tab: "prices" 
   if (alert.openRequests > 0) {
     items.push({
       key: "prices",
-      icon: "message-circle",
+      icon: "message",
       title: alert.openRequests === 1 ? t("shop.today.questionOne") : t("shop.today.questions", { n: alert.openRequests }),
       line: newestLine(alert.newestRequest),
     });
@@ -126,7 +125,7 @@ function NeedsYou({ alert, onOpen }: { alert: ShopAlert; onOpen: (tab: "prices" 
   if (items.length === 0) {
     return (
       <View style={[styles.clear, { backgroundColor: `${colors.success}1f`, borderColor: `${colors.success}55`, borderRadius: radius.md }]} testID="needs-nothing">
-        <Feather name="check-circle" size={20} color={colors.successText} />
+        <Icon name="check-circle" size={20} color={colors.successText} />
         <Text variant="body" style={{ flex: 1 }}>
           {t("shop.today.allClear")}
         </Text>
@@ -141,10 +140,10 @@ function NeedsYou({ alert, onOpen }: { alert: ShopAlert; onOpen: (tab: "prices" 
           onPress={() => onOpen(item.key)}
           accessibilityLabel={item.line ? `${item.title}. ${item.line}` : item.title}
           testID={`needs-${item.key}`}
-          style={[styles.need, { backgroundColor: `${colors.accent}1f`, borderColor: colors.ruleBrass, borderRadius: radius.md }]}
+          style={[styles.need, { backgroundColor: `${colors.accent}1f`, borderColor: colors.ruleAccent, borderRadius: radius.md }]}
         >
           <View style={[styles.needIcon, { backgroundColor: colors.accent }]}>
-            <Feather name={item.icon} size={18} color={colors.accentOn} />
+            <Icon name={item.icon} size={18} color={colors.accentOn} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text variant="bodyStrong">{item.title}</Text>
@@ -154,7 +153,7 @@ function NeedsYou({ alert, onOpen }: { alert: ShopAlert; onOpen: (tab: "prices" 
               </Text>
             ) : null}
           </View>
-          <Feather name="chevron-right" size={20} color={colors.accentText} />
+          <Icon name="chevron-right" size={20} color={colors.accentText} />
         </PressableScale>
       ))}
     </View>
@@ -166,7 +165,7 @@ function StaffOff() {
   const { colors, radius } = useTheme();
   return (
     <View style={[styles.clear, { backgroundColor: colors.surface, borderColor: colors.rule, borderRadius: radius.md }]} testID="staff-off">
-      <Feather name="info" size={20} color={colors.fgMute} />
+      <Icon name="info" size={20} color={colors.fgMute} />
       <Text variant="body" tone="soft" style={{ flex: 1 }}>
         {t("shop.staffOff")}
       </Text>
@@ -254,7 +253,7 @@ function TodayRegister({
         <Text variant="bodyStrong" tone="accent" style={{ flex: 1 }}>
           {t("shop.today.openRegister")}
         </Text>
-        <Feather name="arrow-right" size={18} color={colors.accentText} />
+        <Icon name="arrow-right" size={18} color={colors.accentText} />
       </PressableScale>
     </Card>
   );
@@ -265,10 +264,10 @@ function OnWebsite({ alert }: { alert: ShopAlert }) {
   const { space } = useTheme();
   const rows: { id: string; icon: Icon; title: string; url: string }[] = [];
   if (alert.painterClaimsWaiting > 0) rows.push({ id: "claims", icon: "check-square", title: t("shop.today.painterClaims", { n: alert.painterClaimsWaiting }), url: webPages.shopApprovals });
-  if (alert.staffSalesWaiting > 0) rows.push({ id: "staff-sales", icon: "edit-3", title: t("shop.today.staffSales", { n: alert.staffSalesWaiting }), url: webPages.shopApprovals });
+  if (alert.staffSalesWaiting > 0) rows.push({ id: "staff-sales", icon: "edit", title: t("shop.today.staffSales", { n: alert.staffSalesWaiting }), url: webPages.shopApprovals });
   if (alert.materialListsWaiting > 0) rows.push({ id: "material", icon: "list", title: t("shop.today.materialLists", { n: alert.materialListsWaiting }), url: webPages.shopCommission });
   if (alert.paymentsNotReceived > 0) rows.push({ id: "payments", icon: "alert-circle", title: t("shop.today.paymentsNotReceived", { n: alert.paymentsNotReceived }), url: webPages.shopCommission });
-  if (alert.duesAsked > 0) rows.push({ id: "dues", icon: "dollar-sign", title: t("shop.today.duesAsked", { n: alert.duesAsked }), url: webPages.shopCommission });
+  if (alert.duesAsked > 0) rows.push({ id: "dues", icon: "rupee", title: t("shop.today.duesAsked", { n: alert.duesAsked }), url: webPages.shopCommission });
   if (alert.godownEntries > 0) rows.push({ id: "godown", icon: "package", title: t("shop.today.godown", { n: alert.godownEntries }), url: webPages.shopGodown });
   if (rows.length === 0) return null;
   return (
