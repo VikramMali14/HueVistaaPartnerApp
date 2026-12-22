@@ -37,7 +37,7 @@ def server(query):
 
 def tree():
     for _ in range(4):
-        shell("uiautomator dump /sdcard/look.xml", timeout=25)
+        shell("rm -f /sdcard/look.xml; uiautomator dump /sdcard/look.xml", timeout=25)
         xml = run("adb", "exec-out", "cat", "/sdcard/look.xml")
         if "<node" in xml:
             return xml

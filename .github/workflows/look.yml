@@ -104,13 +104,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: photos-36, apk: after, run: '', api: 36, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: photos-34, apk: after, run: '', api: 34, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: photos-30, apk: after, run: '', api: 30, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: photos-28, apk: after, run: '', api: 28, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: photos-26, apk: after, run: '', api: 26, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: twice-before-34, apk: after, run: '51112551941', api: 34, image: google_apis, plan: twice, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: twice-before-30, apk: after, run: '51112551941', api: 30, image: google_apis, plan: twice, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: photos-28-scene, apk: after, run: '', api: 28, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back virtualscene -camera-front emulated' }
+          - { name: photos-28-small, apk: after, run: '', api: 28, image: google_apis, plan: photos, buttons: 0, hard: '-memory 2048 -cores 2 -camera-back emulated -camera-front none' }
+          - { name: photos-28-none, apk: after, run: '', api: 28, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back none -camera-front none' }
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
