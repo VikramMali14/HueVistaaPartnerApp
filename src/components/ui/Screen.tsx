@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import {
-  KeyboardAvoidingView,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -12,6 +11,7 @@ import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 
 import { hairline, useTheme } from "@/theme";
 
+import { KeyboardRoom } from "./KeyboardRoom";
 import { OfflineBanner } from "./OfflineBanner";
 
 export interface ScreenProps {
@@ -83,9 +83,7 @@ export function Screen({
       edges={edges}
       style={[styles.fill, { backgroundColor: deep ? colors.bgDeep : colors.bg }]}
     >
-      {/* Android draws edge-to-edge (Expo SDK 54+), so the window no longer resizes for
-          the keyboard by itself — both platforms need the padding behaviour. */}
-      <KeyboardAvoidingView style={styles.fill} behavior="padding">
+      <KeyboardRoom style={styles.fill}>
         {offlineBanner ? <OfflineBanner /> : null}
         {body}
         {footer ? (
@@ -93,7 +91,7 @@ export function Screen({
             {footer}
           </View>
         ) : null}
-      </KeyboardAvoidingView>
+      </KeyboardRoom>
     </SafeAreaView>
   );
 }

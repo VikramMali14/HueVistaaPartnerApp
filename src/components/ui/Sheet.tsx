@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { t } from "@/i18n";
 import { hairline, motion, useTheme } from "@/theme";
 
+import { useKeyboardTop } from "./KeyboardRoom";
 import { Text } from "./Text";
 import { useReducedMotion } from "./use-reduced-motion";
 
@@ -18,13 +19,17 @@ export interface SheetProps {
 
 /**
  * A bottom sheet: the page dims, the panel rises with a grabber. Tapping outside or the
- * phone's back button closes it. Tall content scrolls inside, up to 85% of the screen.
+ * phone's back button closes it. Tall content scrolls inside, up to 85% of the screen. With a
+ * field in it, it stands on the keyboard.
  */
 export function Sheet({ visible, onClose, title, children, testID }: SheetProps) {
   const { colors, radius, space } = useTheme();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const [shown] = useState(() => new Animated.Value(0));
+  const keyboard = useKeyboardTop();
+  const [height, setHeight] = useState(0);
+  const up = keyboard !== null && height > keyboard;
 
   useEffect(() => {
     if (!visible) return;
@@ -41,7 +46,7 @@ export function Sheet({ visible, onClose, title, children, testID }: SheetProps)
       statusBarTranslucent
       navigationBarTranslucent
     >
-      <View style={styles.fill} testID={testID}>
+      <View style={styles.fill} onLayout={(e) => setHeight(e.nativeEvent.layout.height)} testID={testID}>
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim, opacity: shown }]}>
           <Pressable
             style={styles.fill}
@@ -59,7 +64,9 @@ export function Sheet({ visible, onClose, title, children, testID }: SheetProps)
               borderColor: colors.rule,
               borderTopLeftRadius: radius.lg,
               borderTopRightRadius: radius.lg,
-              paddingBottom: insets.bottom + space.md,
+              bottom: up ? height - keyboard : 0,
+              maxHeight: up ? keyboard - insets.top - space.xs : "85%",
+              paddingBottom: (up ? 0 : insets.bottom) + space.md,
               transform: [{ translateY: shown.interpolate({ inputRange: [0, 1], outputRange: [320, 0] }) }],
             },
           ]}
@@ -89,8 +96,6 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 0,
     right: 0,
-    bottom: 0,
-    maxHeight: "85%",
     borderWidth: hairline,
     borderBottomWidth: 0,
   },

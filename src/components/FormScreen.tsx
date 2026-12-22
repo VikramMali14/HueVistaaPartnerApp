@@ -1,8 +1,8 @@
 import type { Href } from "expo-router";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Keyboard, View } from "react-native";
+import { useState, type ReactNode } from "react";
+import { View } from "react-native";
 
-import { BackButton, IconTile, Screen, Text, type IconName } from "@/components/ui";
+import { BackButton, IconTile, Screen, Text, useKeyboardTop, type IconName } from "@/components/ui";
 import { useTheme, type Hue } from "@/theme";
 
 export interface FormScreenProps {
@@ -72,30 +72,10 @@ export function FormScreen({ title, lead, icon, hue = "points", children, after,
  * keyboard goes: the smaller form fits again, and the page would jump to and fro.
  */
 function useCrowded() {
+  const keyboard = useKeyboardTop() !== null;
+  const [room, onRoom] = useState(0);
+  const [form, onForm] = useState(0);
   const [crowded, setCrowded] = useState(false);
-  const now = useRef<Room>({ keyboard: false, room: 0, form: 0 });
-
-  const note = useCallback((change: Partial<Room>) => {
-    now.current = { ...now.current, ...change };
-    const { keyboard, room, form } = now.current;
-    setCrowded((was) => keyboard && (was || form > room));
-  }, []);
-
-  useEffect(() => {
-    const up = Keyboard.addListener("keyboardDidShow", () => note({ keyboard: true }));
-    const down = Keyboard.addListener("keyboardDidHide", () => note({ keyboard: false }));
-    return () => {
-      up.remove();
-      down.remove();
-    };
-  }, [note]);
-
-  return { crowded, onRoom: (room: number) => note({ room }), onForm: (form: number) => note({ form }) };
-}
-
-/** Is the keyboard up; how tall the scrolling part is; how tall the form in it. */
-interface Room {
-  keyboard: boolean;
-  room: number;
-  form: number;
+  if (crowded ? !keyboard : keyboard && room > 0 && form > room) setCrowded(!crowded);
+  return { crowded, onRoom, onForm };
 }

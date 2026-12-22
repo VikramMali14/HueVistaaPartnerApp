@@ -2,7 +2,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useIsFocused, type Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -10,6 +10,7 @@ import { hairline, useTheme, type Hue } from "@/theme";
 
 import { BackButton } from "./BackButton";
 import { Icon, type IconName } from "./Icon";
+import { KeyboardRoom } from "./KeyboardRoom";
 import { OfflineBanner } from "./OfflineBanner";
 import { Text } from "./Text";
 import { useReducedMotion } from "./use-reduced-motion";
@@ -86,9 +87,7 @@ export function ColourScreen({
   return (
     <View style={[styles.fill, { backgroundColor: colors.bg }]} testID={testID}>
       {focused ? <StatusBar style={h.blockOn === "#ffffff" ? "light" : "dark"} /> : null}
-      {/* Android draws edge to edge, so the window no longer resizes for the keyboard by itself:
-          both platforms need the padding behaviour. */}
-      <KeyboardAvoidingView style={styles.fill} behavior="padding">
+      <KeyboardRoom style={styles.fill}>
         <ScrollView
           style={styles.fill}
           contentContainerStyle={[styles.scroll, { paddingBottom: (tab || footer ? 0 : insets.bottom) + space.xl }]}
@@ -170,7 +169,7 @@ export function ColourScreen({
             {footer}
           </View>
         ) : null}
-      </KeyboardAvoidingView>
+      </KeyboardRoom>
     </View>
   );
 }
