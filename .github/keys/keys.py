@@ -34,7 +34,7 @@ def wrong_then_right(tag, right, field):
     notes.append(f"{tag}: a wrong code: {watch(4)}")
     shot(f"{tag}-2-wrong")
     xml = tree()
-    if "Incorrect code. 4 attempts left." not in xml:
+    if "Incorrect code. 4 attempts left." not in xml and "कोड गलत है। 4 बार" not in xml:
         notes.append(f"{tag}: it DOESN'T say that the code was wrong")
     n = next((m.group(0) for m in re.finditer(r"<node [^>]*>", xml) if tid(field) in m.group(0)), "")
     notes.append(f"{tag}: the field then: " + " ".join(re.findall(r'(?:text|content-desc|enabled|focused)="[^"]*"', n)))
@@ -45,8 +45,8 @@ def wrong_then_right(tag, right, field):
         notes.append(f"{tag}: after the right code, {right} ISN'T there")
 
 
-def number(tag, digits):
-    fresh(tag, False)
+def number(tag, digits, hindi=False):
+    fresh(tag, hindi)
     tap(tid("welcome-mobile"))
     there(tid("phone-input"))
     time.sleep(1.5)
@@ -109,11 +109,23 @@ def nobody_there():
         notes.append("none: the way on is out of sight")
 
 
+def short_phone(tag):
+    number(tag, "9876543210", True)
+    wrong_then_right(tag, tid("painter-scan"), "code-input")
+
+
 server("launch=1&books=0&photo=1&listed=1&certified=1&empty=0&store=0&sides=0")
 step("in", signing_in)
 step("number", change_number)
 step("sheet", sheet_code)
 step("mail", emailed)
 step("none", nobody_there)
+small()
+step("short", lambda: short_phone("short"))
+shell("settings put system font_scale 1.3")
+time.sleep(3)
+step("short-large", lambda: short_phone("short-large"))
+shell("settings put system font_scale 1.0")
+big()
 notes.append("crash: " + (shell("logcat -b crash -d | tail -30").strip()[:1200] or "none"))
 report()
