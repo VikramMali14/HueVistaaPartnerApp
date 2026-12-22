@@ -26,7 +26,9 @@ export default function Welcome() {
   const focused = useIsFocused();
   const enter = (i: number) => (reduced ? undefined : FadeInDown.delay(80 + i * 90).duration(420));
   const block = hues.points;
-  // On a narrow phone the logo and the switch only just share a line: the switch's own word is sign enough.
+  // The logo and the switch share a line. Short of width the switch goes without its picture, its own
+  // word is sign enough, and then the logo is smaller too.
+  const tight = width < 400;
   const narrow = width < 380;
   // The deck has the block to itself: nearly a phone's width, and never so tall it pushes the words off.
   const deck = Math.min(width * 0.94, height * 0.52, 460);
@@ -49,7 +51,7 @@ export default function Welcome() {
               hitSlop={6}
               style={({ pressed }) => [styles.language, { borderRadius: radius.pill, backgroundColor: block.blockGlass, opacity: pressed ? 0.6 : 1 }]}
             >
-              {narrow ? null : <Icon name="language" size={19} color={block.blockOn} />}
+              {tight ? null : <Icon name="language" size={19} color={block.blockOn} />}
               <Text variant="smallStrong" color={block.blockOn}>
                 {t("auth.welcome.otherLanguage")}
               </Text>

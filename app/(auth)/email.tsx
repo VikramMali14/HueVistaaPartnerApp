@@ -59,12 +59,8 @@ export default function EmailSignIn() {
       icon="mail"
       title={t("auth.email.title")}
       lead={t("auth.email.lead")}
-      footer={
-        <>
-          <Button label={t("auth.email.submit")} onPress={submit} loading={busy} disabled={!email.trim() || !password} testID="email-submit" />
-          <Button variant="ghost" label={t("auth.email.useMobile")} onPress={() => router.replace("/phone")} />
-        </>
-      }
+      footer={<Button label={t("auth.email.submit")} onPress={submit} loading={busy} disabled={!email.trim() || !password} testID="email-submit" />}
+      footerMore={<Button variant="ghost" label={t("auth.email.useMobile")} onPress={() => router.replace("/phone")} testID="email-use-mobile" />}
     >
       <TextField
         label={t("fields.email")}

@@ -41,6 +41,11 @@ export default function TypeCode() {
       lead={t("painter.typeCode.lead")}
       backFallback="/painter/scan"
       footer={<Button label={t("painter.typeCode.check")} onPress={check} testID="type-code-check" />}
+      after={
+        <View style={{ alignItems: "center" }}>
+          <BoardPicture width={170} point="code" />
+        </View>
+      }
     >
       <TextField
         label={t("painter.typeCode.label")}
@@ -60,9 +65,6 @@ export default function TypeCode() {
         error={error}
         testID="type-code-field"
       />
-      <View style={{ alignItems: "center" }}>
-        <BoardPicture width={170} point="code" />
-      </View>
     </FormScreen>
   );
 }

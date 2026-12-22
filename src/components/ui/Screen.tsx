@@ -38,6 +38,8 @@ export interface ScreenProps {
   refreshing?: boolean;
   /** Off while a finger is on something that drags inside the page — a map — so the page holds still. */
   scrollEnabled?: boolean;
+  /** How tall the scrolling part is, each time that changes: with the keyboard up it is far shorter. */
+  onRoom?: (height: number) => void;
 }
 
 /** The page: warm background, safe areas, optional scroll, keyboard avoidance. */
@@ -53,6 +55,7 @@ export function Screen({
   onRefresh,
   refreshing = false,
   scrollEnabled = true,
+  onRoom,
 }: ScreenProps) {
   const { colors, space } = useTheme();
   const gutter = padded ? { paddingHorizontal: space.gutter } : null;
@@ -62,6 +65,7 @@ export function Screen({
       contentContainerStyle={[styles.scrollContent, gutter, contentStyle]}
       keyboardShouldPersistTaps="handled"
       scrollEnabled={scrollEnabled}
+      onLayout={onRoom ? (e) => onRoom(e.nativeEvent.layout.height) : undefined}
       refreshControl={
         onRefresh ? (
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.fgMute} colors={[colors.accent]} />

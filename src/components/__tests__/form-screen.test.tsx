@@ -1,0 +1,84 @@
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { DeviceEventEmitter, ScrollView, View } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import { FormScreen } from "../FormScreen";
+import { Button, Text } from "../ui";
+
+jest.mock("expo-router", () => ({ useRouter: () => ({ canGoBack: () => true, back: jest.fn(), replace: jest.fn() }) }));
+
+const insets = { frame: { x: 0, y: 0, width: 393, height: 851 }, insets: { top: 48, left: 0, right: 0, bottom: 24 } };
+
+const show = () =>
+  render(
+    <SafeAreaProvider initialMetrics={insets}>
+      <FormScreen
+        icon="mail"
+        title="Sign in with email"
+        lead="The email and password of your account."
+        footer={<Button label="Sign in" onPress={() => {}} />}
+        footerMore={<Button variant="ghost" label="Sign in with mobile number" onPress={() => {}} />}
+        after={<View testID="after" />}
+      >
+        <Text>Fields</Text>
+      </FormScreen>
+    </SafeAreaProvider>,
+  );
+
+const layout = (height: number) => ({ nativeEvent: { layout: { x: 0, y: 0, width: 353, height } } });
+const form = (height: number) => fireEvent(screen.getByTestId("form-body"), "layout", layout(height));
+const room = (height: number) => fireEvent(screen.UNSAFE_getByType(ScrollView), "layout", layout(height));
+const keyboard = (up: boolean) =>
+  act(async () => {
+    const at = { screenX: 0, screenY: up ? 546 : 851, width: 393, height: up ? 305 : 0 };
+    DeviceEventEmitter.emit(up ? "keyboardDidShow" : "keyboardDidHide", { duration: 0, easing: "keyboard", startCoordinates: at, endCoordinates: at });
+  });
+
+describe("a form over the keyboard", () => {
+  it("has its picture and its second way on while there is room", async () => {
+    show();
+    form(480);
+    room(670);
+    expect(screen.getByTestId("form-picture")).toBeOnTheScreen();
+    expect(screen.getByText("Sign in with mobile number")).toBeOnTheScreen();
+
+    // The keyboard comes, and the form still fits over it.
+    await keyboard(true);
+    room(500);
+    expect(screen.getByTestId("form-picture")).toBeOnTheScreen();
+    expect(screen.getByText("Sign in with mobile number")).toBeOnTheScreen();
+  });
+
+  it("gives them up when the fields would go behind the button, and brings them back after", async () => {
+    show();
+    form(480);
+    room(670);
+    await keyboard(true);
+    room(360);
+    expect(screen.queryByTestId("form-picture")).toBeNull();
+    expect(screen.queryByText("Sign in with mobile number")).toBeNull();
+    // What the page is for stays: its name, its fields, its button, and what follows them.
+    for (const kept of ["Sign in with email", "Fields", "Sign in"]) expect(screen.getByText(kept)).toBeOnTheScreen();
+    expect(screen.getByTestId("after")).toBeOnTheScreen();
+
+    // It fits again now, and holds still all the same.
+    form(390);
+    room(420);
+    expect(screen.queryByTestId("form-picture")).toBeNull();
+
+    await keyboard(false);
+    expect(screen.getByTestId("form-picture")).toBeOnTheScreen();
+    expect(screen.getByText("Sign in with mobile number")).toBeOnTheScreen();
+  });
+
+  it("makes room for a message that comes while the keyboard is up", async () => {
+    show();
+    form(480);
+    room(670);
+    await keyboard(true);
+    room(500);
+    expect(screen.getByTestId("form-picture")).toBeOnTheScreen();
+    form(620);
+    expect(screen.queryByTestId("form-picture")).toBeNull();
+  });
+});
