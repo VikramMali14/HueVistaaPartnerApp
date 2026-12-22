@@ -97,6 +97,7 @@
     "plugins": [
       "expo-router",
       "./plugins/with-measured-text",
+      "./plugins/with-phone-buttons",
       [
         "expo-splash-screen",
         {
