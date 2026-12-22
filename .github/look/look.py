@@ -272,7 +272,7 @@ def pdf_sent(tag, closed):
     shot(f"{tag}-sent-{how}")
 
 
-def camera(tag):
+def scanner(tag):
     shell(f"pm grant {PKG} android.permission.CAMERA")
     go("painter/scan", f"{tag}-scan", 4)
 
@@ -749,29 +749,66 @@ def back_in_app(tag, before, comes):
         notes.append(f"{tag}: it says " + words(xml)[:420])
 
 
+def questions(refuse=None):
+    """The phone's own questions: yes to this app's, but for the one refused, and no to the camera app's."""
+    for _ in range(7):
+        xml = tree()
+        said = words(xml)
+        if "HueVistaa Partner" in said and ("Allow" in said or "allow" in said) and not box(xml, tid(CARD)):
+            no = refuse and refuse in said
+            notes.append(("refused: " if no else "allowed: ") + said[:120])
+            tap(first(xml, 'text="DENY"', 'text="Deny"', "t allow") if no else first(xml, "While using the app", 'text="Allow"', 'text="ALLOW"'), wait=2)
+            continue
+        ask = first(xml, 'text="Next"', 'text="NEXT"', 'text="Skip"', 'text="Got it"', 'text="GOT IT"', 'text="No thanks"', "t allow", 'text="DENY"', 'text="Deny"')
+        if not ask:
+            return
+        tap(ask, wait=2)
+
+
+def refused(tag, what):
+    """The camera not allowed: what the card says, and where its button goes."""
+    go("painter/card")
+    bring(CARD)
+    tap(tid(CARD), wait=3)
+    questions(what)
+    time.sleep(1)
+    there(tid("card-camera-off"), 15)
+    shot(f"{tag}-says")
+    tap(tid("card-open-settings"), wait=3)
+    notes.append(f"{tag}: the button opens " + words(tree())[:260])
+    shot(f"{tag}-settings")
+    shell("input keyevent 4")
+    time.sleep(2)
+    notes.append(f"{tag}: back on " + ("the card" if box(tree(), tid(CARD)) else "ANOTHER page"))
+
+
 def camera(tag, how, cancel=False):
     before = len(seen(PHOTO))
     go("painter/card")
     bring(CARD)
-    tap(tid(CARD), wait=3)
-    allow = first(tree(), "While using the app", 'text="Allow"', 'text="ALLOW"')
-    if allow:
-        tap(allow, wait=4)
-    for _ in range(5):
-        ask = first(tree(), 'text="Next"', 'text="NEXT"', 'text="Skip"', 'text="Got it"', 'text="GOT IT"', 'text="No thanks"', "t allow", 'text="DENY"', 'text="Deny"')
-        if not ask:
-            break
-        tap(ask, wait=2)
+    tap(tid(CARD), wait=4)
+    questions()
+    xml = tree()
+    notes.append(f"{tag}: one press, and there is " + ("the card still" if box(xml, tid(CARD)) else "the camera"))
     if how:
         close_app(tag, how)
     if cancel:
         shell("input keyevent 4")
     else:
-        xml = tree()
-        tap(first(xml, "id/shutter_button", 'content-desc="Shutter"', 'content-desc="Take photo"') or "id/shutter_button", wait=4)
-        xml = tree()
+        knob = first(tree(), "id/shutter_button", 'content-desc="Shutter"', 'content-desc="Take photo"')
+        if knob:
+            tap(knob, wait=4)
+        else:
+            notes.append(f"{tag}: no shutter in: " + words(tree())[:160])
+            shell("input keyevent 27")
+            time.sleep(4)
         shot(f"{tag}-taken")
-        tap(first(xml, "id/done_button", 'content-desc="Done"') or "id/done_button", wait=0)
+        yes = first(tree(), "id/done_button", 'content-desc="Done"')
+        if yes:
+            tap(yes, wait=0)
+        else:
+            notes.append(f"{tag}: no tick in: " + words(tree())[:160])
+            shell("input tap 540 1880")
     back_in_app(tag, before, not cancel)
     shell("wm density reset")
     time.sleep(1)
@@ -787,19 +824,31 @@ def library(tag, how):
         close_app(tag, how)
     xml = tree()
     shot(f"{tag}-picker")
-    want = first(xml, 'content-desc="Photo taken', "Photo taken", "portrait")
-    if want:
-        tap(want, wait=1)
-    else:
-        for m in re.finditer(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
-            x1, y1, x2, y2 = map(int, m.groups())
-            if y1 > 300 and 200 <= x2 - x1 <= 560 and abs((x2 - x1) - (y2 - y1)) < 40:
-                shell(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
-                break
-        time.sleep(1)
-    more = first(tree(), 'text="Done"', 'text="Add"', 'text="Select"', 'text="OPEN"', 'text="Open"', 'text="SELECT"')
-    if more:
-        tap(more, wait=0)
+    nodes = [re.sub(r' (index|checkable|checked|focused|scrollable|password|NAF|package|text)="[^"]*"', "", n) for n in re.findall(r"<node [^>]*[Pp](?:ortrait|hoto taken)[^>]*>", xml)]
+    notes.append(f"{tag} list: " + " ## ".join(nodes)[:620])
+    for way in range(4):
+        b = first(xml, 'content-desc="Photo taken', "Photo taken", "portrait")
+        if not b:
+            break
+        x1, y1, x2, y2 = box(xml, b)
+        x, y = (x1 + x2) // 2, (y1 + y2) // 2
+        if way == 0:
+            shell(f"input tap {x} {y}")
+        elif way == 1:
+            shell(f"input tap {x1 + (x2 - x1) // 4} {y1 + (y2 - y1) * 3 // 4}")
+        elif way == 2:
+            shell(f"input swipe {x} {y} {x} {y} 90")
+        else:
+            shell("input keyevent 61 61 61 20 66")
+        time.sleep(3)
+        xml = tree()
+        more = first(xml, 'text="Done"', 'text="Add"', 'text="Select"', 'text="OPEN"', 'text="Open"', 'text="SELECT"')
+        if more:
+            tap(more, wait=1)
+            xml = tree()
+        if not first(xml, "Photo taken", "portrait"):
+            notes.append(f"{tag}: chosen the way {way}")
+            break
     back_in_app(tag, before, how != "app")
     copies(tag)
 
@@ -809,13 +858,16 @@ def photos():
     server("launch=1&books=0&photo=0&listed=1&certified=1&empty=0&store=0")
     portrait()
     start("ph", False)
-    step("library", lambda: library("ph-library", None))
+    old = int(shell("getprop ro.build.version.sdk").strip() or 99) < 29
+    step("refused", lambda: refused("ph-refused", "files" if old else "HueVistaa"))
     step("camera", lambda: camera("ph-camera", None))
-    step("camera-app", lambda: camera("ph-camera-app", "app"))
-    step("camera-app-cancel", lambda: camera("ph-camera-app-cancel", "app", cancel=True))
-    step("library-app", lambda: library("ph-library-app", "app"))
+    step("library", lambda: library("ph-library", None))
     step("camera-page", lambda: camera("ph-camera-page", "page"))
     step("camera-after", lambda: camera("ph-camera-after", None))
+    step("library-page", lambda: library("ph-library-page", "page"))
+    step("library-after", lambda: library("ph-library-after", None))
+    step("camera-app", lambda: camera("ph-camera-app", "app"))
+    step("camera-app-cancel", lambda: camera("ph-camera-app-cancel", "app", cancel=True))
     # Opened again later, there is nothing left to go back to.
     shell(f"am force-stop {PKG}")
     shell(f"am start -W -n {PKG}/.MainActivity")
@@ -923,9 +975,9 @@ def main(plan):
             step(f"more-{name}", lambda p=path, n=name, s=screens: scrolled("hi-big", p, n, s))
         small()
         step("scan-ask", lambda: go("painter/scan", "hi-small-scan-ask", 3))
-        step("scan-small", lambda: camera("hi-small"))
+        step("scan-small", lambda: scanner("hi-small"))
         big()
-        step("scan-big", lambda: camera("hi-big"))
+        step("scan-big", lambda: scanner("hi-big"))
         step("pdf", lambda: pdf("hi-big"))
         step("sent-running", lambda: pdf_sent("hi-big", False))
         step("sent-closed", lambda: pdf_sent("hi-big", True))

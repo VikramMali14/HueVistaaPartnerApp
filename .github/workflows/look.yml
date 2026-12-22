@@ -97,8 +97,8 @@ jobs:
           - { name: photos-36, apk: after, api: 36, image: google_apis, plan: photos, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
           - { name: photos-30, apk: after, api: 30, image: google_apis, plan: photos, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
           - { name: photos-26, apk: after, api: 26, image: google_apis, plan: photos, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: words-24, apk: after, api: 24, image: default, plan: words, hard: '-memory 2048 -cores 2 -camera-back none' }
-          - { name: words-25, apk: after, api: 25, image: google_apis, plan: words, hard: '-memory 2048 -cores 2 -camera-back none' }
+          - { name: doing-33, apk: after, api: 33, image: google_apis, plan: doing, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: day-34, apk: after, api: 34, image: google_apis, plan: day, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
     env:
       GH_TOKEN: ${{ github.token }}
     steps:

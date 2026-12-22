@@ -27,6 +27,7 @@ try:
     n = json.load(open("notes.json"))
     for k, v in n.items():
         text = (json.dumps(v, ensure_ascii=False) if not isinstance(v, str) else v).replace("%", "%25").replace("\r", "").replace("\n", "%0A")
-        print(f"::notice title={k} {tag}::{text[:3500] or 'none'}")
+        for part in range(0, min(max(len(text), 1), 10200), 3400):
+            print(f"::notice title={k} {tag} {part // 3400}::{text[part:part + 3400] or 'none'}")
 except FileNotFoundError:
     print("::error::no notes")
