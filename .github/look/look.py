@@ -886,6 +886,14 @@ def feet(tag):
     shell("input keyevent 4")
     time.sleep(1)
     go("painter/scan", f"{tag}-scan", 4)
+    # The phone goes dark with the app open, and light again, and nobody touches the app.
+    go("painter/points-rules")
+    shell("cmd uimode night yes")
+    time.sleep(3)
+    shot(f"{tag}-went-dark")
+    shell("cmd uimode night no")
+    time.sleep(3)
+    shot(f"{tag}-went-light")
     shell("cmd uimode night yes")
     time.sleep(2)
     for path, name in (("painter", "home"), ("painter/card", "card"), ("painter/points-rules", "rules")):
@@ -895,6 +903,11 @@ def feet(tag):
     tap(tid("settings-sign-out"), wait=1.5)
     shot(f"{tag}-dark-sheet")
     shell("input keyevent 4")
+    # Opened from nothing on a phone that is dark already.
+    shell(f"am force-stop {PKG}")
+    shell(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(6)
+    shot(f"{tag}-dark-opened")
     shell("cmd uimode night no")
     time.sleep(2)
     go("painter", f"{tag}-light-again")
