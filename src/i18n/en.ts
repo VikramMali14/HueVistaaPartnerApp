@@ -135,16 +135,20 @@ export const en = {
       verifying: "Checking…",
       lost: "We don't know which number this code is for. Enter your number again.",
       enterNumber: "Enter your number",
-      // shopSignupRequired: no shop and no painter behind the number. Nothing was opened.
-      noAccount: "No shop or painter account uses this number yet.",
-      startShop: "Start a free trial for your shop",
-      becomePainter: "Join HueVistaa as a painter",
       otherNumber: "Use another number",
       // 409 PHONE_ON_UNCONFIRMED_ACCOUNT: the code was right, but the number is on another account.
       unconfirmedElsewhere:
         "This number is already on a HueVistaa account that hasn't confirmed it yet. Sign in with that account's email and password, then confirm the number from your profile.",
       useEmail: "Sign in with email",
       notMine: "This isn't my account — continue",
+    },
+    // 404 PHONE_NOT_REGISTERED before a code is texted, or shopSignupRequired after it: nothing was opened.
+    noAccount: {
+      message: "No painter or shop account uses this number yet. Make one on our website, then sign in here.",
+      painter: "Join as a painter",
+      shop: "Open a free shop account",
+      // Under the website, for whoever comes back from it.
+      back: "Made your account? Press Send code to sign in.",
     },
     email: {
       title: "Sign in with email",

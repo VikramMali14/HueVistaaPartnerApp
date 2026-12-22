@@ -8,8 +8,12 @@ import type { AuthResponse, PhoneCodeSent, PhoneMoveResponse, UserProfile, Verif
 const open = { auth: false } as const;
 
 export const authApi = {
-  /** The same answer whether or not the number has an account — never implies either. */
-  phoneStart: (phone: string) => api.request<PhoneCodeSent>("api/auth/phone/start", { ...open, body: { phone } }),
+  /**
+   * Text a code. This app only signs people in (`purpose: "signin"`, as the websites' sign-in pages
+   * send it): a number no account holds is refused, 404 PHONE_NOT_REGISTERED, and nothing is texted.
+   * A server from before that texts every number.
+   */
+  phoneStart: (phone: string) => api.request<PhoneCodeSent>("api/auth/phone/start", { ...open, body: { phone, purpose: "signin" } }),
 
   /**
    * Always sent with `intent: "shop"`, as the partner website sends it: a number with no shop or
@@ -17,11 +21,11 @@ export const authApi = {
    * answers `shopSignupRequired`. A painter's or a shop's number signs in; a shop on a new phone is
    * asked for its emailed code first (`emailCodeRequired`), unless `deviceToken` says this phone
    * confirmed one lately. A number held unconfirmed by another account answers 409
-   * PHONE_ON_UNCONFIRMED_ACCOUNT and leaves the code unspent; sent again with `notMyAccount`, the
-   * number comes off that account.
+   * PHONE_ON_UNCONFIRMED_ACCOUNT and leaves the code unspent; sent again with `notMyAccount`, it is
+   * a number without an account: PHONE_NOT_REGISTERED, and the website is where they make their own.
    */
   phoneVerify: (body: { phone: string; code: string; deviceToken?: string; notMyAccount?: boolean }) =>
-    api.request<AuthResponse>("api/auth/phone/verify", { ...open, body: { ...body, intent: "shop" } }),
+    api.request<AuthResponse>("api/auth/phone/verify", { ...open, body: { ...body, intent: "shop", purpose: "signin" } }),
 
   /** Email and password. A shop on a new phone answers emailCodeRequired; an admin, twoFactorRequired. */
   login: (body: { email: string; password: string; deviceToken?: string }) =>

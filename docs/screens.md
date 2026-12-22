@@ -5,14 +5,18 @@
 - **Welcome:** the shade card fanned open, what the app is for a painter and for a shop, one way in,
   and the language switch. Nobody picks a side here; the account they sign in to decides it. A new
   painter is sent to the painter website to make their account.
-- **Your mobile number**, then **Enter the code** (`intent: "shop"`). Every outcome is handled:
+- **Your mobile number**, then **Enter the code** (`intent: "shop"`, `purpose: "signin"`). Every
+  outcome is handled:
+  - a number no account holds is texted nothing. The first of the two pages says so, and its button
+    becomes **Join as a painter**, with **Open a free shop account** under it, both on the website
+    (`NoAccount.tsx`). Whoever comes back finds the number still there, and **Send code** again;
   - the account signs in and opens its side;
   - a shop on a new phone is sent to **Check your email**, when the server asks for that code
     (`SHOP_EMAIL_CODE_ENABLED`, off unless it is set);
-  - no shop or painter behind the number gets the shop's free trial and joining as a painter, on
-    the website;
-  - somebody at a shop's counter, a homeowner or an admin is told where they belong, with nothing
-    kept;
+  - a homeowner's own account, with no shop or painter behind it, gets the same two ways on, after
+    the code;
+  - somebody at a shop's counter, an admin, or a homeowner who signs in with email is told where
+    they belong, with nothing kept;
   - a number held unconfirmed by another account gets **Sign in with email** or **This isn't my
     account — continue**.
 - **Sign in with email:** the same outcomes.

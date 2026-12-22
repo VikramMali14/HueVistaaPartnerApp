@@ -11,6 +11,11 @@ export function isPhoneOnUnconfirmedAccount(err: unknown): boolean {
   return isApiError(err) && err.code === "PHONE_ON_UNCONFIRMED_ACCOUNT";
 }
 
+/** Signing in with a mobile number no account holds (404). Nothing was texted, and nothing opened. */
+export function isPhoneNotRegistered(err: unknown): boolean {
+  return isApiError(err) && err.code === "PHONE_NOT_REGISTERED";
+}
+
 /**
  * Confirming a mobile: the number already signs in to a separate customer account — almost always
  * the painter's own — which can be moved into this account's customer profile with a code (409).

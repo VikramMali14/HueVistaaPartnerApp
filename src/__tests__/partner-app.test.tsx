@@ -235,6 +235,59 @@ describe("signing in", () => {
     expect(mockSecure["hvp.refresh"]).toBe("refresh-1");
   });
 
+  it("says at once that nobody has an account with a number, and leads a painter to the page that makes one", async () => {
+    mockAuth.phoneStart.mockRejectedValueOnce(
+      new ApiError("http", 404, "This mobile number isn't registered with HueVistaa yet. Create your account first, then sign in.", undefined, "PHONE_NOT_REGISTERED"),
+    );
+    renderRouter("./app", { initialUrl: "/phone" });
+
+    await waitFor(() => expect(screen.getByTestId("phone-input")).toBeTruthy());
+    fireEvent.changeText(screen.getByTestId("phone-input"), "9811122233");
+    fireEvent.press(screen.getByTestId("phone-send"));
+    await waitFor(() => expect(screen.getByTestId("no-account")).toBeTruthy());
+    // No code was texted, so there is no page to type one into.
+    expect(screen).toHavePathname("/phone");
+    fireEvent.press(screen.getByTestId("no-account-painter"));
+    expect(mockBrowser.openBrowserAsync).toHaveBeenCalledWith("https://painter.huevistaa.com/register", expect.anything());
+
+    // Back from the website with an account: the number is still there, and the button sends it again.
+    await waitFor(() => expect(screen.getByTestId("phone-came-back")).toBeTruthy());
+    expect(screen.queryByTestId("no-account")).toBeNull();
+    mockAuth.phoneStart.mockResolvedValue({ phone: "*******2233", expiresInSeconds: 600, resendAfterSeconds: 30 });
+    fireEvent.press(screen.getByTestId("phone-send"));
+    await waitFor(() => expect(screen).toHavePathname("/code"));
+    expect(mockAuth.phoneStart).toHaveBeenLastCalledWith("+919811122233");
+  });
+
+  it("takes that back when the number is put right", async () => {
+    mockAuth.phoneStart.mockRejectedValueOnce(new ApiError("http", 404, "Not registered", undefined, "PHONE_NOT_REGISTERED"));
+    renderRouter("./app", { initialUrl: "/phone" });
+
+    await waitFor(() => expect(screen.getByTestId("phone-input")).toBeTruthy());
+    fireEvent.changeText(screen.getByTestId("phone-input"), "9811122233");
+    fireEvent.press(screen.getByTestId("phone-send"));
+    await waitFor(() => expect(screen.getByTestId("no-account")).toBeTruthy());
+    expect(screen.queryByTestId("phone-send")).toBeNull();
+    fireEvent.changeText(screen.getByTestId("phone-input"), "981112223");
+    expect(screen.queryByTestId("no-account")).toBeNull();
+    expect(screen.getByTestId("phone-send")).toBeTruthy();
+  });
+
+  it("says the same after \"This isn't my account\", which opens no account either", async () => {
+    mockAuth.phoneVerify
+      .mockRejectedValueOnce(new ApiError("http", 409, "Already on an account", undefined, "PHONE_ON_UNCONFIRMED_ACCOUNT"))
+      .mockRejectedValueOnce(new ApiError("http", 404, "Not registered", undefined, "PHONE_NOT_REGISTERED"));
+    renderRouter("./app", { initialUrl: "/code?phone=%2B919811122233&resendAfter=30" });
+
+    await waitFor(() => expect(screen.getByTestId("code-input")).toBeTruthy());
+    fireEvent.changeText(screen.getByTestId("code-input"), "123456");
+    await waitFor(() => expect(screen.getByTestId("code-elsewhere")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("code-not-mine"));
+    await waitFor(() => expect(screen.getByTestId("no-account")).toBeTruthy());
+    expect(screen.queryByTestId("code-elsewhere")).toBeNull();
+    expect(mockAuth.phoneVerify).toHaveBeenLastCalledWith({ phone: "+919811122233", code: "123456", deviceToken: undefined, notMyAccount: true });
+  });
+
   it("asks a shop on a new phone for its emailed code, then keeps the phone trusted", async () => {
     mockAuth.phoneVerify.mockResolvedValue({ emailCodeRequired: true, challengeToken: "challenge-1", emailHint: "r***@example.com" });
     mockAuth.shopEmailCode.mockResolvedValue({ ...TOKENS, deviceToken: "device-1", user: OWNER });
@@ -274,11 +327,15 @@ describe("signing in", () => {
 
     await waitFor(() => expect(screen.getByTestId("code-input")).toBeTruthy());
     fireEvent.changeText(screen.getByTestId("code-input"), "123456");
-    await waitFor(() => expect(screen.getByTestId("code-no-account")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("no-account")).toBeTruthy());
     expect(mockSecure["hvp.refresh"]).toBeUndefined();
 
-    fireEvent.press(screen.getByText("Start a free trial for your shop"));
+    fireEvent.press(screen.getByTestId("no-account-shop"));
     expect(mockBrowser.openBrowserAsync).toHaveBeenCalledWith("https://shop.huevistaa.com/trial", expect.anything());
+    // That code is spent. Whoever comes back with an account asks for another, with the number filled in.
+    await waitFor(() => expect(screen).toHavePathname("/phone"));
+    expect(screen.getByTestId("phone-input").props.value).toBe("98111 22233");
+    expect(screen.getByTestId("phone-came-back")).toBeTruthy();
   });
 
   it("turns away somebody at a shop's counter, naming the app that is theirs", async () => {

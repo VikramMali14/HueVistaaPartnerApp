@@ -26,10 +26,10 @@ export const webPages = {
   shopApprovals: `${env.partnerOrigin}/approvals`,
   shopCommission: `${env.partnerOrigin}/commission`,
   shopGodown: `${env.partnerOrigin}/godown`,
-  /** No shop behind a number: the shop signup (the partner site's free trial). */
+  /** No shop behind a number: the shop signup. The account it opens is free, and it asks for no card. */
   shopTrial: `${env.partnerOrigin}/trial`,
-  /** Becoming a painter with HueVistaa. */
-  painterJoin: env.painterOrigin,
+  /** Making a painter's account. The site's first page is for signing in, and turns a new number away. */
+  painterJoin: `${env.painterOrigin}/register`,
 } as const;
 
 /** Open a page of the website in the in-app browser — a full URL, or a path on the main website. */

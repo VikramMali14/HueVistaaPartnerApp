@@ -7,12 +7,12 @@ import type { Side } from "@/auth/sides";
 import { Banner, Button, CodeInput, Text, useToast, type CodeInputHandle } from "@/components/ui";
 import { FormScreen } from "@/components/FormScreen";
 import { deviceToken } from "@/features/auth/device";
-import { authErrorMessage, isPhoneOnUnconfirmedAccount, refusalMessage } from "@/features/auth/errors";
+import { authErrorMessage, isPhoneNotRegistered, isPhoneOnUnconfirmedAccount, refusalMessage } from "@/features/auth/errors";
 import { useFinishSignIn } from "@/features/auth/finish";
+import { JoinAsPainter, NoAccountNotice, OpenShopAccount } from "@/features/auth/NoAccount";
 import { formatCountdown, secondsParam, useCountdown } from "@/features/auth/use-countdown";
 import { t } from "@/i18n";
 import { buzz } from "@/lib/haptics";
-import { openWebPage, webPages } from "@/lib/open-web";
 import { useSubmit } from "@/lib/use-submit";
 import { displayPhone, isIndianMobile } from "@/lib/validation";
 import { useTheme } from "@/theme";
@@ -22,8 +22,9 @@ import { useTheme } from "@/theme";
  * checked as the partner website checks it (`intent: "shop"`):
  * - a painter's or a shop's number signs in — a shop on a new phone first confirms the code its
  *   email was sent;
- * - a number with no shop and no painter behind it opens nothing, and the screen offers the shop
- *   signup and joining as a painter, on the website;
+ * - a number with no shop and no painter behind it (a homeowner's own account, most often) opens
+ *   nothing, and the page's button leads to joining as a painter on the website, and back to the
+ *   number: this code is spent;
  * - a number that signs in to somebody at a shop's counter, or to a homeowner, is signed straight
  *   back out, with the app that is theirs named.
  */
@@ -98,6 +99,10 @@ function CodeForPhone({ phone, resendAfter }: { phone: string; resendAfter: numb
           return;
         }
         setElsewhere(null);
+        if (isPhoneNotRegistered(err)) {
+          setNoAccount(true);
+          return;
+        }
         setError(authErrorMessage(err));
         codeRef.current?.shake();
         codeRef.current?.focus();
@@ -118,12 +123,14 @@ function CodeForPhone({ phone, resendAfter }: { phone: string; resendAfter: numb
         toast.show(t("auth.code.resent"), "success");
         codeRef.current?.focus();
       } catch (err) {
-        setResendError(authErrorMessage(err));
+        if (isPhoneNotRegistered(err)) setNoAccount(true);
+        else setResendError(authErrorMessage(err));
       }
     });
   };
 
   const stopped = noAccount || refused !== null;
+  const leave = () => router.replace({ pathname: "/phone", params: { digits: phone, back: "1" } });
 
   return (
     <FormScreen
@@ -132,14 +139,19 @@ function CodeForPhone({ phone, resendAfter }: { phone: string; resendAfter: numb
       lead={t("auth.code.sentTo", { phone: displayPhone(phone) })}
       backFallback="/phone"
       footer={
-        <Button
-          label={verifying.busy ? t("auth.code.verifying") : t("common.continue")}
-          onPress={() => verify(code)}
-          disabled={code.length !== 6 || stopped}
-          loading={verifying.busy}
-          testID="code-continue"
-        />
+        noAccount ? (
+          <JoinAsPainter onOpened={leave} />
+        ) : (
+          <Button
+            label={verifying.busy ? t("auth.code.verifying") : t("common.continue")}
+            onPress={() => verify(code)}
+            disabled={code.length !== 6 || stopped}
+            loading={verifying.busy}
+            testID="code-continue"
+          />
+        )
       }
+      footerMore={noAccount ? <OpenShopAccount onOpened={leave} /> : undefined}
     >
       <CodeInput
         ref={codeRef}
@@ -155,13 +167,7 @@ function CodeForPhone({ phone, resendAfter }: { phone: string; resendAfter: numb
         testID="code-input"
       />
 
-      {noAccount ? (
-        <Banner tone="warning" message={t("auth.code.noAccount")} testID="code-no-account">
-          <Button variant="secondary" block={false} icon="shop" label={t("auth.code.startShop")} onPress={() => void openWebPage(webPages.shopTrial)} />
-          <Button variant="secondary" block={false} icon="paint" label={t("auth.code.becomePainter")} onPress={() => void openWebPage(webPages.painterJoin)} />
-          <Button variant="ghost" block={false} label={t("auth.code.otherNumber")} onPress={() => router.replace("/phone")} />
-        </Banner>
-      ) : null}
+      {noAccount ? <NoAccountNotice /> : null}
       {refused ? (
         <Banner tone="warning" message={refusalMessage(refused)} testID="code-refused">
           <Button variant="ghost" block={false} label={t("auth.code.otherNumber")} onPress={() => router.replace("/phone")} />

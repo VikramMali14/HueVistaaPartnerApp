@@ -82,13 +82,16 @@ at a HueVista backend; the Android emulator reaches this computer at `http://10.
 
 The rules are the same as on the partner website:
 
-- **Mobile number:** `POST /api/auth/phone/verify` with `intent: "shop"`.
+- **Mobile number:** `POST /api/auth/phone/start`, then `/verify` with `intent: "shop"`, both with
+  `purpose: "signin"`: the app makes no accounts.
+  - A number no account holds gets no code (`PHONE_NOT_REGISTERED`). The app says so at once and
+    offers joining as a painter and a free shop account, both on the website.
   - A painter's or a shop's number signs in.
   - Where the server asks for it (`SHOP_EMAIL_CODE_ENABLED`, off unless it is set), a shop on a
     phone it hasn't used for 30 days first confirms a code sent to its email. The phone is then
     trusted for 30 days, and its token is kept in secure storage, across sign-outs.
-  - A number with no shop or painter behind it opens nothing (`shopSignupRequired`). The app offers
-    the shop's free trial and joining as a painter, both on the website.
+  - A number with an account but no shop or painter behind it, a homeowner's, opens nothing
+    (`shopSignupRequired`) and gets the same two ways on.
 - **Email and password:** the same.
 - **Not a shop or a painter:** nothing of the sign-in is kept, and the app says where the account
   belongs. It is not ended on the server, because the backend's logout ends every session the
