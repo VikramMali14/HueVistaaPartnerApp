@@ -12,42 +12,33 @@ def keys():
     return (shown.group(1) if shown else "?") + (" for " + served.group(1).split(".")[-1][:40] if served else "")
 
 
-def code_page(tag, first_away):
-    """From the number to the code, with the keyboard left open there, or put away first."""
+def code_page(tag, way):
+    """From the number to the code, the keyboard up on the way, and what it does there."""
     fresh(tag, False)
     tap(tid("welcome-mobile"))
     there(tid("phone-input"))
     time.sleep(1.5)
-    shell("input text 9876543210")
+    shell(f"input text 987654321{way}")
     time.sleep(1)
-    notes.append(f"{tag}: on the number's page the keyboard is up: {keys()}")
-    shot(f"{tag}-number")
-    if first_away:
-        shell("input keyevent 4")
-        time.sleep(1)
-        notes.append(f"{tag}: put away: {keys()}")
     b = there(tid("phone-send"))
+    up = keys()
     began = time.time()
     shell(f"input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}")
     said = []
-    while time.time() - began < 9:
-        now = keys()
+    while time.time() - began < 6:
+        now = keys().split(" ")[0]
         if not said or said[-1][1] != now:
             said.append((round(time.time() - began, 1), now))
-        time.sleep(0.15)
-    notes.append(f"{tag}: after Send code: {said}")
+        time.sleep(0.1)
     shot(f"{tag}-code")
-    notes.append(f"{tag}: on the code's page: " + ("yes" if box(tree(), tid("code-continue")) else "NO"))
-    shell("input tap 500 850")
-    time.sleep(2.5)
-    notes.append(f"{tag}: after a tap on the boxes: {keys()}")
-    shot(f"{tag}-tapped")
-    shell("input text 12")
-    time.sleep(1)
-    shot(f"{tag}-typed")
+    here = "" if box(tree(), tid("code-continue")) else ", NOT on the code's page"
+    notes.append(f"{tag}: up before {up.split(' ')[0]}, then {said}{here}")
 
 
 server("launch=1&books=0&photo=1&listed=1&certified=1&empty=0&store=0")
-for name, away in (("open", False), ("away", True), ("open2", False)):
-    step(name, lambda n=name, a=away: code_page(n, a))
+for turn in "ab":
+    for way in range(6):
+        step(f"way-{way}{turn}", lambda w=way, t=turn: code_page(f"way-{w}{t}", w))
+print(shell("logcat -d -s ReactNativeJS:* | grep way | tail -80"))
+notes.append("log: " + re.sub(r"\d\d-\d\d (\d\d:\d\d:\d\d\.\d{3}).*?ReactNativeJS: ", r"\1 ", shell("logcat -d -s ReactNativeJS:* | grep way | tail -80")).replace("\n", " / ")[:7000])
 report()
