@@ -79,14 +79,27 @@ jobs:
           - { name: codes-30, apk: after, run: '', api: 30, image: google_apis, plan: codes, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
           - { name: codes-33, apk: after, run: '', api: 33, image: google_apis, plan: codes, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
           - { name: codes-36, apk: after, run: '', api: 36, image: google_apis, plan: codes, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: codes-24-before, apk: after, run: '51127128675', api: 24, image: google_apis, plan: codes, buttons: 0, hard: '-memory 2048 -cores 2 -camera-back none' }
+          - { name: codes-30-before, apk: after, run: '51127128675', api: 30, image: google_apis, plan: codes, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: codes-36-before, apk: after, run: '51127128675', api: 36, image: google_apis, plan: codes, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: storm-24, apk: after, run: '', api: 24, image: google_apis, plan: storm, buttons: 0, hard: '-memory 2048 -cores 2 -camera-back none' }
+          - { name: storm-26, apk: after, run: '', api: 26, image: google_apis, plan: storm, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: storm-30, apk: after, run: '', api: 30, image: google_apis, plan: storm, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: storm-34, apk: after, run: '', api: 34, image: google_apis, plan: storm, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: storm-36, apk: after, run: '', api: 36, image: google_apis, plan: storm, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: storm-26-before, apk: after, run: '51127128675', api: 26, image: google_apis, plan: storm, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: storm-30-before, apk: after, run: '51127128675', api: 30, image: google_apis, plan: storm, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: storm-36-before, apk: after, run: '51127128675', api: 36, image: google_apis, plan: storm, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: photos-26, apk: after, run: '', api: 26, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: photos-30, apk: after, run: '', api: 30, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: photos-36, apk: after, run: '', api: 36, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
           - { name: doing-30, apk: after, run: '', api: 30, image: google_apis, plan: doing, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: doing-36, apk: after, run: '', api: 36, image: google_apis, plan: doing, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
       - name: The app
-        run: gh run download ${{ github.run_id }} -R "$GITHUB_REPOSITORY" -n look-${{ matrix.apk }}
+        run: gh run download ${{ matrix.run || github.run_id }} -R "$GITHUB_REPOSITORY" -n look-${{ matrix.apk }}
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '17' }
       - name: An emulator
@@ -111,11 +124,11 @@ jobs:
       - name: Look
         run: |
           export PATH="$PATH:$ANDROID_HOME/platform-tools"
-          if [ "${{ matrix.plan }}" = codes ]; then python3 .github/keys/answers.py; fi
+          case ${{ matrix.plan }} in codes|storm) python3 .github/keys/answers.py;; esac
           (nohup node .github/look/server.mjs 8099 > server.log 2>&1 &)
           if [ "${{ matrix.buttons }}" = 3 ]; then adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 4; fi
           sleep 1
-          if [ "${{ matrix.plan }}" = codes ]; then timeout 1500 python3 .github/keys/keys.py || echo "::error::keys.py ended early"; exit 0; fi
+          case ${{ matrix.plan }} in codes|storm) timeout 1500 python3 .github/keys/keys.py ${{ matrix.plan }} || echo "::error::keys.py ended early"; exit 0;; esac
           timeout 1500 python3 .github/look/look.py ${{ matrix.plan }} || echo "::error::look.py ended early"
       - name: Keep the pictures
         if: always()
