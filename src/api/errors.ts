@@ -34,10 +34,18 @@ export function isApiError(err: unknown): err is ApiError {
   return err instanceof ApiError;
 }
 
-/** True when trying again might work: no answer, a timeout, rate limiting or a 5xx. */
+/** True when trying again might work: no answer, one cut off on the way, a timeout, rate limiting or a 5xx. */
 export function isRetryable(err: unknown): boolean {
   if (!isApiError(err)) return false;
-  return err.kind !== "http" || err.status === 429 || err.status >= 500;
+  return err.kind !== "http" || err.status < 400 || err.status === 429 || err.status >= 500;
+}
+
+/**
+ * True when the server read what was asked and said no. Anything else that failed — no answer, one
+ * cut off on the way, a server fault — may have gone through all the same.
+ */
+export function isRefused(err: unknown): err is ApiError {
+  return isApiError(err) && err.kind === "http" && err.status >= 400 && err.status < 500;
 }
 
 /** What the server answers for a part of HueVistaa its team hasn't switched on for this shop. */

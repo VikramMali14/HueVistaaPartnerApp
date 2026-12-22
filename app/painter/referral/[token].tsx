@@ -3,7 +3,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { isApiError, messageFor } from "@/api/errors";
+import { isRefused, messageFor } from "@/api/errors";
 import { rewardsApi } from "@/api/endpoints/rewards";
 import { mayAskAgain } from "@/api/query-client";
 import { keys, referralChanges } from "@/api/query-keys";
@@ -38,7 +38,7 @@ export default function ClaimReferral() {
     enabled: Boolean(token),
     staleTime: 0,
     // A refusal is an answer: only a lost connection is worth asking again.
-    retry: (failures, err) => !(isApiError(err) && err.kind === "http" && err.status < 500) && mayAskAgain(failures),
+    retry: (failures, err) => !isRefused(err) && mayAskAgain(failures),
   });
   const claiming = useSubmit();
   const [landed, setLanded] = useState<{ awarded: number; balance: number } | null>(null);
@@ -52,7 +52,7 @@ export default function ClaimReferral() {
         const result = await rewardsApi.claimReferral(token);
         setLanded({ awarded: result.pointsAwarded, balance: result.balance });
       } catch (err) {
-        if (isApiError(err) && err.kind === "http" && err.status < 500) {
+        if (isRefused(err)) {
           // Refused: the referral as it stands now says why, unless it still looks takeable.
           const now = await read.refetch();
           if (!now.data || now.data.claimable) setError(messageFor(err));
@@ -122,7 +122,7 @@ export default function ClaimReferral() {
   }
 
   // Not this painter's to take, or no longer; not a referral at all; or no connection.
-  const refused = !token || Boolean(referral) || (isApiError(read.error) && read.error.kind === "http" && read.error.status < 500);
+  const refused = !token || Boolean(referral) || isRefused(read.error);
   return (
     <ColourScreen
       hue="plain"

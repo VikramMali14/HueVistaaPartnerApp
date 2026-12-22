@@ -19,6 +19,8 @@ describe("redeeming (P9)", () => {
     expect(isUnanswered(new ApiError("network", 0, "offline"))).toBe(true);
     expect(isUnanswered(new ApiError("http", 503, "busy"))).toBe(true);
     expect(isUnanswered(new Error("boom"))).toBe(true);
+    // The server said yes, and the rest of its answer was lost on the way.
+    expect(isUnanswered(new ApiError("http", 200, "unreadable"))).toBe(true);
     expect(isUnanswered(new ApiError("http", 402, "short"))).toBe(false);
     expect(isUnanswered(new ApiError("http", 409, "out of stock"))).toBe(false);
   });

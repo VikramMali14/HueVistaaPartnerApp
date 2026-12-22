@@ -2,7 +2,7 @@ import { createTokenManager } from "@/auth/token-manager";
 import type { TokenStore } from "@/auth/token-store";
 
 import { createApiClient } from "../client";
-import { ApiError } from "../errors";
+import { ApiError, isRefused, isRetryable } from "../errors";
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -108,6 +108,38 @@ describe("createApiClient", () => {
       return res;
     });
     await expect(client.request("x")).rejects.toMatchObject({ kind: "network" });
+  });
+
+  // A phone's fetch resolves when an answer begins, and waits without end for the rest of it.
+  it("gives up on an answer that stalls half-way, and lets go of the connection", async () => {
+    jest.useFakeTimers();
+    try {
+      let signal: AbortSignal | null | undefined;
+      const { client } = setup((_url, init) => {
+        signal = init.signal;
+        const res = json(200, { ok: true });
+        jest.spyOn(res, "text").mockReturnValue(new Promise(() => {}));
+        return res;
+      });
+      const answer = client.request("x").catch((e: unknown) => e);
+      await jest.advanceTimersByTimeAsync(19_000);
+      expect(signal?.aborted).toBe(false);
+      await jest.advanceTimersByTimeAsync(1_000);
+      await expect(answer).resolves.toMatchObject({ kind: "timeout", status: 0 });
+      expect(signal?.aborted).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  // ... and an answer the connection dropped in the middle of arrives as whatever had come.
+  it.each(["", '{"id":"v1","vouch'])("never takes an answer that was cut off (%j) for one", async (part) => {
+    const { client } = setup(() => new Response(part, { status: 200, headers: { "Content-Type": "application/json" } }));
+    const err: unknown = await client.request("x").catch((e: unknown) => e);
+    expect(err).toMatchObject({ kind: "http", status: 200 });
+    // It may have gone through: worth reading again, and no refusal.
+    expect(isRetryable(err)).toBe(true);
+    expect(isRefused(err)).toBe(false);
   });
 });
 

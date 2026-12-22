@@ -1,6 +1,6 @@
 import * as Crypto from "expo-crypto";
 
-import { isApiError } from "@/api/errors";
+import { isRefused } from "@/api/errors";
 
 /**
  * P9's redemption key. Redeeming spends points inside the one request; the key is how a
@@ -34,7 +34,7 @@ export function newRequestKey(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
 }
 
-/** No answer (no connection, a timeout, a server fault): it may have gone through. */
+/** No answer (no connection, a timeout, a server fault), or a "yes" that couldn't be read: it may have gone through. */
 export function isUnanswered(err: unknown): boolean {
-  return !isApiError(err) || err.kind !== "http" || err.status >= 500;
+  return !isRefused(err);
 }

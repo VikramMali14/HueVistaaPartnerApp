@@ -3,7 +3,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { isApiError, messageFor } from "@/api/errors";
+import { isRefused, messageFor } from "@/api/errors";
 import { rewardsApi, type RewardClaim, type RewardClaimedBy, type RewardScan } from "@/api/endpoints/rewards";
 import { mayAskAgain } from "@/api/query-client";
 import { claimChanges, keys } from "@/api/query-keys";
@@ -43,7 +43,7 @@ export default function ClaimBoard() {
     enabled: Boolean(token),
     staleTime: 0,
     // A refusal is an answer: only a lost connection is worth asking again.
-    retry: (failures, err) => !(isApiError(err) && err.kind === "http" && err.status < 500) && mayAskAgain(failures),
+    retry: (failures, err) => !isRefused(err) && mayAskAgain(failures),
   });
   const claiming = useSubmit();
   const [claimed, setClaimed] = useState<RewardClaim | null>(null);
@@ -57,7 +57,7 @@ export default function ClaimBoard() {
         const result = await rewardsApi.claim(token);
         setClaimed(result);
       } catch (err) {
-        if (isApiError(err) && err.kind === "http" && err.status < 500) {
+        if (isRefused(err)) {
           // Refused: the board as it stands now says why (once — not again in a banner,
           // unless it still looks claimable, when the refusal's own sentence is the news).
           const now = await scan.refetch();
@@ -131,7 +131,7 @@ export default function ClaimBoard() {
   }
   if (!board) {
     // "That code isn't one of ours." — or no connection, with Retry.
-    const refused = isApiError(scan.error) && scan.error.kind === "http" && scan.error.status < 500;
+    const refused = isRefused(scan.error);
     return (
       <ColourScreen
         hue="plain"
