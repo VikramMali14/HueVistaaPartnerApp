@@ -4,7 +4,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Banner, Button, ColourScreen, Icon, QrFrame, SignalBar, Text, useSignal } from "@/components/ui";
@@ -29,6 +29,7 @@ import { useTheme } from "@/theme";
 export default function PainterScan() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const { colors, radius, space } = useTheme();
   // Nothing is loaded here: only having no connection at all is worth saying.
   const offline = useSignal() === "none";
@@ -95,20 +96,19 @@ export default function PainterScan() {
         lede={broken ? t("painter.scan.noCamera") : denied ? t("painter.scan.deniedBody") : t("painter.scan.askBody")}
         contentStyle={{ gap: space.lg }}
         testID="scan-permission"
-        footer={
-          broken ? null : denied ? (
-            <Button label={t("painter.scan.openSettings")} icon="settings" onPress={() => void Linking.openSettings()} />
-          ) : (
-            <Button variant="sun" label={t("painter.scan.allow")} icon="camera" onPress={() => void requestPermission()} testID="scan-allow" />
-          )
-        }
       >
         <View style={styles.picture}>
-          <BoardPicture />
+          {/* Smaller on a short phone, so the button and the other two ways are in view under it. */}
+          <BoardPicture width={Math.min(190, height * 0.22)} />
           <Text variant="small" tone="soft" align="center">
             {t("painter.scan.where")}
           </Text>
         </View>
+        {broken ? null : denied ? (
+          <Button label={t("painter.scan.openSettings")} icon="settings" onPress={() => void Linking.openSettings()} />
+        ) : (
+          <Button variant="sun" label={t("painter.scan.allow")} icon="camera" onPress={() => void requestPermission()} testID="scan-allow" />
+        )}
         <ScanWays />
       </ColourScreen>
     );

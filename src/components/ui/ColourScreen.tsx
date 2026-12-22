@@ -39,7 +39,7 @@ export interface ColourScreenProps {
   /** The first thing on the page, laid half over the block's foot. */
   overlap?: ReactNode;
   children?: ReactNode;
-  /** Pinned to the bottom — the main action. */
+  /** Pinned to the bottom — the main action. Not on a tab: the bar and its round button are there. */
   footer?: ReactNode;
   onRefresh?: () => void;
   refreshing?: boolean;
@@ -169,7 +169,7 @@ export function ColourScreen({
           <View
             style={[
               styles.footer,
-              { paddingHorizontal: space.gutter, paddingBottom: (tab ? 0 : insets.bottom) + space.sm, borderTopColor: colors.rule, backgroundColor: colors.surface },
+              { paddingHorizontal: space.gutter, paddingBottom: insets.bottom + space.sm, borderTopColor: colors.rule, backgroundColor: colors.surface },
             ]}
           >
             {footer}
