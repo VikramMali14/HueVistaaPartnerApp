@@ -94,9 +94,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: doing-36, apk: after, api: 36, image: google_apis, plan: doing }
-          - { name: doing-30, apk: after, api: 30, image: google_apis, plan: doing }
-          - { name: words-24, apk: after, api: 24, image: default, plan: words }
+          - { name: photos-36, apk: after, api: 36, image: google_apis, plan: photos, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: photos-30, apk: after, api: 30, image: google_apis, plan: photos, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: photos-26, apk: after, api: 26, image: google_apis, plan: photos, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: words-24, apk: after, api: 24, image: default, plan: words, hard: '-memory 2048 -cores 2 -camera-back none' }
+          - { name: words-25, apk: after, api: 25, image: google_apis, plan: words, hard: '-memory 2048 -cores 2 -camera-back none' }
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -117,7 +119,7 @@ jobs:
           (yes || true) | "$bin/sdkmanager" --install emulator platform-tools "$image" > sdk.log 2>&1 || tail -20 sdk.log
           echo no | "$bin/avdmanager" create avd -n look -k "$image" -d pixel_5 --force > avd.log 2>&1
           echo "hw.keyboard=no" >> "$ANDROID_AVD_HOME/look.avd/config.ini"
-          (nohup "$ANDROID_HOME/emulator/emulator" -avd look -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 -camera-back ${{ matrix.api == 24 && 'none' || 'emulated' }} > emulator.log 2>&1 &)
+          (nohup "$ANDROID_HOME/emulator/emulator" -avd look -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect ${{ matrix.hard }} > emulator.log 2>&1 &)
           export PATH="$PATH:$ANDROID_HOME/platform-tools"
           timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           adb shell settings put global window_animation_scale 0

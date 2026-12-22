@@ -709,6 +709,121 @@ def first_page(tag):
     big()
 
 
+CARD = "card-take-photo"
+
+
+def portrait():
+    """A photo among the phone's own, and known to it: Android 11 takes its time."""
+    run("adb", "push", ".github/look/portrait.jpg", "/sdcard/Pictures/portrait.jpg")
+    shell("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/portrait.jpg")
+    shell("content call --uri content://media --method scan_volume --arg external_primary")
+    for _ in range(20):
+        if "portrait" in shell("content query --uri content://media/external/images/media --projection _data"):
+            return
+        time.sleep(1)
+    notes.append("the phone never listed the photo")
+
+
+def close_app(tag, how):
+    """What a phone does behind the camera: closes the app, or only its page."""
+    if how == "page":
+        shell("wm density 420")  # a change its page isn't made for: Android makes the page anew
+    if how == "app":
+        shell(f"am kill {PKG}")
+    time.sleep(1.5)
+    notes.append(f"{tag}: behind the camera the app is " + ("there" if shell(f"pidof {PKG}").strip() else "closed"))
+
+
+def back_in_app(tag, before, comes):
+    """Nothing is touched from here: where does the app open, and does the photo arrive?"""
+    for at in (2, 5):
+        time.sleep(at - (2 if at > 2 else 0))
+        shot(f"{tag}-back-{at}s")
+    if comes:
+        came(PHOTO, before + 1)
+        time.sleep(1.5)
+    xml = tree()
+    notes.append(f"{tag}: it is on " + ("the card" if box(xml, tid(CARD)) else "ANOTHER page") + "; photos sent since " + str(len(seen(PHOTO)) - before))
+    shot(f"{tag}-end")
+    if not comes:
+        notes.append(f"{tag}: it says " + words(xml)[:420])
+
+
+def camera(tag, how, cancel=False):
+    before = len(seen(PHOTO))
+    go("painter/card")
+    bring(CARD)
+    tap(tid(CARD), wait=3)
+    allow = first(tree(), "While using the app", 'text="Allow"', 'text="ALLOW"')
+    if allow:
+        tap(allow, wait=4)
+    for _ in range(5):
+        ask = first(tree(), 'text="Next"', 'text="NEXT"', 'text="Skip"', 'text="Got it"', 'text="GOT IT"', 'text="No thanks"', "t allow", 'text="DENY"', 'text="Deny"')
+        if not ask:
+            break
+        tap(ask, wait=2)
+    if how:
+        close_app(tag, how)
+    if cancel:
+        shell("input keyevent 4")
+    else:
+        xml = tree()
+        tap(first(xml, "id/shutter_button", 'content-desc="Shutter"', 'content-desc="Take photo"') or "id/shutter_button", wait=4)
+        xml = tree()
+        shot(f"{tag}-taken")
+        tap(first(xml, "id/done_button", 'content-desc="Done"') or "id/done_button", wait=0)
+    back_in_app(tag, before, not cancel)
+    shell("wm density reset")
+    time.sleep(1)
+    copies(tag)
+
+
+def library(tag, how):
+    before = len(seen(PHOTO))
+    go("painter/card")
+    bring("card-choose-photo")
+    tap(tid("card-choose-photo"), wait=5)
+    if how:
+        close_app(tag, how)
+    xml = tree()
+    shot(f"{tag}-picker")
+    want = first(xml, 'content-desc="Photo taken', "Photo taken", "portrait")
+    if want:
+        tap(want, wait=1)
+    else:
+        for m in re.finditer(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
+            x1, y1, x2, y2 = map(int, m.groups())
+            if y1 > 300 and 200 <= x2 - x1 <= 560 and abs((x2 - x1) - (y2 - y1)) < 40:
+                shell(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
+                break
+        time.sleep(1)
+    more = first(tree(), 'text="Done"', 'text="Add"', 'text="Select"', 'text="OPEN"', 'text="Open"', 'text="SELECT"')
+    if more:
+        tap(more, wait=0)
+    back_in_app(tag, before, how != "app")
+    copies(tag)
+
+
+def photos():
+    """The painter's photo, with the app left alone, closed behind the camera, and with only its page closed."""
+    server("launch=1&books=0&photo=0&listed=1&certified=1&empty=0&store=0")
+    portrait()
+    start("ph", False)
+    step("library", lambda: library("ph-library", None))
+    step("camera", lambda: camera("ph-camera", None))
+    step("camera-app", lambda: camera("ph-camera-app", "app"))
+    step("camera-app-cancel", lambda: camera("ph-camera-app-cancel", "app", cancel=True))
+    step("library-app", lambda: library("ph-library-app", "app"))
+    step("camera-page", lambda: camera("ph-camera-page", "page"))
+    step("camera-after", lambda: camera("ph-camera-after", None))
+    # Opened again later, there is nothing left to go back to.
+    shell(f"am force-stop {PKG}")
+    shell(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(6)
+    notes.append("opened again: " + ("Home" if box(tree(), tid("painter-avatar")) else "ANOTHER page"))
+    shot("ph-opened-again")
+
+
 def doing():
     """Every button that changes something, pressed on a phone, and what reached the server."""
     server("launch=1&books=0&photo=0&listed=1&certified=1&empty=0&store=0")
@@ -746,6 +861,9 @@ def main(plan):
         return report()
     if plan == "doing":
         step("doing", doing)
+        return report()
+    if plan == "photos":
+        step("photos", photos)
         return report()
     server("launch=1&books=0&photo=1&listed=1&certified=1&empty=0&store=0")
     if plan == "forms":
