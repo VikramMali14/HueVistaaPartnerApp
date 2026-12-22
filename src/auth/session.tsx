@@ -3,7 +3,7 @@ import { Image } from "expo-image";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { authApi } from "@/api/endpoints/auth";
-import { isApiError } from "@/api/errors";
+import { isApiError, isRetryable } from "@/api/errors";
 import { tokens } from "@/api/instance";
 import { queryClient } from "@/api/query-client";
 import type { AuthResponse, UserProfile } from "@/api/types";
@@ -14,10 +14,12 @@ import { dropCopies } from "@/lib/phone-copies";
 import { forgetRememberedRoute } from "./pending-route";
 import { partnerSide, type Side } from "./sides";
 
-/** The profile is not secret; it is cached so the app can open with no connection. */
+/** The profile is not secret; it is cached so the app opens at once, and with no connection too. */
 const PROFILE_CACHE_KEY = "hvp.profile";
 /** Sign-out never waits longer than this for the server to hear about it. */
 const LOGOUT_WAIT_MS = 3000;
+/** Between a profile that never came and asking for it again. */
+const ASK_AGAIN_MS = 1000;
 
 export type SessionState =
   | { status: "loading" }
@@ -27,12 +29,6 @@ export type SessionState =
   | { status: "signedOut"; byChoice?: boolean }
   | { status: "signedIn"; profile: UserProfile };
 
-/**
- * A sign-in that worked, for an account the partner app has nothing for: somebody at a shop's
- * counter (the HueVistaa Staff app is theirs), a homeowner (the HueVistaa app), an admin or a
- * distributor (the website). Nothing is kept on the phone, the account's other sessions are left
- * alone, and the screen says where they belong.
- */
 /**
  * A switch into a shop, or a sign-in that goes on into one of the person's shops, that waits on the
  * shop's emailed code: the challenge to finish it with, and where the code went (masked).
@@ -54,6 +50,12 @@ export type SwitchOutcome =
   /** A shop on a phone that hasn't confirmed its emailed code lately: finish with confirmSwitch(). */
   | { kind: "emailCode"; challenge: string; hint: string };
 
+/**
+ * A sign-in that worked, for an account the partner app has nothing for: somebody at a shop's
+ * counter (the HueVistaa Staff app is theirs), a homeowner (the HueVistaa app), an admin or a
+ * distributor (the website). Nothing is kept on the phone, the account's other sessions are left
+ * alone, and the screen says where they belong.
+ */
 export class NotPartnerError extends Error {
   readonly side: Exclude<Side, "shop" | "painter">;
   constructor(side: Exclude<Side, "shop" | "painter">) {
@@ -108,6 +110,17 @@ async function readCachedProfile(): Promise<UserProfile | null> {
   }
 }
 
+/** Asked twice when no answer comes: the code just typed is spent, and another takes another message. */
+async function profileAfterSignIn(): Promise<UserProfile> {
+  try {
+    return await authApi.profile();
+  } catch (err) {
+    if (!isRetryable(err)) throw err;
+    await new Promise((resolve) => setTimeout(resolve, ASK_AGAIN_MS));
+    return authApi.profile();
+  }
+}
+
 /** Tell the server, but never keep anybody waiting on a dead connection. */
 async function endOnServer(): Promise<void> {
   await Promise.race([authApi.logout().catch(() => {}), new Promise((resolve) => setTimeout(resolve, LOGOUT_WAIT_MS))]);
@@ -149,7 +162,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setState((prev) => (prev.status === "signedIn" && prev.profile.id === profile.id ? { status: "signedIn", profile } : prev));
   }, []);
 
-  // Start-up: restore the saved session.
+  /** Puts an account on screen. Nothing another one loaded (a shop's staff, a painter's points) may show under it. */
+  const enter = useCallback(async (profile: UserProfile) => {
+    if (signedInId.current && signedInId.current !== profile.id) {
+      queryClient.clear();
+      await forgetPictures();
+    }
+    signedInId.current = profile.id;
+    setState({ status: "signedIn", profile });
+    await cacheProfile(profile);
+  }, []);
+
+  // Start-up: restore the saved session. Somebody this phone knows goes straight in, and the server's
+  // answer follows: where the signal is weak it can be half a minute away.
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -158,25 +183,31 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (!cancelled) setState({ status: "signedOut" });
         return;
       }
+      const known = await readCachedProfile();
+      if (cancelled) return;
+      if (known) {
+        signedInId.current = known.id;
+        setState({ status: "signedIn", profile: known });
+      }
+      /** Whoever was let in has signed out or changed sides meanwhile: the answer isn't about them. */
+      const movedOn = () => cancelled || (known !== null && (!tokens.hasSession() || signedInId.current !== known.id));
       try {
         const profile = await authApi.profile();
-        await cacheProfile(profile);
-        if (!cancelled) setState({ status: "signedIn", profile });
+        if (!movedOn()) await enter(profile);
       } catch (err) {
-        if (cancelled) return;
+        if (movedOn()) return;
         if (!tokens.hasSession() || (isApiError(err) && err.status === 401)) {
           await forget();
           return;
         }
         // Offline or the server is down: never sign somebody out for that.
-        const cached = await readCachedProfile();
-        setState(cached ? { status: "signedIn", profile: cached } : { status: "unreachable" });
+        if (!known) setState({ status: "unreachable" });
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [attempt, forget]);
+  }, [attempt, enter, forget]);
 
   // The backend refused the refresh token mid-session.
   useEffect(() => tokens.onSessionEnded(() => void forget()), [forget]);
@@ -190,7 +221,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await tokens.setTokens({ accessToken: response.accessToken, refreshToken: response.refreshToken });
     let profile: UserProfile;
     try {
-      profile = await authApi.profile();
+      profile = await profileAfterSignIn();
     } catch (err) {
       // Never leave tokens saved behind a screen that says "signed out".
       await tokens.clear();
@@ -227,17 +258,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       await tokens.clear();
       throw new NotPartnerError(side);
     }
-    // Another account than the one on screen — a switch to another side of the person: nothing the
-    // last one loaded (a shop's staff, a painter's points) may show under the new one.
-    if (signedInId.current && signedInId.current !== profile.id) {
-      queryClient.clear();
-      await forgetPictures();
-    }
-    await cacheProfile(profile);
-    signedInId.current = profile.id;
-    setState({ status: "signedIn", profile });
+    await enter(profile);
     return profile;
-  }, []);
+  }, [enter]);
 
   const value = useMemo<SessionValue>(
     () => ({

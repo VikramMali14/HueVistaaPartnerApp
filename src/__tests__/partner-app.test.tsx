@@ -6,7 +6,7 @@
  * their account. Only the network and the secure store are faked.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
+import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 
 import type {
   AttendanceCorrection,
@@ -329,6 +329,82 @@ describe("signing in", () => {
     renderRouter("./app", { initialUrl: "/" });
     await waitFor(() => expect(screen.getByTestId("not-partner")).toBeTruthy());
     expect(screen.getByText("This account chooses colours for a home: it opens in the HueVistaa app.")).toBeTruthy();
+  });
+});
+
+// ── Opening the app again ─────────────────────────────────────────────────────
+
+describe("opening the app again", () => {
+  const remembered = (profile: UserProfile) => AsyncStorage.setItem("hvp.profile", JSON.stringify(profile));
+
+  it("goes straight in as whoever was signed in, and takes the server's answer when it comes", async () => {
+    signedIn(PAINTER);
+    await remembered(PAINTER);
+    let answer!: (profile: UserProfile) => void;
+    mockAuth.profile.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    renderRouter("./app", { initialUrl: "/" });
+    await waitFor(() => expect(screen).toHavePathname("/painter"));
+    expect(screen.getByText(/, Ravi$/)).toBeTruthy();
+
+    await act(async () => answer({ ...PAINTER, name: "Ravindra Kumar" }));
+    await waitFor(() => expect(screen.getByText(/, Ravindra$/)).toBeTruthy());
+    expect(JSON.parse((await AsyncStorage.getItem("hvp.profile"))!)).toMatchObject({ name: "Ravindra Kumar" });
+  });
+
+  it("stays in when the server can't be reached", async () => {
+    signedIn(PAINTER);
+    await remembered(PAINTER);
+    mockAuth.profile.mockRejectedValue(new ApiError("network", 0, "Network request failed"));
+    renderRouter("./app", { initialUrl: "/" });
+    await waitFor(() => expect(mockAuth.profile).toHaveBeenCalledTimes(1));
+    await act(async () => {});
+    expect(screen).toHavePathname("/painter");
+    expect(mockSecure["hvp.refresh"]).toBe("refresh-1");
+  });
+
+  it("asks for a sign-in when the server says that one is over", async () => {
+    signedIn(PAINTER);
+    await remembered(PAINTER);
+    mockAuth.profile.mockRejectedValue(new ApiError("http", 401, "Unauthorized"));
+    renderRouter("./app", { initialUrl: "/" });
+    await waitFor(() => expect(screen).toHavePathname("/welcome"));
+    expect(mockSecure["hvp.refresh"]).toBeUndefined();
+    expect(await AsyncStorage.getItem("hvp.profile")).toBeNull();
+  });
+
+  it("goes over to the account the server names, when the phone remembered another of the person's", async () => {
+    signedIn(OWNER);
+    await remembered(PAINTER);
+    renderRouter("./app", { initialUrl: "/" });
+    await waitFor(() => expect(screen).toHavePathname("/shop"));
+    expect(JSON.parse((await AsyncStorage.getItem("hvp.profile"))!)).toMatchObject({ id: "u1" });
+  });
+
+  it("lets nobody back in who has signed out before the answer came", async () => {
+    signedIn(PAINTER);
+    await remembered(PAINTER);
+    let answer!: (profile: UserProfile) => void;
+    mockAuth.profile.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    renderRouter("./app", { initialUrl: "/painter/profile" });
+    await waitFor(() => expect(screen.getByTestId("settings-sign-out")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("settings-sign-out"));
+    await waitFor(() => expect(screen.getByTestId("sign-out-sheet-confirm")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("sign-out-sheet-confirm"));
+    await waitFor(() => expect(screen).toHavePathname("/welcome"));
+
+    await act(async () => answer(PAINTER));
+    expect(screen).toHavePathname("/welcome");
+    expect(await AsyncStorage.getItem("hvp.profile")).toBeNull();
+  });
+
+  it("asks for the account once more after a sign-in, so a lost answer doesn't cost another code", async () => {
+    mockAuth.phoneVerify.mockResolvedValue({ ...TOKENS, user: PAINTER });
+    mockAuth.profile.mockRejectedValueOnce(new ApiError("network", 0, "Network request failed")).mockResolvedValue(PAINTER);
+    renderRouter("./app", { initialUrl: "/code?phone=%2B919876543210&resendAfter=30" });
+    await waitFor(() => expect(screen.getByTestId("code-input")).toBeTruthy());
+    fireEvent.changeText(screen.getByTestId("code-input"), "123456");
+    await waitFor(() => expect(screen).toHavePathname("/painter"), { timeout: 4_000 });
+    expect(mockAuth.phoneVerify).toHaveBeenCalledTimes(1);
   });
 });
 

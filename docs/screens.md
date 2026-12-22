@@ -17,6 +17,9 @@
     account — continue**.
 - **Sign in with email:** the same outcomes.
 - **Check your email:** a shop's emailed code. Confirming it keeps this phone trusted for 30 days.
+- **Opening the app again:** whoever is signed in goes straight to their side, on what the phone
+  remembers of them, and the server's answer follows. Nobody waits at the splash for a weak signal, or
+  is signed out by one: only the server saying that the sign-in is over does that.
 
 ## The shop — `app/shop/`
 
