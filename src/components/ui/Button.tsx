@@ -96,6 +96,7 @@ export function Button({
       hitSlop={small ? 6 : undefined}
       style={({ pressed }) => [
         styles.base,
+        block && styles.wide,
         small && styles.small,
         {
           borderRadius: radius.pill,
@@ -136,6 +137,8 @@ export function Button({
 const styles = StyleSheet.create({
   inlineGhost: { paddingHorizontal: 12, marginLeft: -12 },
   base: { minHeight: 54, paddingHorizontal: 22, paddingVertical: 8, justifyContent: "center" },
+  /** As wide as the page already: a long label needs the room on a 360-wide phone. */
+  wide: { paddingHorizontal: 14 },
   small: { minHeight: 42, paddingHorizontal: 16, paddingVertical: 6 },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9 },
   label: { textAlign: "center", flexShrink: 1 },

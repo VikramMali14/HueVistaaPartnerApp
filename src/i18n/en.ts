@@ -347,7 +347,7 @@ export const en = {
       lateInAll: "{time} late in all",
       nobody: "Nobody on your staff in these months.",
       loadFailed: "Couldn't load the late and absent days.",
-      more: "6 or 12 months, on the website",
+      more: "More months on the website",
       cellLateOne: "{month}: 1 day late",
       cellLate: "{month}: {n} days late",
       cellAbsent: "{month}: absent {n} of {days} days",
