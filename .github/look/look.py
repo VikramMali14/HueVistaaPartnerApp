@@ -131,6 +131,16 @@ def start(tag, hindi, who="ramesh@example.com"):
     shot(f"{tag}-both-typed")
     tap(tid("email-submit"))
     time.sleep(3)
+    if box(tree(), tid("email-submit")):
+        # The tool had the button where it was before the keyboard: the tap typed a letter.
+        notes.append(f"{tag}: the tap missed the button; typed again, and sent with the keyboard")
+        tap(tid("password-input"))
+        shell("input keyevent 123")
+        shell("input keyevent " + " ".join(["67"] * 24))
+        shell("input text correcthorse")
+        time.sleep(0.8)
+        shell("input keyevent 66")
+        time.sleep(4)
     if box(tree(), tid("welcome-email")) or box(tree(), tid("email-submit")):
         notes.append(f"{tag}: NOT signed in")
         shot(f"FAILED-{tag}-signin")
@@ -195,6 +205,43 @@ def nobody(tag, hindi):
     time.sleep(1.2)
     shot(f"{tag}-code-says")
     website_and_back(f"{tag}-code", "90000 00001")
+
+
+def texted(tag, hindi):
+    """The code's page: whether the phone sees the field, and offers the code once the message is in."""
+    fresh(tag, hindi)
+    shell("cmd autofill set log_level verbose")
+    notes.append(f"{tag}: autofill by " + shell("settings get secure autofill_service").strip()[:120])
+    tap(tid("welcome-mobile"))
+    there(tid("phone-input"))
+    time.sleep(1.2)
+    shell("input text 9876543210")
+    time.sleep(0.8)
+    shell("logcat -c")
+    tap(tid("phone-send"))
+    there(tid("code-continue"), 12)
+    time.sleep(2.5)
+    notes.append(f"{tag}: the field is " + ("seen" if box(tree(), tid("code-input")) else "NOT SEEN"))
+    shot(f"{tag}-empty")
+    asked = shell("dumpsys autofill | grep -iE 'mCurrentViewId|smsOTPCode|mComponentName|Session:|mSaveOnAllViewsInvisible' | head -12")
+    notes.append(f"{tag}: dumpsys: " + re.sub(r"\s+", " ", asked)[:500])
+    run("adb", "emu", "sms", "send", "+919100000000", "123456 is your HueVistaa OTP. It is valid for 10 minutes. Do not share it with anyone.")
+    time.sleep(4)
+    shot(f"{tag}-texted")
+    time.sleep(6)
+    shot(f"{tag}-texted-later")
+    log = shell("logcat -d -v brief | grep -iE 'autofill|SmsCode|smsretriever|otp' | grep -v 'uiautomator' | tail -40")
+    notes.append(f"{tag}: log: " + re.sub(r"\s+", " ", log)[-1500:])
+    # The offer is the keyboard's or the system's own window.
+    shell("uiautomator dump --windows /sdcard/all.xml", timeout=25)
+    every = run("adb", "exec-out", "cat", "/sdcard/all.xml")
+    offer = next((n for n in re.findall(r"<node [^>]*>", every) if "123456" in n and "HueVistaa" not in n and PKG not in n), None)
+    notes.append(f"{tag}: offered: " + (offer[:400] if offer else "no window holds the code"))
+    if offer:
+        x1, y1, x2, y2 = (int(x) for x in re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', offer).groups())
+        shell(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
+        time.sleep(4)
+        shot(f"{tag}-offer-taken")
 
 
 def website_and_back(tag, number):
@@ -870,9 +917,13 @@ def library(tag, how):
     go("painter/card")
     bring("card-choose-photo")
     tap(tid("card-choose-photo"), wait=5)
+    xml = tree()
+    opened = not box(xml, tid("card-choose-photo")) and not box(xml, tid("painter-avatar"))
+    notes.append(f"{tag}: one press, and there is " + ("the phone's photos" if opened else "THE APP STILL: " + words(xml)[:300]))
+    shot(f"{tag}-pressed")
     if how:
         close_app(tag, how)
-    xml = tree()
+        xml = tree()
     shot(f"{tag}-picker")
     nodes = [re.sub(r' (index|checkable|checked|focused|scrollable|password|NAF|package|text)="[^"]*"', "", n) for n in re.findall(r"<node [^>]*[Pp](?:ortrait|hoto taken)[^>]*>", xml)]
     notes.append(f"{tag} list: " + " ## ".join(nodes)[:620])
@@ -903,6 +954,38 @@ def library(tag, how):
     copies(tag)
 
 
+def resized(tag):
+    """The phone's text size changed with the app open, as somebody does who can't read it: Android makes the app's page anew."""
+    shell(f"pm grant {PKG} android.permission.CAMERA")
+    running = lambda: shell(f"pidof {PKG}").strip()  # noqa: E731
+    for path, name in (("painter", "home"), ("painter/scan", "scan"), ("painter/upload-board", "board"), ("painter/card", "card")):
+        go(path, settle=3)
+        was = running()
+        shell("settings put system font_scale 1.15")
+        time.sleep(4)
+        shot(f"{tag}-{name}-larger")
+        notes.append(f"{tag}-{name}, larger: " + ("the same app" if was and was == running() else "ANOTHER app") + ", " + words(tree())[:150])
+        shell("settings put system font_scale 1.0")
+        time.sleep(4)
+        shot(f"{tag}-{name}-as-before")
+    go("painter/scan", f"{tag}-scan-after", 4)
+    step(f"{tag}-library", lambda: library(f"{tag}-library", None))
+    shell("settings put system font_scale 1.15")
+    time.sleep(4)
+    step(f"{tag}-camera", lambda: camera(f"{tag}-camera", None))
+    step(f"{tag}-library-again", lambda: library(f"{tag}-library-again", None))
+    shell("settings put system font_scale 1.0")
+    time.sleep(3)
+    go("painter", f"{tag}-end")
+
+
+def resized_only():
+    server("launch=1&books=0&photo=0&listed=1&certified=1&empty=0&store=0")
+    portrait()
+    start("rs", False)
+    resized("rs")
+
+
 def photos():
     """The painter's photo, with the app left alone, closed behind the camera, and with only its page closed."""
     server("launch=1&books=0&photo=0&listed=1&certified=1&empty=0&store=0")
@@ -924,8 +1007,7 @@ def photos():
     time.sleep(6)
     notes.append("opened again: " + ("Home" if box(tree(), tid("painter-avatar")) else "ANOTHER page"))
     shot("ph-opened-again")
-    step("feet", lambda: feet("ft"))
-    step("nobody", lambda: nobody("en-nobody", False))
+    step("resized", lambda: resized("rs"))
 
 
 def feet(tag):
@@ -1004,6 +1086,18 @@ def main(plan):
         return report()
     if plan == "photos":
         step("photos", photos)
+        return report()
+    if plan == "resized":
+        step("resized", resized_only)
+        return report()
+    if plan == "code":
+        server("launch=1&books=0&photo=1&listed=1&certified=1&empty=0&store=0")
+        step("texted", lambda: texted("en-code", False))
+        step("nobody", lambda: nobody("hi-nobody", True))
+        return report()
+    if plan == "code-before":
+        server("launch=1&books=0&photo=1&listed=1&certified=1&empty=0&store=0")
+        step("texted", lambda: texted("en-code", False))
         return report()
     server("launch=1&books=0&photo=1&listed=1&certified=1&empty=0&store=0")
     if plan == "forms":

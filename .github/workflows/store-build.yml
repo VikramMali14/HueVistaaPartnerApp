@@ -74,7 +74,7 @@ jobs:
           about=$(grep -oE 'package="[^"]+"|android:versionCode="[^"]+"|android:versionName="[^"]+"|android:(min|target)SdkVersion="[^"]+"|android:allowBackup="[^"]+"|android:usesCleartextTraffic="[^"]+"|android:debuggable="[^"]+"|android:extractNativeLibs="[^"]+"' manifest.xml | sort -u | tr '\n' ' ')
           echo "::notice title=Bundle::$(du -h "$aab" | cut -f1). $about"
           echo "::notice title=Asks for::$asked"
-          echo "::notice title=Download::$(tr '\n' ' ' < sizes.txt)"
+          echo "::notice title=Download::$(tr -d '\r' < sizes.txt | tr '\n' ' ')"
           echo "::notice title=Alignment::$(grep -i -A2 'alignment' config.json | tr -d '\n ' | cut -c1-200)"
           # 16 KB pages: every library of a 64-bit phone, by its own load segments.
           mkdir -p libs && unzip -q -o "$aab" 'base/lib/*' -d libs

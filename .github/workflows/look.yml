@@ -56,6 +56,16 @@ jobs:
           git fetch --depth=20 origin ${{ github.ref_name }}
           git checkout ${{ matrix.from }} -- app src app.json
       - run: npm ci
+      - name: What the photo buttons run into, said in the phone's log
+        run: |
+          python3 - <<'PY'
+          p = "src/features/painter/photo.ts"
+          s = open(p, encoding="utf8").read()
+          old = "  } finally {\n    unanswered = false;"
+          assert s.count(old) == 1
+          s = s.replace(old, "  } catch (e) {\n    console.warn('photo:', String(e));\n    throw e;\n" + old)
+          open(p, "w", encoding="utf8").write(s)
+          PY
       - name: The Android project
         run: |
           npx expo prebuild -p android --no-install --clean
@@ -94,21 +104,30 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: photos-36, apk: after, api: 36, image: google_apis, plan: photos, buttons: 3, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: photos-30, apk: after, api: 30, image: google_apis, plan: photos, buttons: 3, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: photos-28, apk: after, api: 28, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: photos-26, apk: after, api: 26, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: doing-33, apk: after, api: 33, image: google_apis, plan: doing, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: day-34, apk: after, api: 34, image: google_apis, plan: day, buttons: 3, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: words-29, apk: after, api: 29, image: google_apis, plan: words, buttons: 3, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: words-31, apk: after, api: 31, image: google_apis, plan: words, buttons: 3, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: words-35, apk: after, api: 35, image: google_apis, plan: words, buttons: 3, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: code-36, apk: after, run: '', api: 36, image: google_apis, plan: code, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: code-34, apk: after, run: '', api: 34, image: google_apis, plan: code, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: code-33, apk: after, run: '', api: 33, image: google_apis, plan: code, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: code-31, apk: after, run: '', api: 31, image: google_apis, plan: code, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: code-30, apk: after, run: '', api: 30, image: google_apis, plan: code, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: code-29, apk: after, run: '', api: 29, image: google_apis, plan: code, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: code-26, apk: after, run: '', api: 26, image: google_apis, plan: code, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: before-36, apk: after, run: '51104294124', api: 36, image: google_apis, plan: code-before, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: before-34, apk: after, run: '51104294124', api: 34, image: google_apis, plan: code-before, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: before-31, apk: after, run: '51104294124', api: 31, image: google_apis, plan: code-before, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: before-29, apk: after, run: '51104294124', api: 29, image: google_apis, plan: code-before, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: photos-36, apk: after, run: '', api: 36, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: photos-33, apk: after, run: '', api: 33, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: photos-30, apk: after, run: '', api: 30, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: photos-28, apk: after, run: '', api: 28, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: photos-26, apk: after, run: '', api: 26, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: resized-before-34, apk: after, run: '51104294124', api: 34, image: google_apis, plan: resized, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: resized-before-30, apk: after, run: '51104294124', api: 30, image: google_apis, plan: resized, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
       - name: The app
-        run: gh run download ${{ needs.plan.outputs.from || github.run_id }} -R "$GITHUB_REPOSITORY" -n look-${{ matrix.apk }}
+        run: gh run download ${{ matrix.run || needs.plan.outputs.from || github.run_id }} -R "$GITHUB_REPOSITORY" -n look-${{ matrix.apk }}
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '17' }
       - name: An emulator
