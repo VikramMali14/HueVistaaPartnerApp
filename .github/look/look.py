@@ -1101,7 +1101,58 @@ def doing():
     step("first-page", lambda: first_page("do-small"))
 
 
+def places(xml):
+    """Everything with words on the screen, and where the phone says it is."""
+    said = []
+    for m in re.finditer(r"<node [^>]*>", xml):
+        n = m.group(0)
+        words_ = re.search(r'text="([^"]+)"', n) or re.search(r'content-desc="([^"]+)"', n)
+        if words_ and PKG in n:
+            where = re.search(r'bounds="([^"]+)"', n).group(1)
+            said.append(words_.group(1)[:24] + " " + where + ("*" if 'clickable="true"' in n else ""))
+    return " | ".join(said)
+
+
+def change(tag, by_link):
+    """The mobile number's page: does a press on Change number arrive?"""
+    if by_link:
+        go("mobile-number", settle=4)
+    else:
+        go("painter/profile", settle=3)
+        tap('text="Mobile number"', wait=3)
+    xml = tree()
+    shot(f"{tag}-0-page")
+    notes.append(f"{tag}: the page: {places(xml)}")
+    notes.append(f"{tag}: focus " + " ".join(shell("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'").split())[:300])
+    for i in range(1, 4):
+        b = box(xml, 'text="Change number"')
+        if not b:
+            notes.append(f"{tag}: press {i}: no such button: {places(xml)[:400]}")
+            break
+        x, y = (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
+        shell(f"input tap {x} {y}")
+        time.sleep(0.5)
+        shot(f"{tag}-{i}-soon")
+        time.sleep(1.5)
+        xml = tree()
+        there_ = box(xml, 'text="New number"')
+        notes.append(f"{tag}: press {i} at {x},{y}: " + ("the field is there" if there_ else "NOTHING, " + places(xml)[:500]))
+        shot(f"{tag}-{i}-then")
+        if there_:
+            break
+
+
+def number():
+    for who, begin in (("mail", lambda: start("mail", False)), ("code", lambda: start_by_code("code", False))):
+        step(f"{who}-in", begin)
+        for way, by_link in (("link", True), ("me", False), ("again", True)):
+            step(f"{who}-{way}", lambda w=who, y=way, l=by_link: change(f"{w}-{y}", l))
+
+
 def main(plan):
+    if plan == "number":
+        number()
+        return report()
     if plan == "store":
         store()
         return report()
