@@ -17,6 +17,7 @@ Google changes its forms, so read each question's wording as you answer it.
 | 4 | **Make two test accounts** for Google's reviewers. | See "App access" below. |
 | 5 | **Decide how painters get certified.** | Only HueVistaa Certified painters are shown to customers, and a painter pays ₹299 a year for that on the painter website. The Google Play build must not send anybody to pay outside Google Play, so in this app the row opens our help page instead. Your team can also grant a year from the admin console. |
 | 6 | **Ask a native Hindi speaker to read the app once.** | The Hindi was written with care and checked, but not by a native speaker. |
+| 7 | **Decide how long a painter stays signed in.** | The server ends a sign-in that wasn't used for 7 days (`app.refresh-token.expiration-ms`, the websites' too). A painter who scans a board every few weeks would need a new texted code each time. 60 days suits a phone app better. |
 
 ## The store listing
 
