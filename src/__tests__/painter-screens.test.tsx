@@ -542,6 +542,17 @@ describe("P3 · Scan", () => {
     await waitFor(() => expect(screen.getByTestId("camera")).toBeTruthy());
   });
 
+  it("says so when the camera won't open, and tries it again on coming back", async () => {
+    renderRouter("./app", { initialUrl: "/painter/scan" });
+    await waitFor(() => expect(screen.getByTestId("camera")).toBeTruthy());
+    fireEvent(screen.getByTestId("camera"), "mountError", { message: "in use" });
+    await waitFor(() => expect(screen.getByText(/^There's no camera here\./)).toBeTruthy());
+    fireEvent.press(screen.getByTestId("scan-pdf"));
+    await waitFor(() => expect(screen).toHavePathname("/painter/upload-board"));
+    act(() => router.back());
+    await waitFor(() => expect(screen.getByTestId("camera")).toBeTruthy());
+  });
+
   it("turns away someone else's QR on the spot, and takes a board's to the claim", async () => {
     renderRouter("./app", { initialUrl: "/painter/scan" });
     await waitFor(() => expect(screen.getByTestId("camera")).toBeTruthy());

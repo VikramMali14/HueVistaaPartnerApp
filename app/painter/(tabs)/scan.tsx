@@ -45,11 +45,13 @@ export default function PainterScan() {
 
   useFocusEffect(
     useCallback(() => {
-      // Back on this tab: whatever was read before may be read again ("Scan another").
+      // Back on this tab: whatever was read before may be read again ("Scan another"), and a camera
+      // that wouldn't open is tried again (another app may have been using it).
       delivered.current = null;
       leaving.current = false;
       setHandled(false);
       setNotOurs(false);
+      setBroken(false);
       setFocused(true);
       return () => {
         setFocused(false);
