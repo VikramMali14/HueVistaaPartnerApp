@@ -7,7 +7,7 @@
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
-import { AppState } from "react-native";
+import { AppState, Keyboard } from "react-native";
 
 import type {
   AttendanceCorrection,
@@ -61,6 +61,7 @@ const mockAuth = {
   login: jest.fn<Promise<AuthResponse>, [Record<string, unknown>]>(),
   shopEmailCode: jest.fn<Promise<AuthResponse>, [Record<string, unknown>]>(),
   shopEmailCodeResend: jest.fn(),
+  switchProfile: jest.fn<Promise<AuthResponse>, [Record<string, unknown>]>(),
   profile: jest.fn<Promise<UserProfile>, []>(),
   logout: jest.fn(async () => undefined),
 };
@@ -247,6 +248,26 @@ describe("signing in", () => {
     await waitFor(() => expect(screen).toHavePathname("/painter"));
     expect(mockAuth.phoneVerify).toHaveBeenCalledWith({ phone: "+919876543210", code: "123456", deviceToken: undefined });
     expect(mockSecure["hvp.refresh"]).toBe("refresh-1");
+  });
+
+  it("keeps the keyboard after a wrong code, for the next try, and puts it away after the right one", async () => {
+    const putAway = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => {});
+    mockAuth.phoneVerify
+      .mockRejectedValueOnce(new ApiError("http", 400, "Incorrect code. 4 attempts left."))
+      .mockResolvedValue({ ...TOKENS, user: PAINTER });
+    mockAuth.profile.mockResolvedValue(PAINTER);
+    renderRouter("./app", { initialUrl: "/code?phone=%2B919876543210&resendAfter=30" });
+
+    await waitFor(() => expect(screen.getByTestId("code-input")).toBeTruthy());
+    fireEvent.changeText(screen.getByTestId("code-input"), "111111");
+    await waitFor(() => expect(screen.getByText("Incorrect code. 4 attempts left.")).toBeTruthy());
+    expect(screen.getByTestId("code-input").props.value).toBe("");
+    expect(putAway).not.toHaveBeenCalled();
+
+    fireEvent.changeText(screen.getByTestId("code-input"), "123456");
+    await waitFor(() => expect(screen).toHavePathname("/painter"));
+    expect(putAway).toHaveBeenCalled();
+    putAway.mockRestore();
   });
 
   it("says at once that nobody has an account with a number, and leads a painter to the page that makes one", async () => {
@@ -476,6 +497,42 @@ describe("opening the app again", () => {
     fireEvent.changeText(screen.getByTestId("code-input"), "123456");
     await waitFor(() => expect(screen).toHavePathname("/painter"), { timeout: 4_000 });
     expect(mockAuth.phoneVerify).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ── Another side of the same person ───────────────────────────────────────────
+
+describe("switching to the person's shop", () => {
+  const BOTH: UserProfile = {
+    ...PAINTER,
+    sides: [
+      { id: "side-p", kind: "PAINTER", role: "PAINTER", label: "Ravi Kumar", current: true, main: false, needsCode: false },
+      { id: "side-s", kind: "SHOP", role: "RETAILER", label: "Sharma Paints", current: false, main: true, needsCode: true },
+    ],
+  };
+
+  it("asks for the shop's emailed code in a sheet, empties the boxes after a wrong one, and goes in", async () => {
+    signedIn(BOTH);
+    mockAuth.switchProfile.mockResolvedValue({ emailCodeRequired: true, challengeToken: "challenge-1", emailHint: "s***p@example.com" });
+    mockAuth.shopEmailCode
+      .mockRejectedValueOnce(new ApiError("http", 400, "Incorrect code. 4 attempts left."))
+      .mockResolvedValue({ ...TOKENS, deviceToken: "device-1", user: OWNER });
+    renderRouter("./app", { initialUrl: "/painter/profile" });
+
+    await waitFor(() => expect(screen.getByTestId("switch-to-side-s")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("switch-to-side-s"));
+    await waitFor(() => expect(screen.getByTestId("switch-code")).toBeTruthy());
+    expect(mockAuth.switchProfile).toHaveBeenCalledWith(expect.objectContaining({ to: "side-s" }));
+
+    fireEvent.changeText(screen.getByTestId("switch-code"), "000000");
+    await waitFor(() => expect(screen.getByText("Incorrect code. 4 attempts left.")).toBeTruthy());
+    expect(screen.getByTestId("switch-code").props.value).toBe("");
+
+    mockAuth.profile.mockResolvedValue(OWNER);
+    fireEvent.changeText(screen.getByTestId("switch-code"), "123456");
+    await waitFor(() => expect(screen).toHavePathname("/shop"));
+    expect(mockAuth.shopEmailCode).toHaveBeenLastCalledWith({ challengeToken: "challenge-1", code: "123456" });
+    expect(mockSecure["hvp.device"]).toBe("device-1");
   });
 });
 

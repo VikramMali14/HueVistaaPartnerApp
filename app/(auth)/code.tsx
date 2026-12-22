@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { View } from "react-native";
+import { Keyboard, View } from "react-native";
 
 import { authApi } from "@/api/endpoints/auth";
 import type { Side } from "@/auth/sides";
@@ -81,6 +81,8 @@ function CodeForPhone({ phone, resendAfter }: { phone: string; resendAfter: numb
           deviceToken: await deviceToken(),
           ...(notMyAccount ? { notMyAccount: true } : {}),
         });
+        // The code was right, so the typing is over, unless an emailed one comes next.
+        if (!response.emailCodeRequired) Keyboard.dismiss();
         const outcome = await finish(response);
         if (outcome.kind === "signedIn") buzz.success();
         if (outcome.kind === "noAccount" || outcome.kind === "refused") {
@@ -95,11 +97,13 @@ function CodeForPhone({ phone, resendAfter }: { phone: string; resendAfter: numb
         buzz.warning();
         setCode("");
         if (isPhoneOnUnconfirmedAccount(err)) {
+          Keyboard.dismiss();
           setElsewhere(entered);
           return;
         }
         setElsewhere(null);
         if (isPhoneNotRegistered(err)) {
+          Keyboard.dismiss();
           setNoAccount(true);
           return;
         }

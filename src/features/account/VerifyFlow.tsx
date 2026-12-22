@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useRef, useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { Keyboard, View } from "react-native";
 
 import { messageFor } from "@/api/errors";
 import type { UserProfile, VerificationStatus } from "@/api/types";
@@ -125,7 +125,9 @@ export function VerifyFlow({
     void confirming.run(async () => {
       setError(null);
       try {
-        await updateProfile(await (moving && move ? move.confirm(entered) : confirm(entered)));
+        const updated = await (moving && move ? move.confirm(entered) : confirm(entered));
+        Keyboard.dismiss();
+        await updateProfile(updated);
         toast.show(t(moving && move ? move.done : strings.confirmed), "success");
         if (router.canGoBack()) router.back();
         else router.replace("/");
@@ -133,6 +135,7 @@ export function VerifyFlow({
         setError(messageFor(err));
         setCode("");
         codeRef.current?.shake();
+        codeRef.current?.focus();
       }
     });
   };

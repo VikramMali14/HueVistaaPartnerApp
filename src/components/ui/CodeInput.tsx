@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { Animated, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Animated, Keyboard, Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { useTheme } from "@/theme";
 
@@ -8,6 +8,7 @@ import { Text } from "./Text";
 import { useReducedMotion } from "./use-reduced-motion";
 
 export interface CodeInputHandle {
+  /** Gives the boxes the keyboard, if it isn't theirs already. */
   focus(): void;
   clear(): void;
   /** A small horizontal shake — "that code isn't right". Skipped under Reduce motion. */
@@ -23,6 +24,7 @@ export interface CodeInputProps {
   length?: number;
   label: string;
   error?: string | null;
+  /** False while a code is being checked: nothing typed is taken, and the keyboard stays for the next try. */
   editable?: boolean;
   autoFocus?: boolean;
   testID?: string;
@@ -31,6 +33,13 @@ export interface CodeInputProps {
    * turns whatever was typed or pasted into the code.
    */
   alphanumeric?: { clean: (text: string) => string };
+}
+
+/** A field that has the focus already does nothing when it is given it again: it gives it up first. */
+function openKeyboard(field: TextInput | null) {
+  if (!field || (field.isFocused() && Keyboard.isVisible())) return;
+  field.blur();
+  field.focus();
 }
 
 /**
@@ -51,7 +60,7 @@ export const CodeInput = forwardRef<CodeInputHandle, CodeInputProps>(function Co
   const [focused, setFocused] = useState(false);
 
   useImperativeHandle(ref, () => ({
-    focus: () => input.current?.focus(),
+    focus: () => openKeyboard(input.current),
     clear: () => onChange(""),
     shake: () => {
       if (reduced) return;
@@ -60,14 +69,16 @@ export const CodeInput = forwardRef<CodeInputHandle, CodeInputProps>(function Co
     },
   }));
 
+  // The field asks for its keyboard as its page comes in (autoFocus, below). Asked for from here instead,
+  // phones up to Android 8 put it away again. In a sheet that can be too early: this makes sure of it.
   useEffect(() => {
-    if (autoFocus && editable) {
-      const id = setTimeout(() => input.current?.focus(), 250);
-      return () => clearTimeout(id);
-    }
-  }, [autoFocus, editable]);
+    if (!autoFocus) return;
+    const id = setTimeout(() => openKeyboard(input.current), 900);
+    return () => clearTimeout(id);
+  }, [autoFocus]);
 
   const change = (text: string) => {
+    if (!editable) return;
     const digits = alphanumeric ? alphanumeric.clean(text).slice(0, length) : text.replace(/\D/g, "").slice(0, length);
     onChange(digits);
     if (digits.length === length) onComplete?.(digits);
@@ -78,7 +89,7 @@ export const CodeInput = forwardRef<CodeInputHandle, CodeInputProps>(function Co
   return (
     <View style={styles.wrap}>
       <Text variant="fieldLabel">{label}</Text>
-      <Pressable onPress={() => input.current?.focus()} accessible={false}>
+      <Pressable onPress={() => openKeyboard(input.current)} accessible={false}>
         <Animated.View
           style={[styles.row, { transform: [{ translateX: offset }] }]}
           // The field over them holds the same digits, and says them.
@@ -113,7 +124,10 @@ export const CodeInput = forwardRef<CodeInputHandle, CodeInputProps>(function Co
           testID={testID}
           value={value}
           onChangeText={change}
-          editable={editable}
+          autoFocus={autoFocus}
+          // Never `editable={false}`, nor `disabled` here, which does the same on Android: a phone takes the
+          // keyboard from a field that is switched off, and doesn't bring it back.
+          accessibilityState={{ busy: !editable }}
           {...(alphanumeric
             ? {
                 keyboardType: "default" as const,
