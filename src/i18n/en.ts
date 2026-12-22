@@ -5,9 +5,9 @@ import { painterEn } from "./painter-en";
  * case, no exclamation marks — the HueVistaa voice. Hindi (hi.ts) has the same shape; a key it
  * lacks is a type error.
  *
- * The painter's words come from the HueVistaa app as they are (painter-en.ts). The shop's are
- * the website's own words for the same pages (HueVistaFrontEnd app/(app)/attendance, price-list,
- * staff), so an owner reads the same thing on the phone and the website.
+ * The painter's words are in painter-en.ts. The shop's are the website's own words for the same
+ * pages (HueVistaFrontEnd app/(app)/attendance, price-list, staff), so an owner reads the same
+ * thing on the phone and the website.
  */
 export const en = {
   common: {
@@ -107,9 +107,9 @@ export const en = {
     welcome: {
       tag: "Partner",
       shopTitle: "For paint shops",
-      shopBody: "Price questions, asks for leave, and who's in today.",
+      shopBody: "Once your staff are on HueVistaa: who's in today, price questions and asks for leave.",
       painterTitle: "For painters",
-      painterBody: "Scan boards for points and cash vouchers. Keep attendance, estimates, sites and shop accounts.",
+      painterBody: "Scan finished boards for points and cash vouchers, and let customers near you find you.",
       mobile: "Continue with mobile number",
       email: "Sign in with email",
       notHere: "Work at a shop's counter? Use HueVistaa Staff. Choosing colours for your home? Use HueVistaa.",
@@ -186,7 +186,6 @@ export const en = {
   account: {
     verified: "Verified",
     notVerified: "Not verified",
-    helpSupport: "Help and support",
     linkedNote: "This profile signs in through another account. Change sign-in details there.",
   },
   tabs: {
@@ -203,7 +202,6 @@ export const en = {
     customers: "Customers",
   },
   settings: {
-    title: "Settings",
     language: "Language",
     languagePhone: "Phone's",
     english: "English",

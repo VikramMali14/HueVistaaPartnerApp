@@ -3,7 +3,7 @@ import { Stack } from "expo-router";
 import { useGuard } from "@/auth/guards";
 import { useTheme } from "@/theme";
 
-/** The painter's app — PAINTER accounts only (docs/05-screens-painter.md). */
+/** The painter's app — PAINTER accounts only (docs/screens.md). */
 export default function PainterLayout() {
   const { colors } = useTheme();
   const blocked = useGuard((profile) => profile.role === "PAINTER");

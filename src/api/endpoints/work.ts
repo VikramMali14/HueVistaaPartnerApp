@@ -1,7 +1,7 @@
 /**
  * A painter's own books — their team, their estimates, their sites — and their commission khatas with
  * the shops that pay them. Backend: crew/, estimate/, sitebook/ and commission/ (PainterCommissionController).
- * Screens: P13–P20 (docs/05-screens-painter.md). The painter website (HueVistaaPainter) has the same
+ * Screens: P13–P20 (docs/screens.md). The painter website (HueVistaaPainter) has the same
  * books in full; the app has what a painter does at a site with the phone in hand.
  *
  * Money is whole paise; days are YYYY-MM-DD; times are India time with no zone.

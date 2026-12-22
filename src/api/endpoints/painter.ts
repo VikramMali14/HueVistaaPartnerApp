@@ -89,7 +89,7 @@ export interface PainterProfile {
  * never stores one this way (a mobile changes only through the texted code, S4).
  */
 export interface TradeProfileUpdate {
-  /** The address on the painter's card, at most 300 characters and at least three letters. Null clears it. */
+  /** The address on the painter's card, 3 to 300 characters. Null clears it. */
   address?: string | null;
   serviceAreas?: string[];
   specialties?: string[];

@@ -2,9 +2,9 @@ import { painterHi } from "./painter-hi";
 import type { Messages } from "./types";
 
 /**
- * हिन्दी. The same keys as en.ts. The painter's words come from the HueVistaa app as they are
- * (painter-hi.ts); the shop's use the words a counter uses — दाम, हाज़िरी, छुट्टी — as the staff
- * app does. Brand names and pack sizes stay in Latin letters, as they are printed on the tins.
+ * हिन्दी. The same keys as en.ts. The painter's words are in painter-hi.ts; the shop's use the
+ * words a counter uses — दाम, हाज़िरी, छुट्टी — as the staff app does. Brand names and pack sizes
+ * stay in Latin letters, as they are printed on the tins.
  */
 export const hi: Messages = {
   common: {
@@ -100,9 +100,9 @@ export const hi: Messages = {
     welcome: {
       tag: "पार्टनर",
       shopTitle: "पेंट की दुकानों के लिए",
-      shopBody: "दाम के सवाल, छुट्टी की अर्ज़ियाँ, और आज कौन आया है।",
+      shopBody: "जब आपका स्टाफ़ HueVistaa पर हो: आज कौन आया है, दाम के सवाल और छुट्टी की अर्ज़ियाँ।",
       painterTitle: "पेंटरों के लिए",
-      painterBody: "बोर्ड स्कैन करके पॉइंट्स और कैश वाउचर पाएँ। हाज़िरी, एस्टीमेट, साइट और दुकानों का हिसाब रखें।",
+      painterBody: "पूरे हुए काम का बोर्ड स्कैन करके पॉइंट्स और कैश वाउचर पाएँ, और आस-पास के ग्राहकों को दिखें।",
       mobile: "मोबाइल नंबर से आगे बढ़ें",
       email: "ईमेल से साइन इन करें",
       notHere: "दुकान के काउंटर पर काम करते हैं? HueVistaa Staff इस्तेमाल करें। घर के लिए रंग चुन रहे हैं? HueVistaa इस्तेमाल करें।",
@@ -177,7 +177,6 @@ export const hi: Messages = {
   account: {
     verified: "वेरिफ़ाइड",
     notVerified: "वेरिफ़ाइड नहीं",
-    helpSupport: "मदद और सपोर्ट",
     linkedNote: "यह प्रोफ़ाइल किसी दूसरे अकाउंट से साइन इन होती है। साइन इन की जानकारी वहीं बदलें।",
   },
   tabs: {
@@ -192,7 +191,6 @@ export const hi: Messages = {
     customers: "ग्राहक",
   },
   settings: {
-    title: "सेटिंग्स",
     language: "भाषा",
     languagePhone: "फ़ोन की",
     english: "English",
