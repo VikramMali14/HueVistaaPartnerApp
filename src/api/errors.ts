@@ -1,4 +1,4 @@
-import { t } from "@/i18n";
+import { fromServer, t } from "@/i18n";
 
 export type ApiErrorKind = "http" | "network" | "timeout";
 
@@ -60,8 +60,9 @@ export function isSwitchedOff(err: unknown): boolean {
  * The sentence to show a person for a failed call.
  *
  * The backend writes its 4xx messages for people ("Please upload a photo of an indoor
- * room…"), and the website shows them as they are — so do we. A 5xx message may be
- * technical, so it is never shown. A raw status code is never shown.
+ * room…"), and the website shows them as they are — so do we, in Hindi where we know them
+ * (i18n/server-hi.ts). A 5xx message may be technical, so it is never shown. A raw status
+ * code is never shown.
  */
 export function messageFor(err: unknown, fallback: string = t("errors.generic")): string {
   if (!isApiError(err)) return fallback;
@@ -69,9 +70,9 @@ export function messageFor(err: unknown, fallback: string = t("errors.generic"))
   if (err.kind === "timeout") return t("errors.timeout");
   if (err.status === 401) return t("errors.sessionEnded");
   // The backend's 429s say how long to wait ("Try again in about 12 minutes").
-  if (err.status === 429) return err.message || t("errors.tooMany");
+  if (err.status === 429) return fromServer(err.message) || t("errors.tooMany");
   if (err.status >= 500) return t("errors.server");
-  return err.message || fallback;
+  return fromServer(err.message) || fallback;
 }
 
 /**
@@ -79,6 +80,6 @@ export function messageFor(err: unknown, fallback: string = t("errors.generic"))
  * under that field), otherwise the sentence for a banner.
  */
 export function fieldErrorOr(err: unknown, fieldName: string): { field: string | null; message: string } {
-  const field = isApiError(err) ? (err.fieldErrors?.[fieldName] ?? null) : null;
-  return { field, message: messageFor(err) };
+  const said = isApiError(err) ? err.fieldErrors?.[fieldName] : undefined;
+  return { field: said ? fromServer(said) : null, message: messageFor(err) };
 }

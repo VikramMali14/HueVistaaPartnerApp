@@ -12,7 +12,7 @@ import { Landed } from "@/features/painter/Landed";
 import { useLeaveClaim } from "@/features/painter/leave-claim";
 import { claimLanded, points } from "@/features/painter/points";
 import { rewardTokenFrom } from "@/features/painter/reward-token";
-import { t } from "@/i18n";
+import { fromServer, t } from "@/i18n";
 import { formatServerDate } from "@/lib/dates";
 import { useSubmit } from "@/lib/use-submit";
 import { useTheme } from "@/theme";
@@ -257,7 +257,7 @@ function takenText(board: RewardScan): string {
       ? t("painter.claim.takenByYou", { date, points: points(by.points) })
       : t("painter.claim.takenByOther", { who: claimant(by), date, points: points(by.points) });
   }
-  return board.reason ?? "";
+  return fromServer(board.reason ?? "");
 }
 
 const styles = StyleSheet.create({

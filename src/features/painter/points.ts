@@ -1,6 +1,6 @@
 import type { PainterWallet, PointsActivity, Redemption, Referral, RewardItem } from "@/api/endpoints/rewards";
 import type { IconName } from "@/components/ui";
-import { t, type MessageKey } from "@/i18n";
+import { fromServer, t, type MessageKey } from "@/i18n";
 import { calendarDaysUntil, daysUntil, formatServerDate, serverMoment } from "@/lib/dates";
 import type { Hue } from "@/theme";
 
@@ -220,5 +220,5 @@ export function referralRefusal(referral: Pick<Referral, "status" | "refusal" | 
       if (referral.claimUrl) return t("painter.referral.uncertified");
       break;
   }
-  return referral.refusal ?? t("painter.referral.nothingBody");
+  return referral.refusal ? fromServer(referral.refusal) : t("painter.referral.nothingBody");
 }

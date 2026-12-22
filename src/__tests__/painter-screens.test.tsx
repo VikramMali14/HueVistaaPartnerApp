@@ -695,6 +695,13 @@ describe("P6 · Claim a board", () => {
     expect(screen.queryByTestId("claim-go")).toBeNull();
   });
 
+  it("says it in Hindi to somebody reading Hindi, though the server writes in English", async () => {
+    await AsyncStorage.setItem("hv.language", "hi");
+    mockRewards.scan.mockResolvedValue(board({ claimable: false, retailerClaimed: false, reason: "This room wasn't bought, so its board carries no points." }));
+    renderRouter("./app", { initialUrl: `/painter/claim/${TOKEN}` });
+    await waitFor(() => expect(screen.getByTestId("claim-reason")).toHaveTextContent("यह कमरा ख़रीदा नहीं गया था, इसलिए इसके बोर्ड पर पॉइंट्स नहीं हैं।"));
+  });
+
   // No answer is not no: the points are looked at before anything is said.
   it("after a lost answer, finds the points landed and says so", async () => {
     mockRewards.claim.mockRejectedValue(offline());

@@ -9,9 +9,9 @@ const { withMainActivity } = require("expo/config-plugins");
  *
  * At that end Expo also writes down which of its pickers were open and what number each answers to, for
  * an app the phone closes and opens anew within five minutes. The page made next gives out new numbers,
- * so the camera's answer would go to the wrong picker there: an old photo comes in place of the new one,
- * or the app stops. That record is thrown away. The app has its own note of a photo on its way
- * (src/lib/phone-copies.ts).
+ * so in that app the camera's answer goes to the wrong picker: an older photo came in place of the new
+ * one, and nothing was sent (Android 11, 13 and 16). That record is thrown away. The app has its own note
+ * of a photo on its way (src/lib/phone-copies.ts).
  *
  * The same in SDK 58, and in what comes after it, on 22 December 2026. Take this out once
  * ReactActivityDelegateWrapper tells it in time.
