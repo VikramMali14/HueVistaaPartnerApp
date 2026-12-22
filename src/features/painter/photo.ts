@@ -1,6 +1,7 @@
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
-import { Platform } from "react-native";
+
+import { fileForForm } from "./read-file";
 
 /** The long edge a photo is shrunk to before it is sent, as the painter website does: quick on a slow connection. */
 export const MAX_EDGE = 1600;
@@ -49,11 +50,6 @@ export async function photoForm(photo: PickedPhoto): Promise<FormData> {
   }
   const saved = await (await work.renderAsync()).saveAsync({ compress: QUALITY, format: SaveFormat.JPEG });
   const form = new FormData();
-  if (Platform.OS === "web") {
-    form.append("photo", await (await fetch(saved.uri)).blob(), "me.jpg");
-  } else {
-    // React Native's own way to send a file from where it is on the phone.
-    form.append("photo", { uri: saved.uri, name: "me.jpg", type: "image/jpeg" } as unknown as Blob);
-  }
+  form.append("photo", await fileForForm(saved.uri), "me.jpg");
   return form;
 }
