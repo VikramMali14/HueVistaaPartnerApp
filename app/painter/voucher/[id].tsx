@@ -86,7 +86,7 @@ export default function Voucher() {
               />
             </View>
             <View style={styles.tear} pointerEvents="none">
-              <View style={[styles.dots, { borderColor: colors.ruleStrong }]} />
+              <View style={[styles.dots, { borderColor: colors.tear }]} />
               <View style={[styles.hole, styles.holeLeft, { backgroundColor: colors.bg }]} />
               <View style={[styles.hole, styles.holeRight, { backgroundColor: colors.bg }]} />
             </View>

@@ -62,6 +62,8 @@ export interface Palette {
   rule: string;
   ruleStrong: string;
   ruleAccent: string;
+  /** A ticket's dotted line. Solid in both: Android draws a see-through border on one side without its dashes. */
+  tear: string;
   /** Over the page while a sheet is up. */
   scrim: string;
   shadow: string;
@@ -105,6 +107,7 @@ export const light: Palette = {
   rule: "#dfe5f2",
   ruleStrong: "#bcc7df",
   ruleAccent: "#c4cefa",
+  tear: "#bcc7df",
   scrim: "rgba(11,20,55,.55)",
   shadow: "#0b1437",
 };
@@ -148,6 +151,7 @@ export const dark: Palette = {
   rule: "rgba(200,212,255,.13)",
   ruleStrong: "rgba(200,212,255,.28)",
   ruleAccent: "rgba(124,146,255,.4)",
+  tear: "#4a5478",
   scrim: "rgba(2,5,16,.66)",
   shadow: "#000000",
 };

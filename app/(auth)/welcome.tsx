@@ -1,11 +1,12 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useIsFocused, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { BrandLockup, Button, FanDeck, Icon, IconTile, ListGroup, ListRow, Text, useReducedMotion, type IconName } from "@/components/ui";
+import { BrandLockup, Button, FanDeck, Icon, IconTile, ListGroup, ListRow, StatusStrip, Text, useReducedMotion, type IconName } from "@/components/ui";
 import { getLanguage, t } from "@/i18n";
 import { chooseLanguage } from "@/i18n/language";
 import { buzz } from "@/lib/haptics";
@@ -26,6 +27,7 @@ export default function Welcome() {
   const focused = useIsFocused();
   const enter = (i: number) => (reduced ? undefined : FadeInDown.delay(80 + i * 90).duration(420));
   const block = hues.points;
+  const [tall, setTall] = useState(0);
   // The logo and the switch share a line. Short of width the switch goes without its picture, its own
   // word is sign enough, and then the logo is smaller too.
   const tight = width < 400;
@@ -37,7 +39,13 @@ export default function Welcome() {
     <View style={[styles.fill, { backgroundColor: colors.bg }]}>
       {focused ? <StatusBar style="light" /> : null}
       <ScrollView style={styles.fill} contentContainerStyle={styles.scroll} bounces={false}>
-        <LinearGradient colors={block.block} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: insets.top + space.sm, paddingBottom: 28 + space.md }}>
+        <LinearGradient
+          colors={block.block}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          onLayout={(e) => setTall(e.nativeEvent.layout.height)}
+          style={{ paddingTop: insets.top + space.sm, paddingBottom: 28 + space.md }}
+        >
           <View style={[styles.top, { paddingHorizontal: space.gutter }]}>
             <BrandLockup size={narrow ? "xs" : "sm"} plate />
             <Pressable
@@ -80,6 +88,7 @@ export default function Welcome() {
           </Text>
         </View>
       </ScrollView>
+      <StatusStrip colors={block.block} block={tall} />
       <View style={[styles.footer, { paddingHorizontal: space.gutter, paddingBottom: insets.bottom + space.sm, backgroundColor: colors.surface, borderTopColor: colors.rule }]}>
         <Button label={t("auth.welcome.mobile")} icon="mobile" onPress={() => router.push("/phone")} testID="welcome-mobile" />
         <Button variant="ghost" label={t("auth.welcome.email")} onPress={() => router.push("/email")} testID="welcome-email" />

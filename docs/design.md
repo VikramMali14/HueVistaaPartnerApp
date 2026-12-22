@@ -61,7 +61,8 @@ page goes through it, never through React Native's own text.
 In `src/components/`:
 
 - **`ColourScreen`**: the block of colour at the top, behind the phone's own status bar, with the
-  title and the figure; the page comes up over its foot with rounded corners.
+  title and the figure; the page comes up over its foot with rounded corners. As the page is
+  scrolled, a strip of the block (**`StatusStrip`**) stays behind the clock, so nothing runs under it.
 - **`FormScreen`**: a picture, a title, the fields, and the button pinned where a thumb reaches. When
   the fields no longer fit over the keyboard, the picture and the second button make room for them;
   on a very short phone so does the line under the title.

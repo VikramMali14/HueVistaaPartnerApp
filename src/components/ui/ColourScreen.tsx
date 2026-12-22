@@ -1,7 +1,7 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useIsFocused, type Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -12,6 +12,7 @@ import { BackButton } from "./BackButton";
 import { Icon, type IconName } from "./Icon";
 import { KeyboardRoom } from "./KeyboardRoom";
 import { OfflineBanner, useOffline } from "./OfflineBanner";
+import { StatusStrip } from "./StatusStrip";
 import { Text } from "./Text";
 import { useReducedMotion } from "./use-reduced-motion";
 
@@ -86,6 +87,7 @@ export function ColourScreen({
   const offline = useOffline();
   // The offline bar, when there is one, is what runs up behind the status bar.
   const under = offline ? 0 : insets.top;
+  const [block, setBlock] = useState(0);
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.bg }]} testID={testID}>
@@ -108,6 +110,7 @@ export function ColourScreen({
             colors={h.block}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
+            onLayout={(e) => setBlock(e.nativeEvent.layout.height)}
             style={{ paddingTop: under + (tab || offline ? space.sm : 0), paddingHorizontal: space.gutter, paddingBottom: LAP + (overlap ? LAID + space.md : space.lg), overflow: "hidden" }}
           >
             {art ? (
@@ -161,6 +164,7 @@ export function ColourScreen({
             {children}
           </View>
         </ScrollView>
+        {offline ? null : <StatusStrip colors={h.block} block={block} />}
         {footer ? (
           <View
             style={[

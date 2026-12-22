@@ -23,7 +23,7 @@ export function Ticket({ stub, stubWidth = 118, faded = false, ground, children 
       <View style={[styles.ticket, { backgroundColor: colors.surface, borderRadius: radius.md }]}>
         <View style={[styles.stub, { width: stubWidth, backgroundColor: faded ? hues.rewards.wash : hues.rewards.solid }]}>{stub}</View>
         <View style={styles.tear} pointerEvents="none">
-          <View style={[styles.dots, { borderColor: faded ? colors.ruleStrong : colors.surface }]} />
+          <View style={[styles.dots, { borderColor: faded ? colors.tear : colors.surface }]} />
           <View style={[styles.hole, styles.holeTop, { backgroundColor: hole }]} />
           <View style={[styles.hole, styles.holeBottom, { backgroundColor: hole }]} />
         </View>

@@ -36,6 +36,7 @@ export { Segmented, type SegmentedOption, type SegmentedProps } from "./Segmente
 export { Sheet, type SheetProps } from "./Sheet";
 export { Skeleton } from "./Skeleton";
 export { EmptyState, ErrorState, type EmptyStateProps, type ErrorStateProps } from "./States";
+export { StatusStrip } from "./StatusStrip";
 export { Steps, type Step } from "./Steps";
 export { Stepper, type StepperProps } from "./Stepper";
 export { Switch, type SwitchProps } from "./Switch";
