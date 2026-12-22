@@ -1,7 +1,6 @@
 /** The app's own parts, drawn with the theme (docs/design.md). Both sides, the shop's and the painter's, use these. */
 export { Avatar, initials } from "./Avatar";
 export { BackButton } from "./BackButton";
-export { BalanceChip } from "./BalanceChip";
 export { Banner, type BannerProps, type BannerTone } from "./Banner";
 export { BigChoice, type BigChoiceProps, type BigChoiceTone } from "./BigChoice";
 export { BrandLockup } from "./BrandLockup";
