@@ -32,7 +32,7 @@ export function usePainterProfile() {
     queryKey: keys.painterProfile,
     queryFn: painterApi.profile,
     // No profile yet (404) is an answer, not a blip.
-    retry: (failures, err) => !(isApiError(err) && err.kind === "http" && err.status === 404) && mayAskAgain(failures),
+    retry: (failures, err) => !(isApiError(err) && err.kind === "http" && err.status === 404) && mayAskAgain(failures, err),
   });
 }
 

@@ -110,6 +110,7 @@ const GLYPHS = {
   "alert-circle": "alert-circle",
   "cloud-off": "cloud-off-outline",
   "wifi-off": "wifi-off",
+  "wifi-weak": "wifi-strength-1-alert",
   slash: "cancel",
   settings: "cog",
   language: "translate",

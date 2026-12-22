@@ -10,10 +10,14 @@ const reportFault = (where: string) => (error: unknown) => {
 };
 
 /**
- * True while a failed read is worth asking again: twice more, and only while the phone has a
- * connection. Without one there is nothing to wait for: the page says so at once.
+ * True while a failed read is worth asking again, and only while the phone has a connection: without
+ * one there is nothing to wait for, and the page says so at once. Twice more, but only once after an
+ * answer that never came in time: that try alone kept the person waiting for 20 seconds.
  */
-export const mayAskAgain = (failures: number): boolean => failures < 2 && onlineManager.isOnline();
+export function mayAskAgain(failures: number, error: unknown): boolean {
+  const late = isApiError(error) && error.kind === "timeout";
+  return failures < (late ? 1 : 2) && onlineManager.isOnline();
+}
 
 export const queryClient = new QueryClient({
   queryCache: new QueryCache({ onError: reportFault("query") }),
@@ -21,7 +25,7 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       // Patchy 4G: try twice more, but only when trying again could help.
-      retry: (failures, error) => mayAskAgain(failures) && isRetryable(error),
+      retry: (failures, error) => mayAskAgain(failures, error) && isRetryable(error),
       staleTime: 30_000,
       // Left to itself the library waits, without a word, for a phone with no connection to have one
       // again: a page would stay grey. Asked anyway, the page says there is no connection, keeps

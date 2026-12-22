@@ -7,7 +7,7 @@ import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Banner, Button, ColourScreen, Icon, OfflineBanner, QrFrame, Text, useOffline } from "@/components/ui";
+import { Banner, Button, ColourScreen, Icon, QrFrame, SignalBar, Text, useSignal } from "@/components/ui";
 import { BoardPicture } from "@/features/painter/BoardPicture";
 import { pageForCode } from "@/features/painter/reward-token";
 import { ScanWays } from "@/features/painter/ScanWays";
@@ -30,7 +30,8 @@ export default function PainterScan() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors, radius, space } = useTheme();
-  const offline = useOffline();
+  // Nothing is loaded here: only having no connection at all is worth saying.
+  const offline = useSignal() === "none";
   const [permission, requestPermission] = useCameraPermission();
   const [focused, setFocused] = useState(false);
   const [torch, setTorch] = useState(false);
@@ -129,9 +130,9 @@ export default function PainterScan() {
           />
         </>
       ) : null}
-      <OfflineBanner under={insets.top} />
-      {/* Shaded behind the words, whatever the camera is pointed at. */}
-      <LinearGradient colors={["rgba(4,8,28,.82)", "rgba(4,8,28,.5)", "rgba(4,8,28,0)"]} style={[styles.top, { paddingTop: (offline ? 0 : insets.top) + space.md, paddingHorizontal: space.gutter, paddingBottom: space.xxl, gap: space.md }]}>
+      {offline ? <SignalBar signal="none" under={insets.top} /> : null}
+      {/* Shaded behind the words, whatever the camera is pointed at: white paper, most often. It fades only below them. */}
+      <LinearGradient colors={SHADE} style={[styles.top, { paddingTop: (offline ? 0 : insets.top) + space.md, paddingHorizontal: space.gutter, paddingBottom: space.xs, gap: space.md }]}>
         <View style={[styles.fill, { gap: 2 }]}>
           <Text variant="title1" color="#ffffff" accessibilityRole="header">
             {t("painter.scan.title")}
@@ -151,6 +152,7 @@ export default function PainterScan() {
           <Icon name={torch ? "flash" : "flash-off"} size={26} color={torch ? colors.sunOn : "#ffffff"} />
         </Pressable>
       </LinearGradient>
+      <LinearGradient colors={FADE} style={{ height: space.xl }} pointerEvents="none" />
       <View style={[styles.fill, styles.center]} onLayout={(e) => setBetween(e.nativeEvent.layout.height)}>
         <QrFrame dim={handled} size={between ? Math.max(140, Math.min(240, between - space.xl)) : undefined} />
       </View>
@@ -164,6 +166,10 @@ export default function PainterScan() {
     </View>
   );
 }
+
+/** Over a white sheet the small words keep 4.5 to 1 as long as the shade is .62 or more. */
+const SHADE = ["rgba(4,8,28,.84)", "rgba(4,8,28,.68)"] as const;
+const FADE = ["rgba(4,8,28,.68)", "rgba(4,8,28,0)"] as const;
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },

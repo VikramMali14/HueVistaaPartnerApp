@@ -48,6 +48,7 @@ export const en = {
   },
   offline: {
     banner: "No internet right now",
+    slow: "Slow internet. Still loading…",
   },
   time: {
     // Comma-separated, January first. Dates are written by hand, not through Intl (lib/dates.ts).

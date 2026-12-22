@@ -11,7 +11,7 @@ import { hairline, useTheme, type Hue } from "@/theme";
 import { BackButton } from "./BackButton";
 import { Icon, type IconName } from "./Icon";
 import { KeyboardRoom } from "./KeyboardRoom";
-import { OfflineBanner, useOffline } from "./OfflineBanner";
+import { SignalBar, useSignal } from "./SignalBar";
 import { StatusStrip } from "./StatusStrip";
 import { Text } from "./Text";
 import { useReducedMotion } from "./use-reduced-motion";
@@ -84,16 +84,16 @@ export function ColourScreen({
   const focused = useIsFocused();
   const h = hues[hue];
   const tab = back === undefined;
-  const offline = useOffline();
-  // The offline bar, when there is one, is what runs up behind the status bar.
-  const under = offline ? 0 : insets.top;
+  const signal = useSignal();
+  // The bar about the connection, when there is one, is what runs up behind the status bar.
+  const under = signal ? 0 : insets.top;
   const [block, setBlock] = useState(0);
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.bg }]} testID={testID}>
-      {focused ? <StatusBar style={offline || h.blockOn === "#ffffff" ? "light" : "dark"} /> : null}
+      {focused ? <StatusBar style={signal || h.blockOn === "#ffffff" ? "light" : "dark"} /> : null}
       <KeyboardRoom style={styles.fill}>
-        <OfflineBanner under={insets.top} />
+        {signal ? <SignalBar signal={signal} under={insets.top} /> : null}
         <ScrollView
           style={styles.fill}
           contentContainerStyle={[styles.scroll, { paddingBottom: (tab || footer ? 0 : insets.bottom) + space.xl }]}
@@ -111,7 +111,7 @@ export function ColourScreen({
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             onLayout={(e) => setBlock(e.nativeEvent.layout.height)}
-            style={{ paddingTop: under + (tab || offline ? space.sm : 0), paddingHorizontal: space.gutter, paddingBottom: LAP + (overlap ? LAID + space.md : space.lg), overflow: "hidden" }}
+            style={{ paddingTop: under + (tab || signal ? space.sm : 0), paddingHorizontal: space.gutter, paddingBottom: LAP + (overlap ? LAID + space.md : space.lg), overflow: "hidden" }}
           >
             {art ? (
               <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -164,7 +164,7 @@ export function ColourScreen({
             {children}
           </View>
         </ScrollView>
-        {offline ? null : <StatusStrip colors={h.block} block={block} />}
+        {signal ? null : <StatusStrip colors={h.block} block={block} />}
         {footer ? (
           <View
             style={[

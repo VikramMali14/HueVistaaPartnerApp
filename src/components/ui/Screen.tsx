@@ -12,7 +12,7 @@ import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 import { hairline, useTheme } from "@/theme";
 
 import { KeyboardRoom } from "./KeyboardRoom";
-import { OfflineBanner } from "./OfflineBanner";
+import { SignalBar, useSignal } from "./SignalBar";
 
 export interface ScreenProps {
   children: ReactNode;
@@ -27,11 +27,11 @@ export interface ScreenProps {
   /** The deep ground behind the studio canvas instead of the page colour. */
   deep?: boolean;
   /**
-   * X1: show the slim "you're offline" bar at the top of the page while there is no
-   * connection. It sits IN the page and pushes the content down, so it never hides a
+   * X1: show the slim bar at the top of the page while there is no connection, or a very
+   * slow one. It sits IN the page and pushes the content down, so it never hides a
    * back button. Turn off only for full-bleed canvas screens that show their own.
    */
-  offlineBanner?: boolean;
+  signalBar?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
   /** Pull to refresh (scrolling pages only). */
   onRefresh?: () => void;
@@ -50,7 +50,7 @@ export function Screen({
   footer,
   edges = ["top", "bottom"],
   deep = false,
-  offlineBanner = true,
+  signalBar = true,
   contentStyle,
   onRefresh,
   refreshing = false,
@@ -58,6 +58,7 @@ export function Screen({
   onRoom,
 }: ScreenProps) {
   const { colors, space } = useTheme();
+  const signal = useSignal();
   const gutter = padded ? { paddingHorizontal: space.gutter } : null;
 
   const body = scroll ? (
@@ -84,7 +85,7 @@ export function Screen({
       style={[styles.fill, { backgroundColor: deep ? colors.bgDeep : colors.bg }]}
     >
       <KeyboardRoom style={styles.fill}>
-        {offlineBanner ? <OfflineBanner /> : null}
+        {signalBar && signal ? <SignalBar signal={signal} /> : null}
         {body}
         {footer ? (
           <View style={[styles.footer, { paddingHorizontal: space.gutter, borderTopColor: colors.rule }]}>

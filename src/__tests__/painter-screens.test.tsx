@@ -371,6 +371,43 @@ describe("No connection", () => {
   });
 });
 
+// ── A slow connection ─────────────────────────────────────────────────────────
+
+describe("A slow connection", () => {
+  it("is said once a page has waited a while with nothing to show, and only until it has something", async () => {
+    let answer!: (w: PainterWallet) => void;
+    mockRewards.wallet.mockReturnValue(new Promise<PainterWallet>((resolve) => (answer = resolve)));
+    renderRouter("./app", { initialUrl: "/painter" });
+    await waitFor(() => expect(screen.getByTestId("painter-wallet-loading")).toBeTruthy());
+    await tick(5_000);
+    expect(screen.queryByTestId("slow")).toBeNull();
+    await tick(2_000);
+    expect(screen.getByTestId("slow")).toHaveTextContent(/Slow internet\. Still loading…/);
+
+    await act(async () => answer(wallet()));
+    await waitFor(() => expect(screen.getByLabelText("1,250")).toBeTruthy());
+    expect(screen.queryByTestId("slow")).toBeNull();
+  });
+
+  it("isn't said on a page that has its figures and only looks for newer ones", async () => {
+    renderRouter("./app", { initialUrl: "/painter" });
+    await waitFor(() => expect(screen.getByLabelText("1,250")).toBeTruthy());
+    mockRewards.wallet.mockReturnValue(new Promise<PainterWallet>(() => {}));
+    act(() => void queryClient.refetchQueries());
+    await tick(10_000);
+    expect(screen.queryByTestId("slow")).toBeNull();
+  });
+
+  it("is given one more try after an answer that never came in time, not two", async () => {
+    mockRewards.wallet.mockRejectedValue(new ApiError("timeout", 0, "Request timed out"));
+    renderRouter("./app", { initialUrl: "/painter" });
+    await waitFor(() => expect(mockRewards.wallet).toHaveBeenCalledTimes(1));
+    for (let i = 0; i < 3; i++) await tick(10_000);
+    await waitFor(() => expect(screen.getByText("That took too long. Try again.")).toBeTruthy());
+    expect(mockRewards.wallet).toHaveBeenCalledTimes(2);
+  });
+});
+
 // ── P1 · Home ─────────────────────────────────────────────────────────────────
 
 describe("P1 · Home", () => {

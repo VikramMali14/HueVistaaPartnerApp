@@ -38,7 +38,7 @@ export default function ClaimReferral() {
     enabled: Boolean(token),
     staleTime: 0,
     // A refusal is an answer: only a lost connection is worth asking again.
-    retry: (failures, err) => !isRefused(err) && mayAskAgain(failures),
+    retry: (failures, err) => !isRefused(err) && mayAskAgain(failures, err),
   });
   const claiming = useSubmit();
   const [landed, setLanded] = useState<{ awarded: number; balance: number } | null>(null);

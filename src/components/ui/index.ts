@@ -20,7 +20,7 @@ export { IconButton, type IconButtonProps } from "./IconButton";
 export { IconTile } from "./IconTile";
 export { ListGroup, ListRow, type ListRowProps } from "./ListRow";
 export { KeyboardRoom, useKeyboardTop, type KeyboardRoomProps } from "./KeyboardRoom";
-export { OfflineBanner, useOffline } from "./OfflineBanner";
+export { SignalBar, useSignal } from "./SignalBar";
 export { PhoneField, type PhoneFieldProps } from "./PhoneField";
 export { PictureButton, PictureButtons, type PictureButtonProps } from "./PictureButton";
 export { Pill, type PillTone } from "./Pill";
