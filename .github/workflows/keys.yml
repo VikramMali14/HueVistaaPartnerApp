@@ -36,8 +36,6 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '17' }
       - run: npm ci
-      - name: Six ways to ask for the keyboard
-        run: python3 .github/keys/ways.py
       - name: The Android project
         run: |
           npx expo prebuild -p android --no-install --clean
@@ -75,11 +73,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: ways-24, apk: after, run: '', api: 24, image: google_apis, buttons: 0, hard: '-memory 2048 -cores 2 -camera-back none' }
-          - { name: ways-26, apk: after, run: '', api: 26, image: google_apis, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: ways-28, apk: after, run: '', api: 28, image: google_apis, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: ways-30, apk: after, run: '', api: 30, image: google_apis, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: ways-36, apk: after, run: '', api: 36, image: google_apis, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: codes-24, apk: after, run: '', api: 24, image: google_apis, plan: codes, buttons: 0, hard: '-memory 2048 -cores 2 -camera-back none' }
+          - { name: codes-26, apk: after, run: '', api: 26, image: google_apis, plan: codes, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: codes-28, apk: after, run: '', api: 28, image: google_apis, plan: codes, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: codes-30, apk: after, run: '', api: 30, image: google_apis, plan: codes, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: codes-33, apk: after, run: '', api: 33, image: google_apis, plan: codes, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: codes-36, apk: after, run: '', api: 36, image: google_apis, plan: codes, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: doing-30, apk: after, run: '', api: 30, image: google_apis, plan: doing, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: doing-36, apk: after, run: '', api: 36, image: google_apis, plan: doing, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -110,10 +111,12 @@ jobs:
       - name: Look
         run: |
           export PATH="$PATH:$ANDROID_HOME/platform-tools"
+          if [ "${{ matrix.plan }}" = codes ]; then python3 .github/keys/answers.py; fi
           (nohup node .github/look/server.mjs 8099 > server.log 2>&1 &)
           if [ "${{ matrix.buttons }}" = 3 ]; then adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 4; fi
           sleep 1
-          timeout 1500 python3 .github/keys/keys.py || echo "::error::look.py ended early"
+          if [ "${{ matrix.plan }}" = codes ]; then timeout 1500 python3 .github/keys/keys.py || echo "::error::keys.py ended early"; exit 0; fi
+          timeout 1500 python3 .github/look/look.py ${{ matrix.plan }} || echo "::error::look.py ended early"
       - name: Keep the pictures
         if: always()
         run: |
