@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { messageFor } from "@/api/errors";
+import { isSwitchedOff, messageFor } from "@/api/errors";
 import { shopApi, type AttendanceStatus, type Place, type RegisterDay, type StaffDay } from "@/api/endpoints/shop";
 import { keys } from "@/api/query-keys";
 import { Avatar, Button, Card, Chip, EmptyState, ErrorState, Icon, IconButton, ListGroup, ListRow, Pill, type PillTone, PressableScale, Screen, Skeleton, Switch, Text, useToast } from "@/components/ui";
@@ -11,6 +11,7 @@ import { PlacesCard } from "@/features/shop/PlacesCard";
 import { useShop } from "@/features/shop/ShopContext";
 import { ShopGate } from "@/features/shop/ShopGate";
 import { ShopHeader } from "@/features/shop/ShopHeader";
+import { SwitchedOff } from "@/features/shop/SwitchedOff";
 import { TrendsCard } from "@/features/shop/TrendsCard";
 import { useRegister } from "@/features/shop/use-shop";
 import {
@@ -65,6 +66,7 @@ export default function ShopStaff() {
   const today = dayFromToday(0);
   const [date, setDate] = useState(today);
   const register = useRegister(shop?.id, date);
+  const off = !register.data && isSwitchedOff(register.error);
   const pull = usePullToRefresh(() => register.refetch());
   const [open, setOpen] = useState<StaffDay | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -127,7 +129,7 @@ export default function ShopStaff() {
 
   return (
     <Screen scroll edges={["top"]} onRefresh={pull.onRefresh} refreshing={pull.refreshing} contentStyle={{ gap: space.lg, paddingBottom: space.xxl }}>
-      <ShopHeader eyebrow={date === today ? t("shop.register.today") : dayLabel(date)} title={t("shop.register.title")} right={switcher} />
+      <ShopHeader eyebrow={date === today ? t("shop.register.today") : dayLabel(date)} title={t("shop.register.title")} right={off ? undefined : switcher} />
       <ShopGate>
         {(current) => {
           if (register.isPending) {
@@ -138,6 +140,7 @@ export default function ShopStaff() {
               </View>
             );
           }
+          if (off) return <SwitchedOff part="staff" />;
           if (!register.data) {
             return <ErrorState error={register.error} message={t("shop.register.loadFailed")} onRetry={() => void register.refetch()} />;
           }

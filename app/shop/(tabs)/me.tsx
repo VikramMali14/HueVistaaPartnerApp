@@ -18,7 +18,7 @@ import { hairline, useTheme } from "@/theme";
 export default function ShopMe() {
   const { colors, space, radius } = useTheme();
   const { profile } = useSession();
-  const { shops } = useShop();
+  const { shops, off } = useShop();
   const name = profile?.namePending ? null : profile?.name;
   const phone = profile?.phoneNumber ? `+91 ${formatMobileForDisplay(profile.phoneNumber)}` : null;
 
@@ -77,7 +77,7 @@ export default function ShopMe() {
         <ListRow
           icon="external-link"
           title={t("shop.me.website")}
-          detail={t("shop.me.websiteHint")}
+          detail={off ? t("shop.me.websiteHintOff") : t("shop.me.websiteHint")}
           onPress={() => void openWebPage(webPages.shopDashboard)}
           testID="me-website"
         />

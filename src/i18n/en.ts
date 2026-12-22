@@ -233,7 +233,6 @@ export const en = {
     shop: "Shop",
     loadFailed: "Couldn't load your shop.",
     noShop: "No shop is on this account yet. Set your shop up on the website.",
-    staffOff: "Staff and the price list aren't switched on for this shop yet. The HueVistaa team switches them on.",
     today: {
       needsYou: "Needs you",
       allClear: "Nothing waiting. Your staff are up to date.",
@@ -468,7 +467,6 @@ export const en = {
       godownNone: "None in godown",
       edit: "Change prices on the website",
       loadFailed: "Couldn't load the price list.",
-      switchedOff: "The price list isn't switched on for this shop.",
     },
     me: {
       title: "Me",
@@ -476,6 +474,18 @@ export const en = {
       shops: "Your shops",
       website: "Open the shop's website",
       websiteHint: "Salaries, claims, the godown book and editing prices",
+      websiteHintOff: "Painting rooms, points and your shop's details",
+    },
+    off: {
+      todayTitle: "Your shop's day will show here",
+      todayBody: "Who is in, price questions and asks for leave. The HueVistaa team switches this on for your shop.",
+      staffTitle: "Attendance isn't switched on yet",
+      staffBody: "See who came, who is late and who is on leave. The HueVistaa team switches this on for your shop.",
+      asksTitle: "Your staff's asks will come here",
+      asksBody: "Price questions and asks for leave. The HueVistaa team switches this on for your shop.",
+      pricesTitle: "The price list isn't switched on yet",
+      pricesBody: "Your prices, ready to search at the counter. The HueVistaa team switches this on for your shop.",
+      ask: "Ask us to switch it on",
     },
   },
   deleteAccount: {

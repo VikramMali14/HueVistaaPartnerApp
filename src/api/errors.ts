@@ -40,6 +40,14 @@ export function isRetryable(err: unknown): boolean {
   return err.kind !== "http" || err.status === 429 || err.status >= 500;
 }
 
+/** What the server answers for a part of HueVistaa its team hasn't switched on for this shop. */
+const SWITCHED_OFF = new Set(["TEAMVISTAA_OFF", "STAFF_OFF", "PRICE_LIST_OFF"]);
+
+/** True when a page is closed by a switch, not by a fault: trying again changes nothing. */
+export function isSwitchedOff(err: unknown): boolean {
+  return isApiError(err) && err.code !== undefined && SWITCHED_OFF.has(err.code);
+}
+
 /**
  * The sentence to show a person for a failed call.
  *

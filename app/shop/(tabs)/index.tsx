@@ -4,10 +4,11 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 
 import type { ShopAlert, StaffDay, Waiting } from "@/api/endpoints/shop";
 import { useSession } from "@/auth/session";
-import { Card, Icon, type IconName, ListGroup, ListRow, Pill, type PillTone, PressableScale, Screen, Skeleton, Text, useReducedMotion } from "@/components/ui";
+import { Card, ErrorState, Icon, type IconName, ListGroup, ListRow, Pill, type PillTone, PressableScale, Screen, Skeleton, Text, useReducedMotion } from "@/components/ui";
 import { useShop } from "@/features/shop/ShopContext";
 import { ShopGate } from "@/features/shop/ShopGate";
 import { ShopHeader } from "@/features/shop/ShopHeader";
+import { SwitchedOff } from "@/features/shop/SwitchedOff";
 import { useRegister, useShopAlerts } from "@/features/shop/use-shop";
 import { dayFromToday, greeting, longDayLabel, statusLabel } from "@/features/shop/words";
 import { t, type MessageKey } from "@/i18n";
@@ -30,13 +31,14 @@ function newestLine(w: Waiting | null | undefined): string | null {
 /**
  * Today, for a shop's owner. What needs them first — price questions and asks for leave, which they
  * answer here — then who is in today, then what waits on the website (claims to check, the godown,
- * painters' payments). Nothing waiting is said plainly: a calm screen is good news.
+ * painters' payments). Nothing waiting is said plainly: a calm screen is good news. A shop whose
+ * staff and price list the HueVistaa team hasn't switched on is told so, and what will be here.
  */
 export default function ShopToday() {
   const router = useRouter();
   const { space } = useTheme();
   const { profile } = useSession();
-  const { shop, alert } = useShop();
+  const { shop, alert, off } = useShop();
   const alerts = useShopAlerts();
   const today = dayFromToday(0);
   const register = useRegister(shop?.id, today);
@@ -51,37 +53,41 @@ export default function ShopToday() {
     <Screen scroll edges={["top"]} onRefresh={pull.onRefresh} refreshing={pull.refreshing} contentStyle={{ gap: space.xl, paddingBottom: space.xxl }}>
       <ShopHeader eyebrow={longDayLabel(today)} title={hello} />
       <ShopGate>
-        {() => (
-          <>
-            <Animated.View entering={enter(0)} style={{ gap: space.sm }}>
-              <Text variant="label" tone="mute" accessibilityRole="header" style={{ paddingHorizontal: space.xxs }}>
-                {t("shop.today.needsYou")}
-              </Text>
-              {alert ? (
-                <NeedsYou alert={alert} onOpen={(tab) => router.navigate({ pathname: "/shop/asks", params: { tab } })} />
-              ) : alerts.isPending ? (
-                <Skeleton height={64} radius={16} />
-              ) : (
-                <StaffOff />
-              )}
-            </Animated.View>
-
-            <Animated.View entering={enter(1)}>
-              <TodayRegister
-                loading={register.isPending}
-                staff={register.data?.staff ?? null}
-                counts={register.data?.counts ?? {}}
-                onOpen={() => router.navigate("/shop/staff")}
-              />
-            </Animated.View>
-
-            {alert ? (
-              <Animated.View entering={enter(2)}>
-                <OnWebsite alert={alert} />
+        {() =>
+          off ? (
+            <SwitchedOff part="today" />
+          ) : (
+            <>
+              <Animated.View entering={enter(0)} style={{ gap: space.sm }}>
+                <Text variant="label" tone="mute" accessibilityRole="header" style={{ paddingHorizontal: space.xxs }}>
+                  {t("shop.today.needsYou")}
+                </Text>
+                {alert ? (
+                  <NeedsYou alert={alert} onOpen={(tab) => router.navigate({ pathname: "/shop/asks", params: { tab } })} />
+                ) : alerts.isPending ? (
+                  <Skeleton height={64} radius={16} />
+                ) : (
+                  <ErrorState error={alerts.error} onRetry={() => void alerts.refetch()} />
+                )}
               </Animated.View>
-            ) : null}
-          </>
-        )}
+
+              <Animated.View entering={enter(1)}>
+                <TodayRegister
+                  loading={register.isPending}
+                  staff={register.data?.staff ?? null}
+                  counts={register.data?.counts ?? {}}
+                  onOpen={() => router.navigate("/shop/staff")}
+                />
+              </Animated.View>
+
+              {alert ? (
+                <Animated.View entering={enter(2)}>
+                  <OnWebsite alert={alert} />
+                </Animated.View>
+              ) : null}
+            </>
+          )
+        }
       </ShopGate>
     </Screen>
   );
@@ -153,19 +159,6 @@ function NeedsYou({ alert, onOpen }: { alert: ShopAlert; onOpen: (tab: "prices" 
           <Icon name="chevron-right" size={20} color={colors.accentText} />
         </PressableScale>
       ))}
-    </View>
-  );
-}
-
-/** A shop whose staff the HueVistaa team hasn't switched on: nothing can wait here yet. */
-function StaffOff() {
-  const { colors, radius } = useTheme();
-  return (
-    <View style={[styles.clear, { backgroundColor: colors.surface, borderColor: colors.rule, borderRadius: radius.md }]} testID="staff-off">
-      <Icon name="info" size={20} color={colors.fgMute} />
-      <Text variant="body" tone="soft" style={{ flex: 1 }}>
-        {t("shop.staffOff")}
-      </Text>
     </View>
   );
 }

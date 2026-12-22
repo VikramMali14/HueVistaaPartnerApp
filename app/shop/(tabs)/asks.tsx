@@ -3,7 +3,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { messageFor } from "@/api/errors";
+import { isSwitchedOff, messageFor } from "@/api/errors";
 import { shopApi, type LeaveRequest, type PriceRequest } from "@/api/endpoints/shop";
 import { AttendanceAsks } from "@/features/shop/AttendanceAsks";
 import { keys } from "@/api/query-keys";
@@ -11,6 +11,7 @@ import { Button, EmptyState, ErrorState, Icon, Pill, type PillTone, Screen, Segm
 import { useShop } from "@/features/shop/ShopContext";
 import { ShopGate } from "@/features/shop/ShopGate";
 import { ShopHeader } from "@/features/shop/ShopHeader";
+import { SwitchedOff } from "@/features/shop/SwitchedOff";
 import { useShopLeave, useShopPriceRequests } from "@/features/shop/use-shop";
 import { daysWords, leaveStatus, leaveWhen } from "@/features/shop/words";
 import { t } from "@/i18n";
@@ -52,34 +53,39 @@ export default function ShopAsks() {
     <Screen scroll edges={["top"]} onRefresh={pull.onRefresh} refreshing={pull.refreshing} contentStyle={{ gap: space.lg, paddingBottom: space.xxl }}>
       <ShopHeader title={t("shop.asks.title")} />
       <ShopGate>
-        {(current) => (
-          <>
-            <Segmented<Tab>
-              options={[
-                { value: "prices", label: openQuestions ? `${t("shop.asks.prices")} · ${openQuestions}` : t("shop.asks.prices") },
-                { value: "leave", label: openLeave ? `${t("shop.asks.leave")} · ${openLeave}` : t("shop.asks.leave") },
-                {
-                  value: "attendance",
-                  label: openAttendance ? `${t("shop.asks.attendance")} · ${openAttendance}` : t("shop.asks.attendance"),
-                },
-              ]}
-              value={tab}
-              onChange={(next) => {
-                buzz.select();
-                setTab(next);
-              }}
-              accessibilityLabel={t("shop.asks.title")}
-              compact
-            />
-            {tab === "prices" ? (
-              <PriceQuestions orgId={current.id} query={requests} />
-            ) : tab === "leave" ? (
-              <LeaveAsks orgId={current.id} query={leave} />
-            ) : (
-              <AttendanceAsks orgId={current.id} />
-            )}
-          </>
-        )}
+        {(current) =>
+          // Neither the price questions nor the leave: no ask of any kind reaches this shop yet.
+          isSwitchedOff(requests.error) && isSwitchedOff(leave.error) ? (
+            <SwitchedOff part="asks" />
+          ) : (
+            <>
+              <Segmented<Tab>
+                options={[
+                  { value: "prices", label: openQuestions ? `${t("shop.asks.prices")} · ${openQuestions}` : t("shop.asks.prices") },
+                  { value: "leave", label: openLeave ? `${t("shop.asks.leave")} · ${openLeave}` : t("shop.asks.leave") },
+                  {
+                    value: "attendance",
+                    label: openAttendance ? `${t("shop.asks.attendance")} · ${openAttendance}` : t("shop.asks.attendance"),
+                  },
+                ]}
+                value={tab}
+                onChange={(next) => {
+                  buzz.select();
+                  setTab(next);
+                }}
+                accessibilityLabel={t("shop.asks.title")}
+                compact
+              />
+              {tab === "prices" ? (
+                <PriceQuestions orgId={current.id} query={requests} />
+              ) : tab === "leave" ? (
+                <LeaveAsks orgId={current.id} query={leave} />
+              ) : (
+                <AttendanceAsks orgId={current.id} />
+              )}
+            </>
+          )
+        }
       </ShopGate>
     </Screen>
   );
@@ -96,6 +102,7 @@ function PriceQuestions({ orgId, query }: { orgId: string; query: ReturnType<typ
   const [busy, setBusy] = useState(false);
 
   if (query.isPending) return <Skeleton height={96} radius={16} />;
+  if (!query.data && isSwitchedOff(query.error)) return <SwitchedOff part="prices" />;
   if (!query.data) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   const open = query.data.filter((r) => r.status === "OPEN");
   const answered = query.data.filter((r) => r.status === "ANSWERED");
@@ -201,6 +208,7 @@ function LeaveAsks({ orgId, query }: { orgId: string; query: ReturnType<typeof u
   const [reply, setReply] = useState("");
 
   if (query.isPending) return <Skeleton height={120} radius={16} />;
+  if (!query.data && isSwitchedOff(query.error)) return <SwitchedOff part="staff" />;
   if (!query.data) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   if (query.data.length === 0) return <EmptyState icon="sun" title={t("shop.asks.noLeave")} />;
   const open = query.data.filter((l) => l.status === "OPEN");

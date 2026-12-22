@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { messageFor } from "@/api/errors";
+import { isSwitchedOff, messageFor } from "@/api/errors";
 import { shopApi, type AttendanceCorrection, type PieceEntry, type StaffDay } from "@/api/endpoints/shop";
 import { keys } from "@/api/query-keys";
 import { Button, EmptyState, ErrorState, Icon, Skeleton, Stepper, Text, useToast } from "@/components/ui";
@@ -12,6 +12,7 @@ import { formatRupees } from "@/lib/money";
 import { openWebPage, webPages } from "@/lib/open-web";
 import { hairline, useTheme } from "@/theme";
 
+import { SwitchedOff } from "./SwitchedOff";
 import { useShopCorrections, useShopOvertime, useShopPieceWork } from "./use-shop";
 import { correctionTimes, dayLabel, hoursLabel, outWhereLabel } from "./words";
 
@@ -40,6 +41,7 @@ export function AttendanceAsks({ orgId }: { orgId: string }) {
   if (corrections.isPending || overtime.isPending || piece.isPending) return <Skeleton height={120} radius={16} />;
   if (!corrections.data || !overtime.data || !piece.data) {
     const error = corrections.error ?? overtime.error ?? piece.error;
+    if (isSwitchedOff(error)) return <SwitchedOff part="staff" />;
     return (
       <ErrorState
         error={error}

@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { isApiError } from "@/api/errors";
+import { isSwitchedOff } from "@/api/errors";
 import { EmptyState, ErrorState, Icon, PressableScale, Screen, SearchBar, Skeleton, Text } from "@/components/ui";
 import { PriceItemCard } from "@/features/shop/PriceItemCard";
 import { searchItems } from "@/features/shop/price-search";
 import { useShop } from "@/features/shop/ShopContext";
 import { ShopGate } from "@/features/shop/ShopGate";
 import { ShopHeader } from "@/features/shop/ShopHeader";
+import { SwitchedOff } from "@/features/shop/SwitchedOff";
 import { useShopPriceList } from "@/features/shop/use-shop";
 import { t } from "@/i18n";
 import { openWebPage, webPages } from "@/lib/open-web";
@@ -31,6 +32,7 @@ export default function ShopPrices() {
   const [query, setQuery] = useState("");
   const found = useMemo(() => (list.data ? searchItems(list.data.items, query) : []), [list.data, query]);
 
+  const off = !list.data && isSwitchedOff(list.error);
   let body;
   if (list.isPending) {
     body = (
@@ -40,12 +42,7 @@ export default function ShopPrices() {
       </View>
     );
   } else if (!list.data) {
-    const off = isApiError(list.error) && list.error.code === "PRICE_LIST_OFF";
-    body = off ? (
-      <EmptyState icon="slash" title={t("shop.prices.switchedOff")} />
-    ) : (
-      <ErrorState error={list.error} message={t("shop.prices.loadFailed")} onRetry={() => void list.refetch()} />
-    );
+    body = <ErrorState error={list.error} message={t("shop.prices.loadFailed")} onRetry={() => void list.refetch()} />;
   } else if (list.data.items.length === 0) {
     body = <EmptyState icon="tag" title={t("shop.prices.noItems")} actionLabel={t("shop.prices.edit")} onAction={() => void openWebPage(webPages.shopPriceList)} />;
   } else if (found.length === 0) {
@@ -77,36 +74,40 @@ export default function ShopPrices() {
     <Screen scroll edges={["top"]} onRefresh={pull.onRefresh} refreshing={pull.refreshing} contentStyle={{ gap: space.lg, paddingBottom: space.xxl }}>
       <ShopHeader title={t("shop.prices.title")} />
       <ShopGate>
-        {() => (
-          <>
-            <View style={{ gap: space.xs }}>
-              <SearchBar
-                value={query}
-                onChangeText={setQuery}
-                label={t("shop.prices.search")}
-                placeholder={t("shop.prices.searchPlaceholder")}
-                clearLabel={t("shop.prices.clear")}
-                testID="prices-search"
-              />
-              <Text variant="caption" tone="mute" style={{ paddingHorizontal: space.md }}>
-                {t("shop.prices.searchHint")}
-              </Text>
-            </View>
-            <PressableScale
-              onPress={() => void openWebPage(webPages.shopPriceList)}
-              accessibilityLabel={t("shop.prices.edit")}
-              testID="prices-edit"
-              style={[styles.edit, { borderColor: colors.rule, borderRadius: radius.sm }]}
-            >
-              <Icon name="edit" size={16} color={colors.fgMute} />
-              <Text variant="small" tone="soft" style={{ flex: 1 }}>
-                {t("shop.prices.edit")}
-              </Text>
-              <Icon name="external-link" size={14} color={colors.accentText} />
-            </PressableScale>
-            {body}
-          </>
-        )}
+        {() =>
+          off ? (
+            <SwitchedOff part="prices" />
+          ) : (
+            <>
+              <View style={{ gap: space.xs }}>
+                <SearchBar
+                  value={query}
+                  onChangeText={setQuery}
+                  label={t("shop.prices.search")}
+                  placeholder={t("shop.prices.searchPlaceholder")}
+                  clearLabel={t("shop.prices.clear")}
+                  testID="prices-search"
+                />
+                <Text variant="caption" tone="mute" style={{ paddingHorizontal: space.md }}>
+                  {t("shop.prices.searchHint")}
+                </Text>
+              </View>
+              <PressableScale
+                onPress={() => void openWebPage(webPages.shopPriceList)}
+                accessibilityLabel={t("shop.prices.edit")}
+                testID="prices-edit"
+                style={[styles.edit, { borderColor: colors.rule, borderRadius: radius.sm }]}
+              >
+                <Icon name="edit" size={16} color={colors.fgMute} />
+                <Text variant="small" tone="soft" style={{ flex: 1 }}>
+                  {t("shop.prices.edit")}
+                </Text>
+                <Icon name="external-link" size={14} color={colors.accentText} />
+              </PressableScale>
+              {body}
+            </>
+          )
+        }
       </ShopGate>
     </Screen>
   );

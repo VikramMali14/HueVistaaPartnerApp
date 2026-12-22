@@ -390,10 +390,40 @@ describe("a shop's Today", () => {
     expect(screen.queryByTestId("on-website")).toBeNull();
   });
 
-  it("says when the shop's staff aren't switched on yet", async () => {
-    mockShop.alerts.mockResolvedValue({ total: 0, shops: [] });
+  // How production answers until TeamVistaa is connected, and any shop the team hasn't switched on.
+  describe("a shop whose staff and price list aren't switched on yet", () => {
+    beforeEach(() => {
+      const off = new ApiError("http", 404, "This isn't available yet.", undefined, "TEAMVISTAA_OFF");
+      mockShop.alerts.mockResolvedValue({ total: 0, shops: [] });
+      for (const call of [mockShop.register, mockShop.leave, mockShop.priceRequests, mockShop.priceList]) call.mockRejectedValue(off);
+    });
+
+    it("is told on Today what will be here, not that something is waiting or missing", async () => {
+      renderRouter("./app", { initialUrl: "/shop" });
+      await waitFor(() => expect(screen.getByTestId("off-today")).toBeTruthy());
+      expect(screen.queryByTestId("today-register")).toBeNull();
+      fireEvent.press(screen.getByTestId("off-ask"));
+      expect(mockBrowser.openBrowserAsync).toHaveBeenCalledWith(expect.stringMatching(/\/legal\/contact$/), expect.anything());
+    });
+
+    it.each([
+      ["/shop/staff", "off-staff", "day-before"],
+      ["/shop/asks", "off-asks", "leave-l1"],
+      ["/shop/prices", "off-prices", "prices-search"],
+    ])("finds no Try again on %s, which could never work", async (url, panel, gone) => {
+      renderRouter("./app", { initialUrl: url });
+      await waitFor(() => expect(screen.getByTestId(panel)).toBeTruthy());
+      expect(screen.queryByText("Try again")).toBeNull();
+      expect(screen.queryByTestId(gone)).toBeNull();
+    });
+  });
+
+  it("offers Try again when what is waiting couldn't be read", async () => {
+    // A refusal, which is not asked for again by itself: a lost connection is, for some seconds.
+    mockShop.alerts.mockRejectedValue(new ApiError("http", 400, "Not now."));
     renderRouter("./app", { initialUrl: "/shop" });
-    await waitFor(() => expect(screen.getByTestId("staff-off")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Try again")).toBeTruthy());
+    expect(screen.queryByTestId("off-today")).toBeNull();
   });
 
   it("sends an account with no shop yet to set one up on the website", async () => {
