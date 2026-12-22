@@ -25,8 +25,8 @@ import { useTheme } from "@/theme";
  * - a number with no shop and no painter behind it (a homeowner's own account, most often) opens
  *   nothing, and the page's button leads to joining as a painter on the website, and back to the
  *   number: this code is spent;
- * - a number that signs in to somebody at a shop's counter, or to a homeowner, is signed straight
- *   back out, with the app that is theirs named.
+ * - a number that signs in to somebody at a shop's counter is signed straight back out, with the app
+ *   that is theirs named.
  */
 export default function Code() {
   const router = useRouter();
