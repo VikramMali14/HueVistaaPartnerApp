@@ -179,7 +179,7 @@ What the finished app asks for. The APK build lists it in the run's summary each
 | Permission | Why |
 |---|---|
 | `CAMERA` | Scanning the QR on a board, and taking the painter's own photo. Asked for when it is used. |
-| `READ/WRITE_EXTERNAL_STORAGE` (up to Android 12) | Added by the photo picker for old phones |
+| `READ/WRITE_EXTERNAL_STORAGE` (up to Android 12) | Added by the photo picker for old phones. Up to Android 9 the phone asks for it when the painter takes their photo. |
 | `INTERNET`, `ACCESS_NETWORK_STATE`, `VIBRATE`, `USE_BIOMETRIC`, `USE_FINGERPRINT` and the like | Ordinary ones, added by the libraries. The app never asks for a fingerprint. |
 
 Blocked in `app.json`, so that no library brings them back: every location permission, the microphone,
