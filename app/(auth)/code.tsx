@@ -140,7 +140,7 @@ function CodeForPhone({ phone, resendAfter }: { phone: string; resendAfter: numb
       backFallback="/phone"
       footer={
         noAccount ? (
-          <JoinAsPainter onOpened={leave} />
+          <JoinAsPainter onAway={leave} />
         ) : (
           <Button
             label={verifying.busy ? t("auth.code.verifying") : t("common.continue")}
@@ -151,7 +151,7 @@ function CodeForPhone({ phone, resendAfter }: { phone: string; resendAfter: numb
           />
         )
       }
-      footerMore={noAccount ? <OpenShopAccount onOpened={leave} /> : undefined}
+      footerMore={noAccount ? <OpenShopAccount onAway={leave} /> : undefined}
     >
       <CodeInput
         ref={codeRef}

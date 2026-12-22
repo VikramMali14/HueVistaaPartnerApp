@@ -1,4 +1,5 @@
 import * as WebBrowser from "expo-web-browser";
+import { AppState } from "react-native";
 
 import { env } from "@/config/env";
 
@@ -32,12 +33,30 @@ export const webPages = {
   painterJoin: `${env.painterOrigin}/register`,
 } as const;
 
-/** Open a page of the website in the in-app browser — a full URL, or a path on the main website. */
-export async function openWebPage(path: string): Promise<void> {
+/**
+ * Open a page of the website in the in-app browser — a full URL, or a path on the main website.
+ * `onAway` is for a page of ours that changes meanwhile: it runs once, behind the website, so that
+ * whoever comes back finds the change and nobody sees it happen under their thumb.
+ */
+export async function openWebPage(path: string, onAway?: () => void): Promise<void> {
   const url = /^https?:\/\//.test(path) ? path : `${env.siteOrigin}${path}`;
+  // Android's browser lies over the app, which goes to the back.
+  const leaving = onAway
+    ? AppState.addEventListener("change", (state) => {
+        if (state === "active") return;
+        leaving?.remove();
+        onAway();
+      })
+    : undefined;
   try {
-    await WebBrowser.openBrowserAsync(url, { showTitle: true, enableBarCollapsing: true });
+    const { type } = await WebBrowser.openBrowserAsync(url, { showTitle: true, enableBarCollapsing: true });
+    // An iPhone's lies inside the app, and this is it being closed.
+    if (type !== WebBrowser.WebBrowserResultType.OPENED) {
+      leaving?.remove();
+      onAway?.();
+    }
   } catch {
     // The person can still reach the site themselves; nothing on screen depends on this.
+    leaving?.remove();
   }
 }

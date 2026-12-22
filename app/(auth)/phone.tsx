@@ -69,9 +69,9 @@ export default function PhoneNumber() {
       title={t("auth.phone.title")}
       lead={t("auth.phone.lead")}
       footer={
-        noAccount ? <JoinAsPainter onOpened={leave} /> : <Button label={t("auth.phone.send")} onPress={send} disabled={!valid} loading={busy} testID="phone-send" />
+        noAccount ? <JoinAsPainter onAway={leave} /> : <Button label={t("auth.phone.send")} onPress={send} disabled={!valid} loading={busy} testID="phone-send" />
       }
-      footerMore={noAccount ? <OpenShopAccount onOpened={leave} /> : undefined}
+      footerMore={noAccount ? <OpenShopAccount onAway={leave} /> : undefined}
     >
       <PhoneField
         label={t("fields.mobile")}

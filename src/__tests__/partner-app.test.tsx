@@ -7,6 +7,7 @@
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
+import { AppState } from "react-native";
 
 import type {
   AttendanceCorrection,
@@ -38,8 +39,21 @@ jest.mock("expo-secure-store", () => ({
     delete mockSecure[key];
   }),
 }));
-jest.mock("expo-web-browser", () => ({ openBrowserAsync: jest.fn(async () => ({})) }));
+jest.mock("expo-web-browser", () => ({ WebBrowserResultType: { OPENED: "opened" }, openBrowserAsync: jest.fn(async () => ({ type: "opened" })) }));
 const mockBrowser = jest.requireMock("expo-web-browser") as { openBrowserAsync: jest.Mock };
+
+/** Press what opens the website, and have it lie over the app, as Android's browser does. */
+async function pressForWebsite(testID: string) {
+  const listening = AppState.addEventListener as jest.Mock;
+  const from = listening.mock.calls.length;
+  fireEvent.press(screen.getByTestId(testID));
+  await waitFor(() => expect(mockBrowser.openBrowserAsync).toHaveBeenCalled());
+  // The page doesn't change under the thumb that pressed.
+  expect(screen.getByTestId(testID)).toBeTruthy();
+  await act(async () => {
+    for (const [type, listener] of listening.mock.calls.slice(from)) if (type === "change") listener("background");
+  });
+}
 
 const mockAuth = {
   phoneStart: jest.fn(),
@@ -247,7 +261,7 @@ describe("signing in", () => {
     await waitFor(() => expect(screen.getByTestId("no-account")).toBeTruthy());
     // No code was texted, so there is no page to type one into.
     expect(screen).toHavePathname("/phone");
-    fireEvent.press(screen.getByTestId("no-account-painter"));
+    await pressForWebsite("no-account-painter");
     expect(mockBrowser.openBrowserAsync).toHaveBeenCalledWith("https://painter.huevistaa.com/register", expect.anything());
 
     // Back from the website with an account: the number is still there, and the button sends it again.
@@ -330,7 +344,7 @@ describe("signing in", () => {
     await waitFor(() => expect(screen.getByTestId("no-account")).toBeTruthy());
     expect(mockSecure["hvp.refresh"]).toBeUndefined();
 
-    fireEvent.press(screen.getByTestId("no-account-shop"));
+    await pressForWebsite("no-account-shop");
     expect(mockBrowser.openBrowserAsync).toHaveBeenCalledWith("https://shop.huevistaa.com/trial", expect.anything());
     // That code is spent. Whoever comes back with an account asks for another, with the number filled in.
     await waitFor(() => expect(screen).toHavePathname("/phone"));
