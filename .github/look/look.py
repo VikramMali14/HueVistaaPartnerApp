@@ -652,7 +652,7 @@ def weak(tag):
     shell(f"am force-stop {PKG}")
     shell(f"am start -W -n {PKG}/.MainActivity")
     began = time.time()
-    for at in (4, 10, 24, 47):
+    for at in (3, 10, 24, 47):
         time.sleep(max(0, began + at - time.time()))
         shot(f"{tag}-{at:02d}s")
     server("stall=0")
@@ -721,6 +721,7 @@ def doing():
     copies("after one was taken with the app closed")
     step("voucher", lambda: voucher("do-voucher"))
     step("weak", lambda: weak("do-weak"))
+    step("no-signal", lambda: offline("do-off"))
     step("card", lambda: save_card("do-card"))
     step("pincode", lambda: pincode("do-pin"))
     step("website", lambda: out_of_the_app("do-web"))
