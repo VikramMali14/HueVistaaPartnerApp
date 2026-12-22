@@ -1,6 +1,8 @@
 """Temporary. Drives the app on an emulator against server.mjs and keeps its pictures.
 
-  look.py PLAN    words: Hindi, launch day, a big and a small phone.   all: that and everything else.
+  look.py PLAN    words: Hindi, launch day, a big and a small phone.   day: that, the camera and a PDF.
+                  forms: every form with its keyboard, on three phones.   rest: the books, large text, dark, a shop, offline.
+                  scan: the scanner.   store: the store's pictures.
 """
 import glob, json, os, re, subprocess, sys, time, traceback, urllib.request
 
@@ -23,7 +25,13 @@ def shell(cmd, **kw):
 
 
 def server(query):
-    urllib.request.urlopen(f"http://127.0.0.1:8099/__set?{query}", timeout=5).read()
+    for i in range(30):
+        try:
+            return urllib.request.urlopen(f"http://127.0.0.1:8099/__set?{query}", timeout=5).read()
+        except OSError:
+            if i == 29:
+                raise
+            time.sleep(1)
 
 
 def tree():
@@ -86,8 +94,14 @@ def step(what, f):
         shot(f"FAILED-{what}")
 
 
-def start(tag, hindi, who="ramesh@example.com"):
-    """A fresh app, in one language, signed in."""
+def tall(name, xml=None):
+    """How much of a thing is in view, in pixels; 0 when it isn't."""
+    b = box(xml or tree(), tid(name))
+    return b[3] - b[1] if b else 0
+
+
+def fresh(tag, hindi):
+    """A fresh app, in one language, at its first page."""
     shell(f"pm clear {PKG}")
     shell(f"am start -W -n {PKG}/.MainActivity")
     there(tid("welcome-email"), 40)
@@ -95,22 +109,52 @@ def start(tag, hindi, who="ramesh@example.com"):
     if hindi:
         tap(tid("welcome-language"))
     shot(f"{tag}-welcome")
-    if tag.endswith("big"):
-        tap(tid("welcome-mobile"))
-        time.sleep(1)
-        shot(f"{tag}-phone")
-        shell("input keyevent 4")
-        shell("input keyevent 4") if box(tree(), tid("phone-input")) else None
+
+
+def start(tag, hindi, who="ramesh@example.com"):
+    """Signed in with an email and a password."""
+    fresh(tag, hindi)
     tap(tid("welcome-email"))
     tap(tid("email-input"))
     shell(f"input text {who}")
-    time.sleep(0.5)
+    time.sleep(0.8)
     shot(f"{tag}-email")
-    tap(tid("password-input"))
+    if tall("password-input") > 60:
+        tap(tid("password-input"))
+    else:
+        notes.append(f"{tag}: the password box is out of sight while the email is typed")
+        shell("input keyevent 66")
+        time.sleep(0.8)
     shell("input text correcthorse")
-    time.sleep(0.4)
+    time.sleep(0.8)
+    shot(f"{tag}-password")
     tap(tid("email-submit"))
     time.sleep(3)
+    if box(tree(), tid("welcome-email")) or box(tree(), tid("email-submit")):
+        notes.append(f"{tag}: NOT signed in")
+        shot(f"FAILED-{tag}-signin")
+
+
+def start_by_code(tag, hindi):
+    """Signed in with a mobile number and the code sent to it, as most painters will."""
+    fresh(tag, hindi)
+    tap(tid("welcome-mobile"))
+    there(tid("phone-input"))
+    time.sleep(1.2)
+    shell("input text 9876543210")
+    time.sleep(0.8)
+    shot(f"{tag}-phone")
+    tap(tid("phone-send"))
+    there(tid("code-input"))
+    time.sleep(1.4)
+    shell("input text 1234")
+    time.sleep(0.6)
+    shot(f"{tag}-code")
+    shell("input text 56")
+    time.sleep(4)
+    if not box(tree(), tid("home-scan")):
+        notes.append(f"{tag}: after the code, the home page isn't there")
+    shot(f"{tag}-signed-in")
 
 
 TOKEN = "A" * 27
@@ -152,6 +196,7 @@ def landed(tag):
 
 
 def small():
+    """An old, short phone: 720 by 1280."""
     shell("wm size 720x1280")
     shell("wm density 320")
     time.sleep(2)
@@ -194,20 +239,37 @@ def camera(tag):
 
 
 def keyboard(tag):
-    """A field low on the page, with the keyboard up: is it still in view?"""
-    for path, field, name in (("painter/nearby", "nearby-pincode", "nearby"), ("painter/card", "card-address", "card"), ("painter/type-code", "type-code-field", "type-code")):
+    """Each field low on a page, with the keyboard up: is it still in view, and its button?"""
+    for path, field, name in (
+        ("painter/nearby", "nearby-pincode", "nearby"),
+        ("painter/card", "card-name", "card-name"),
+        ("painter/card", "card-address", "card-address"),
+        ("painter/type-code", "type-code-field", "type-code"),
+    ):
         def one(p=path, f=field, n=name):
             go(p)
-            for _ in range(5):
-                if box(tree(), tid(f)):
+            for _ in range(6):
+                if tall(f) > 60:
                     break
-                shell("input swipe 500 1500 500 700 300")
+                shell("input swipe 350 900 350 500 300")
                 time.sleep(0.8)
-            tap(tid(f), 6, wait=1.6)
+            tap(tid(f), 6, wait=1.8)
+            left = tall(f)
+            if left < 60:
+                notes.append(f"{tag}-{n}: only {left} px of the field in view over the keyboard")
             shot(f"{tag}-keys-{n}")
             shell("input keyevent 4")
             time.sleep(0.6)
-        step(f"keys-{name}", one)
+        step(f"{tag}-keys-{name}", one)
+    for path, name in (("edit-name", "edit-name"), ("mobile-number", "mobile")):
+        step(f"{tag}-{name}", lambda p=path, n=name: go(p, f"{tag}-keys-{n}", 2.6))
+
+
+def middle():
+    """The phone most painters carry: 720 by 1600."""
+    shell("wm size 720x1600")
+    shell("wm density 320")
+    time.sleep(2)
 
 
 def offline(tag):
@@ -315,19 +377,17 @@ def main(plan):
         step("scan", scanning)
         return report()
     server("launch=1&books=0&photo=1&listed=1&certified=1&empty=0&store=0")
-    step("start-hi", lambda: start("hi-big", True))
-    tour("hi-big", LAUNCH)
-    step("landed", lambda: landed("hi-big"))
-    small()
-    tour("hi-small", LAUNCH[:7])
-    step("landed-small", lambda: landed("hi-small"))
-    if plan == "all":
-        step("scan-ask", lambda: go("painter/scan", "hi-small-scan-ask", 3))
-        step("scan-small", lambda: camera("hi-small"))
+    if plan == "forms":
+        for size, name in ((big, "big"), (middle, "mid"), (small, "small")):
+            size()
+            step(f"{name}-code", lambda n=name: start_by_code(f"hi-{n}-by-code", True))
+            keyboard(f"hi-{name}")
+            step(f"{name}-email-en", lambda n=name: start(f"en-{n}", False))
+            step(f"{name}-landed", lambda n=name: landed(f"en-{n}"))
         big()
-        step("scan-big", lambda: camera("hi-big"))
-        step("pdf", lambda: pdf("hi-big"))
-        keyboard("hi-big")
+        return report()
+    if plan == "rest":
+        step("start-hi", lambda: start("hi-big", True))
         server("launch=0&books=1")
         shell(f"am force-stop {PKG}")
         tour("hi-big", WORK)
@@ -336,24 +396,35 @@ def main(plan):
         time.sleep(2)
         server("launch=1&books=0")
         shell(f"am force-stop {PKG}")
-        tour("hi-large-text", LAUNCH[:6])
+        tour("hi-large-text", LAUNCH)
         shell("settings put system font_scale 1.0")
         shell("cmd uimode night yes")
         time.sleep(2)
-        tour("hi-dark", LAUNCH[:6])
+        tour("hi-dark", LAUNCH[:9])
         shell("cmd uimode night no")
         time.sleep(1)
-        step("start-en", lambda: start("en-big", False))
-        tour("en-big", LAUNCH[:6])
         # Killed and opened again: still signed in, with nothing but the phone's secure storage to go by.
         shell(f"am force-stop {PKG}")
         shell(f"am start -W -n {PKG}/.MainActivity")
         time.sleep(4)
-        shot("en-big-reopened")
+        shot("hi-big-reopened")
         step("start-shop", lambda: start("shop-big", False, "shop@example.com"))
         tour("shop-big", [("shop", "today"), ("shop/staff", "staff"), ("shop/me", "me")])
         step("offline", lambda: (start("en-net", False), offline("en-net")))
         step("launcher", lambda: launcher("en-net"))
+        return report()
+    step("start-hi", lambda: start("hi-big", True))
+    tour("hi-big", LAUNCH)
+    step("landed", lambda: landed("hi-big"))
+    small()
+    tour("hi-small", LAUNCH[:7])
+    step("landed-small", lambda: landed("hi-small"))
+    if plan == "day":
+        step("scan-ask", lambda: go("painter/scan", "hi-small-scan-ask", 3))
+        step("scan-small", lambda: camera("hi-small"))
+        big()
+        step("scan-big", lambda: camera("hi-big"))
+        step("pdf", lambda: pdf("hi-big"))
     big()
     report()
 
@@ -365,4 +436,9 @@ def report():
         json.dump({"notes": notes, "crash": crash[-1500:], "js": js[-1800:]}, f, ensure_ascii=False)
 
 
-main(sys.argv[1])
+try:
+    main(sys.argv[1])
+except Exception as e:  # noqa: BLE001
+    notes.append("ended early: " + "".join(traceback.format_exception(e))[-900:])
+    report()
+    raise

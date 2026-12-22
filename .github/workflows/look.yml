@@ -37,7 +37,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: before, from: 9384354 }
           - { name: after, from: '' }
     env:
       EXPO_PUBLIC_API_ORIGIN: http://10.0.2.2:8099
@@ -95,10 +94,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: before-36, apk: before, api: 36, plan: words }
-          - { name: after-36, apk: after, api: 36, plan: all }
+          - { name: day-36, apk: after, api: 36, plan: day }
+          - { name: forms-36, apk: after, api: 36, plan: forms }
+          - { name: rest-36, apk: after, api: 36, plan: rest }
           - { name: store-36, apk: after, api: 36, plan: store }
-          - { name: after-26, apk: after, api: 26, plan: words }
+          - { name: words-26, apk: after, api: 26, plan: words }
           - { name: scan-36, apk: after, api: 36, plan: scan }
     env:
       GH_TOKEN: ${{ github.token }}

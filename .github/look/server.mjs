@@ -113,7 +113,7 @@ const painter = () => ({
   jobsCompleted: 41,
   active: true,
   listedForCustomers: state.listed,
-  address: mine.address,
+  address: state.store && mine.address === "Vaishali Nagar, Jaipur" ? "Gandhi Path" : mine.address,
   photoVersion: mine.photoVersion ?? (state.photo ? "1766300000000" : null),
   latitude: 26.91,
   longitude: 75.74,
