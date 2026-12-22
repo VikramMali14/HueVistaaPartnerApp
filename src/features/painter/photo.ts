@@ -62,17 +62,17 @@ export async function takePhoto(): Promise<PickedPhoto | "off" | null> {
 }
 
 /**
- * The photo that was on its way when the phone closed the app, or null when none was. Android hands it
- * over itself when it closed no more than the page; when it closed the whole app, the photo is only
- * where the camera put it. "lost" when none came.
+ * The photo that was on its way when the phone closed the app, or null when none was. One from the
+ * camera is where the camera put it. One from the phone's photos comes only when Android hands it over
+ * by itself, which it seldom does, and "lost" says that it didn't.
  */
 export async function photoLeftBehind(): Promise<PickedPhoto | "lost" | null> {
   const left = photoUnderWay();
-  const result = await ImagePicker.getPendingResultAsync();
-  const handedOver = result && "canceled" in result ? picked(result) : null;
-  if (handedOver) return handedOver;
+  // Expo may hold an older one, or one whose file has gone: it is taken from there whatever comes of it.
+  const result = await ImagePicker.getPendingResultAsync().catch(() => null);
   if (!left) return null;
-  return left.uri ? { uri: left.uri } : "lost";
+  if (left.uri) return { uri: left.uri };
+  return (result && "canceled" in result ? picked(result) : null) ?? "lost";
 }
 
 /** Shrunk to {@link MAX_EDGE}, never made larger, and re-encoded as a JPEG, which also leaves out where it was taken. */

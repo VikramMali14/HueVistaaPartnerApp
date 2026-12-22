@@ -1,14 +1,17 @@
-import { choosePhoto, photoForm, takePhoto } from "../photo";
+import { choosePhoto, photoForm, photoLeftBehind, takePhoto } from "../photo";
 
 const mockCamera = jest.fn();
 const mockLibrary = jest.fn();
+const mockHandedOver = jest.fn();
+const mockUnderWay = jest.fn();
 jest.mock("expo-image-picker", () => ({
   CameraType: { front: "front" },
   requestCameraPermissionsAsync: async () => ({ granted: true }),
   launchCameraAsync: () => mockCamera(),
   launchImageLibraryAsync: () => mockLibrary(),
+  getPendingResultAsync: async () => mockHandedOver(),
 }));
-jest.mock("@/lib/phone-copies", () => ({ photoStarts: jest.fn(), photoUnderWay: jest.fn() }));
+jest.mock("@/lib/phone-copies", () => ({ photoStarts: jest.fn(), photoUnderWay: () => mockUnderWay() }));
 
 const mockResize = jest.fn();
 jest.mock("expo-image-manipulator", () => ({
@@ -72,6 +75,40 @@ describe("a camera that never answered", () => {
     mockCamera.mockResolvedValue(nothing);
     await expect(takePhoto()).resolves.toBeNull();
     expect(mockCamera).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("photoLeftBehind", () => {
+  const older = { canceled: false, assets: [{ uri: "file:///cache/ImagePicker/older.jpeg", width: 900, height: 1200 }] };
+
+  it("is the one the camera put down, whatever Expo hands over", async () => {
+    mockUnderWay.mockReturnValue({ uri: "file:///cache/ImagePicker/new.jpeg" });
+    mockHandedOver.mockReturnValueOnce(older);
+    await expect(photoLeftBehind()).resolves.toEqual({ uri: "file:///cache/ImagePicker/new.jpeg" });
+    mockHandedOver.mockImplementationOnce(() => {
+      throw new Error("ENOENT: older.jpeg");
+    });
+    await expect(photoLeftBehind()).resolves.toEqual({ uri: "file:///cache/ImagePicker/new.jpeg" });
+  });
+
+  it("is the one Android hands over when it was one of the phone's photos, and lost when that fails", async () => {
+    mockUnderWay.mockReturnValue({ uri: null });
+    mockHandedOver.mockReturnValueOnce(older);
+    await expect(photoLeftBehind()).resolves.toEqual({ uri: "file:///cache/ImagePicker/older.jpeg", size: { width: 900, height: 1200 } });
+    mockHandedOver.mockReturnValueOnce(null);
+    await expect(photoLeftBehind()).resolves.toBe("lost");
+    mockHandedOver.mockImplementationOnce(() => {
+      throw new Error("ENOENT: older.jpeg");
+    });
+    await expect(photoLeftBehind()).resolves.toBe("lost");
+  });
+
+  it("is none when none was on its way, and an old one is not sent in its place", async () => {
+    mockUnderWay.mockReturnValue(null);
+    mockHandedOver.mockReset().mockReturnValueOnce(older);
+    await expect(photoLeftBehind()).resolves.toBeNull();
+    // Taken from there, so that it doesn't come later either.
+    expect(mockHandedOver).toHaveBeenCalledTimes(1);
   });
 });
 

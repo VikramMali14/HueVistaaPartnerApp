@@ -320,7 +320,7 @@ describe("My card", () => {
       expect(screen.getByTestId("card-take-photo")).not.toBeDisabled();
     });
 
-    it("sends the one Android hands over itself, when it closed only the page", async () => {
+    it("sends one of the phone's photos when Android hands it over itself", async () => {
       mockUnderWay = { uri: null };
       mockPicker.getPendingResultAsync.mockResolvedValue(PHOTO);
       mockPainter.updatePhoto.mockResolvedValue(painter({ photoVersion: "8" }));
