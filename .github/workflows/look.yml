@@ -94,13 +94,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: day-36, apk: after, api: 36, plan: day }
-          - { name: forms-36, apk: after, api: 36, plan: forms }
-          - { name: rest-36, apk: after, api: 36, plan: rest }
-          - { name: store-36, apk: after, api: 36, plan: store }
-          - { name: words-26, apk: after, api: 26, plan: words }
-          - { name: words-24, apk: after, api: 24, plan: words }
-          - { name: scan-36, apk: after, api: 36, plan: scan }
+          - { name: doing-36, apk: after, api: 36, image: google_apis, plan: doing }
+          - { name: doing-30, apk: after, api: 30, image: google_apis, plan: doing }
+          - { name: words-24, apk: after, api: 24, image: default, plan: words }
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -111,17 +107,17 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - name: An emulator
         run: |
-          trap 'echo "::error title=emulator ${{ matrix.name }}::line $LINENO: $(tail -n 6 avd.log emulator.log sdk.log 2>/dev/null | cut -c1-300 | tr "\n" " ")"' ERR
+          trap 'echo "::error title=emulator ${{ matrix.name }}::line $LINENO: $(tail -n 25 emulator.log 2>/dev/null | cut -c1-200 | tr "\n" " ")"' ERR
           export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /opt/ghc /usr/share/swift /opt/hostedtoolcache/CodeQL
           bin="$ANDROID_HOME/cmdline-tools/latest/bin"
-          image="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          image="system-images;android-${{ matrix.api }};${{ matrix.image }};x86_64"
           (yes || true) | "$bin/sdkmanager" --install emulator platform-tools "$image" > sdk.log 2>&1 || tail -20 sdk.log
           echo no | "$bin/avdmanager" create avd -n look -k "$image" -d pixel_5 --force > avd.log 2>&1
           echo "hw.keyboard=no" >> "$ANDROID_AVD_HOME/look.avd/config.ini"
-          (nohup "$ANDROID_HOME/emulator/emulator" -avd look -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 -camera-back ${{ matrix.plan == 'scan' && 'virtualscene' || 'emulated' }} > emulator.log 2>&1 &)
+          (nohup "$ANDROID_HOME/emulator/emulator" -avd look -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 -camera-back ${{ matrix.api == 24 && 'none' || 'emulated' }} > emulator.log 2>&1 &)
           export PATH="$PATH:$ANDROID_HOME/platform-tools"
           timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           adb shell settings put global window_animation_scale 0

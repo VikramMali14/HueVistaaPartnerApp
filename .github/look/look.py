@@ -3,6 +3,7 @@
   look.py PLAN    words: Hindi, launch day, a big and a small phone.   day: that, the camera and a PDF.
                   forms: every form with its keyboard, on three phones.   rest: the books, large text, dark, a shop, offline.
                   scan: the scanner.   store: the store's pictures.
+                  doing: presses the buttons for real: photos, a voucher, the card, the PIN code, signing out, deleting.
 """
 import glob, json, os, re, subprocess, sys, time, traceback, urllib.request
 
@@ -197,11 +198,11 @@ def tour(tag, pages, cold=False):
         step(f"{tag}-{name}", lambda p=path, n=name: go(p, f"{tag}-{n}"))
 
 
-def scrolled(tag, path, name, screens):
+def scrolled(tag, path, name, screens, swipe="540 1750 540 650"):
     """The rest of a long page, a screen at a time."""
     go(path)
     for n in range(2, screens + 2):
-        shell("input swipe 540 1750 540 650 500")
+        shell(f"input swipe {swipe} 500")
         time.sleep(1.2)
         shot(f"{tag}-{name}-{n}")
 
@@ -427,12 +428,313 @@ def scanning():
     shot("scan-end")
 
 
+def seen(what=None):
+    """What the app has asked the server to change, in order."""
+    all_ = json.loads(urllib.request.urlopen("http://127.0.0.1:8099/__seen", timeout=5).read())
+    return [x for x in all_ if what is None or x["what"] == what]
+
+
+def came(what, n, timeout=25):
+    """Waits for the nth ask of a kind to reach the server, and notes it as it came."""
+    began = time.time()
+    while time.time() - began < timeout:
+        got = seen(what)
+        if len(got) >= n:
+            notes.append(f"{what} #{n} after {time.time() - began:.0f} s: {json.dumps(got[n - 1], ensure_ascii=False)[:420]}")
+            return True
+        time.sleep(0.7)
+    notes.append(f"{what} #{n}: NEVER came")
+    return False
+
+
+def first(xml, *wants):
+    return next((w for w in wants if box(xml, w)), None)
+
+
+def words(xml):
+    """What a screen of another app says, to see where it stands."""
+    said = re.findall(r'(?:text|content-desc)="([^"]+)"', xml)
+    return " | ".join(dict.fromkeys(said))[:500]
+
+
+def bring(name, times=8):
+    """Scrolls the app's page until a thing is in view, clear of the page's foot."""
+    for _ in range(times):
+        b = box(tree(), name if "=" in name else tid(name))
+        if b and b[3] - b[1] > 60 and b[3] < 1900:
+            return
+        shell("input swipe 540 1500 540 900 300")
+        time.sleep(0.8)
+
+
+PHOTO = "POST /api/painters/me/photo"
+
+
+def choose_photo(tag):
+    run("adb", "push", ".github/look/portrait.jpg", "/sdcard/Pictures/portrait.jpg")
+    shell("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/portrait.jpg")
+    shell("content call --uri content://media --method scan_volume --arg external_primary")
+    time.sleep(2)
+    go("painter/card")
+    bring("card-choose-photo")
+    tap(tid("card-choose-photo"), wait=5)
+    shot(f"{tag}-picker")
+    xml = tree()
+    notes.append("the picker says: " + words(xml))
+    want = first(xml, 'content-desc="Photo taken', "Photo taken", 'text="portrait.jpg"', "portrait")
+    if want:
+        tap(want, wait=2)
+    else:  # the first square in its grid
+        for m in re.finditer(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
+            x1, y1, x2, y2 = map(int, m.groups())
+            if y1 > 300 and 200 <= x2 - x1 <= 560 and abs((x2 - x1) - (y2 - y1)) < 40:
+                shell(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
+                notes.append(f"tapped the picture at {x1},{y1}")
+                break
+        time.sleep(2)
+    shot(f"{tag}-picked")
+    more = first(tree(), 'text="Done"', 'text="Add"', 'text="Select"', 'text="OPEN"', 'text="Open"', 'text="SELECT"')
+    if more:
+        tap(more, wait=1)
+    came(PHOTO, len(seen(PHOTO)) or 1)
+    time.sleep(1.5)
+    shot(f"{tag}-chosen")
+
+
+def take_photo(tag, closed=False):
+    before = len(seen(PHOTO))
+    go("painter/card")
+    bring("card-take-photo")
+    tap(tid("card-take-photo"), wait=3)
+    allow = first(tree(), "While using the app", 'text="Allow"', 'text="ALLOW"')
+    if allow:
+        shot(f"{tag}-asks")
+        tap(allow, wait=4)
+    for _ in range(5):  # the camera app's own first questions
+        ask = first(tree(), 'text="Next"', 'text="NEXT"', 'text="Skip"', 'text="Got it"', 'text="GOT IT"', 'text="No thanks"', "t allow", 'text="DENY"', 'text="Deny"')
+        if not ask:
+            break
+        tap(ask, wait=2)
+    xml = tree()
+    shot(f"{tag}-camera")
+    notes.append(f"{tag} camera: {words(xml)} ids {' '.join(sorted(set(re.findall(r'resource-id=.com.android.camera2:id/([a-z_]+)', xml))))[:300]}")
+    if closed:
+        shell(f"am kill {PKG}")
+        time.sleep(1.5)
+        notes.append(f"{tag}: the app is " + ("still running" if shell(f"pidof {PKG}").strip() else "closed by the phone"))
+    tap(first(xml, "id/shutter_button", 'content-desc="Shutter"', 'content-desc="Take photo"') or "id/shutter_button", wait=4)
+    shot(f"{tag}-camera-taken")
+    xml = tree()
+    tap(first(xml, "id/done_button", 'content-desc="Done"') or "id/done_button", wait=3)
+    if closed:
+        time.sleep(5)
+        shot(f"{tag}-app-back")
+        go("painter/card", settle=3)
+    came(PHOTO, before + 1)
+    time.sleep(1.5)
+    shot(f"{tag}-sent")
+
+
+def voucher(tag):
+    go("painter/reward/VOUCHER_500")
+    tap(tid("reward-redeem"), wait=1.5)
+    shot(f"{tag}-sure")
+    tap(tid("redeem-sheet-confirm"), wait=2.5)
+    came("POST /api/painter/rewards/redeem", 1)
+    shot(f"{tag}-voucher")
+    bring("voucher-copy", 3)
+    tap(tid("voucher-copy"), wait=0.7)
+    shot(f"{tag}-copied")
+
+
+def save_card(tag):
+    go("painter/card")
+    bring("card-name")
+    tap(tid("card-name"), wait=1.5)
+    shell("input keyevent 123")
+    shell("input text %sMistry")
+    shell("input keyevent 4")
+    time.sleep(1)
+    bring("card-address")
+    tap(tid("card-address"), wait=1.5)
+    shell("input keyevent 123")
+    shell("input text %s302021")
+    shell("input keyevent 4")
+    time.sleep(1)
+    shot(f"{tag}-typed")
+    tap(tid("card-save"), wait=2)
+    came("PATCH /api/auth/profile", 1)
+    came("PUT /api/painters/me", 1)
+    shot(f"{tag}-saved")
+
+
+def pincode(tag):
+    go("painter/nearby")
+    listing = "PUT /api/painters/me/listing"
+    tap(tid("nearby-switch"), wait=2)
+    came(listing, 1)
+    shot(f"{tag}-switch")
+    bring("nearby-pincode")
+    tap(tid("nearby-pincode"), wait=1.5)
+    shell("input keyevent 123")
+    for _ in range(6):
+        shell("input keyevent 67")
+    shell("input text 302021")
+    time.sleep(2.5)
+    shot(f"{tag}-typed")
+    if box(tree(), tid("nearby-save")):
+        tap(tid("nearby-save"), wait=2)
+        came(listing, 2)
+    shot(f"{tag}-saved")
+
+
+def out_of_the_app(tag):
+    """The pages of the website the app opens, and back."""
+    go("painter/profile")
+    bring("settings-terms")
+    tap(tid("settings-terms"), wait=8)
+    shot(f"{tag}-website")
+    notes.append("in front now: " + shell("dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity'").strip()[:160])
+    shell("input keyevent 4")
+    time.sleep(2)
+    notes.append("after Back: " + ("the app, where it was" if box(tree(), tid("settings-terms")) else words(tree())))
+
+
+def language(tag):
+    go("painter/profile")
+    bring('="हिन्दी')
+    tap('="हिन्दी', wait=1.5)
+    shot(f"{tag}-hindi")
+
+
+def sign_out(tag):
+    go("painter/profile")
+    bring("settings-sign-out", 12)
+    tap(tid("settings-sign-out"), wait=1.5)
+    shot(f"{tag}-sure")
+    tap(tid("sign-out-sheet-confirm"), wait=3)
+    came("POST /api/auth/logout", 1)
+    there(tid("welcome-email"), 10)
+    shot(f"{tag}-out")
+
+
+def delete_account(tag):
+    start(f"{tag}-in", False)
+    go("delete-account")
+    shot(f"{tag}-page")
+    bring("delete-understand", 6)
+    tap(tid("delete-understand"), wait=1)
+    shot(f"{tag}-ticked")
+    tap(tid("delete-confirm"), wait=2)
+    came("DELETE /api/auth/account", 1)
+    there(tid("welcome-email"), 10)
+    shot(f"{tag}-gone")
+    shell(f"am force-stop {PKG}")
+    shell(f"am start -W -n {PKG}/.MainActivity")
+    notes.append("opened again after deleting: " + ("the first page" if there(tid("welcome-email"), 15) else "?"))
+
+
+def copies(when):
+    """What the app has left in its own cache: no photo and no board may stay there once used."""
+    found = shell(f"su 0 find /data/data/{PKG}/cache -type f").split()
+    files = [f.split("/cache/")[-1] for f in found if "/cache/" in f]
+    pictures = [f for f in files if re.match(r"(ImagePicker|ImageManipulator|DocumentPicker)/", f)]
+    kept = [f for f in files if f.startswith("image_manager_disk_cache/") and not f.endswith("journal")]
+    notes.append(f"{when}: {len(files)} files in the cache, copies {pictures[:6]}, pictures kept by the phone {len(kept)}" + ("" if files else " " + " ".join(found)[:160]))
+
+
+REDEEM = "POST /api/painter/rewards/redeem"
+
+
+def weak(tag):
+    """A weak signal: answers that begin and never end, then one lost on its way back as a voucher is bought."""
+    server("stall=1")
+    shell(f"am force-stop {PKG}")
+    shell(f"am start -W -n {PKG}/.MainActivity")
+    began = time.time()
+    for at in (4, 10, 24, 47):
+        time.sleep(max(0, began + at - time.time()))
+        shot(f"{tag}-{at:02d}s")
+    server("stall=0")
+    notes.append(f"{tag}: after 47 s the page " + ("says it took too long" if "That took too long" in tree() else "says: " + words(tree())))
+    tap('text="Try again"', 6, wait=3)
+    shot(f"{tag}-again")
+    notes.append(f"{tag}: after Try again, " + ("the points are there" if "1,250" in tree() else "NO points"))
+
+    before = len(seen(REDEEM))
+    server("cut=1")
+    go("painter/reward/VOUCHER_500")
+    tap(tid("reward-redeem"), wait=1.5)
+    tap(tid("redeem-sheet-confirm"), wait=4)
+    shot(f"{tag}-lost")
+    notes.append(f"{tag}: the answer lost, it says: " + words(tree()))
+    server("cut=0")
+    tap(tid("redeem-sheet-confirm"), wait=3)
+    shot(f"{tag}-voucher")
+    asked = [json.loads(x["body"]).get("requestKey") for x in seen(REDEEM)[before:]]
+    notes.append(f"{tag}: asked {len(asked)} times with {len(set(asked))} key(s)")
+
+
+def looks(tag):
+    """What was changed since the last look: the strip behind the clock, a ticket's dots in the dark, the scanner's words."""
+    small()
+    for path, name in (("painter", "home"), ("painter/profile", "me"), ("painter/card", "card"), ("painter/rewards", "rewards")):
+        step(f"{tag}-{name}", lambda p=path, n=name: scrolled(f"{tag}-small", p, n, 1, "360 950 360 450"))
+    big()
+    shell("cmd uimode night yes")
+    time.sleep(2)
+    go("painter/rewards", f"{tag}-dark-rewards")
+    go("painter/voucher/r1", f"{tag}-dark-voucher")
+    shell("cmd uimode night no")
+    time.sleep(1)
+    shell(f"pm grant {PKG} android.permission.CAMERA")
+    go("painter/scan", f"{tag}-scan", 4)
+
+
+def first_page(tag):
+    small()
+    shell("input swipe 360 700 360 350 500")
+    time.sleep(1.2)
+    shot(f"{tag}-welcome-2")
+    big()
+
+
+def doing():
+    """Every button that changes something, pressed on a phone, and what reached the server."""
+    server("launch=1&books=0&photo=0&listed=1&certified=1&empty=0&store=0")
+    start("do", False)
+    step("photo-chosen", lambda: choose_photo("do-photo"))
+    copies("after a photo was chosen and sent")
+    step("photo-taken", lambda: take_photo("do-camera"))
+    copies("after one was taken and sent")
+    step("photo-left", lambda: take_photo("do-camera-closed", closed=True))
+    copies("after one was taken with the app closed")
+    step("voucher", lambda: voucher("do-voucher"))
+    step("weak", lambda: weak("do-weak"))
+    step("card", lambda: save_card("do-card"))
+    step("pincode", lambda: pincode("do-pin"))
+    step("website", lambda: out_of_the_app("do-web"))
+    step("language", lambda: language("do-language"))
+    step("board", lambda: pdf("do-board"))
+    step("looks", lambda: looks("do"))
+    copies("before signing out")
+    step("sign-out", lambda: sign_out("do-sign-out"))
+    time.sleep(2)
+    copies("after signing out")
+    step("delete", lambda: delete_account("do-delete"))
+    copies("after deleting the account")
+    step("first-page", lambda: first_page("do-small"))
+
+
 def main(plan):
     if plan == "store":
         store()
         return report()
     if plan == "scan":
         step("scan", scanning)
+        return report()
+    if plan == "doing":
+        step("doing", doing)
         return report()
     server("launch=1&books=0&photo=1&listed=1&certified=1&empty=0&store=0")
     if plan == "forms":

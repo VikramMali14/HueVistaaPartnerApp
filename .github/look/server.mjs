@@ -352,6 +352,24 @@ const routes = [
   ["POST", /^\/api\/painter\/commission\/shops\/([^/]+)\/remind$/, () => ({ ...SHOPS[0], duesRemindedAt: at(0) })],
 ];
 
+const seen = [];
+/** The one file in an upload: its own headers, its size, and a JPEG's width and height. */
+function partOf(bytes) {
+  const start = bytes.indexOf("\r\n\r\n");
+  const head = bytes.subarray(0, start).toString("utf8");
+  const edge = head.split("\r\n")[0];
+  const data = bytes.subarray(start + 4, bytes.lastIndexOf(`\r\n${edge}--`));
+  let size = null;
+  for (let at = 2; at < data.length - 9 && data[at] === 0xff; at += 2 + data.readUInt16BE(at + 2)) {
+    const kind = data[at + 1];
+    if (kind >= 0xc0 && kind <= 0xc3) {
+      size = `${data.readUInt16BE(at + 7)}x${data.readUInt16BE(at + 5)}`;
+      break;
+    }
+  }
+  return { data, about: { head: head.split("\r\n").slice(1).join(" | "), bytes: data.length, jpeg: data[0] === 0xff && data[1] === 0xd8, size, exif: data.includes("Exif") } };
+}
+
 http
   .createServer((req, res) => {
     const url = new URL(req.url, `http://localhost:${PORT}`);
@@ -362,9 +380,21 @@ http
       "access-control-allow-credentials": "true",
     };
     if (req.method === "OPTIONS") return res.writeHead(204, cors).end();
-    let raw = "";
-    req.on("data", (c) => (raw += c));
+    const parts = [];
+    req.on("data", (c) => parts.push(c));
     req.on("end", () => {
+      const bytes = Buffer.concat(parts);
+      const raw = bytes.toString("utf8");
+      // What the app has asked to change, for the emulator script to check.
+      if (url.pathname === "/__seen") {
+        res.writeHead(200, { ...cors, "content-type": "application/json" });
+        return res.end(JSON.stringify(seen));
+      }
+      if (req.method !== "GET" && url.pathname.startsWith("/api/")) {
+        const upload = (req.headers["content-type"] ?? "").startsWith("multipart/form-data") ? partOf(bytes) : null;
+        if (upload) mine.photo = upload.data;
+        seen.push(upload ? { what: `${req.method} ${url.pathname}`, ...upload.about } : { what: `${req.method} ${url.pathname}`, body: raw.slice(0, 300) });
+      }
       // The screenshot script sets what kind of painter this is: /__set?empty=1&certified=0&books=0
       if (url.pathname === "/__set") {
         for (const [k, v] of url.searchParams) state[k] = v === "1";
@@ -372,8 +402,18 @@ http
       }
       if (req.method === "GET" && /^\/api\/painters\/[^/]+\/photo$/.test(url.pathname)) {
         // A drawn face, standing in for the painter's photo.
-        res.writeHead(200, { ...cors, "content-type": "image/png" });
-        return res.end(PHOTO);
+        res.writeHead(200, { ...cors, "content-type": mine.photo ? "image/jpeg" : "image/png" });
+        return res.end(mine.photo ?? PHOTO);
+      }
+      // A weak signal: an answer that begins and never ends, or one lost on its way back.
+      if (state.stall && req.method === "GET" && url.pathname.startsWith("/api/")) {
+        res.writeHead(200, { ...cors, "content-type": "application/json" });
+        return void res.write('{"balance":');
+      }
+      if (state.cut && req.method === "POST" && url.pathname === "/api/painter/rewards/redeem") {
+        res.writeHead(200, { ...cors, "content-type": "application/json", "content-length": 400 });
+        res.flushHeaders();
+        return void setTimeout(() => req.socket.destroy(), 400);
       }
       let body = {};
       try {
