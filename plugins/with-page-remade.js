@@ -3,9 +3,15 @@ const { withMainActivity } = require("expo/config-plugins");
 /**
  * Android makes the app's page anew, with the app still running, when the phone's text size or display
  * size is changed. Expo passes the old page's end on only after the new page has started
- * (ReactActivityDelegateWrapper.onDestroy), React Native takes no notice of it by then, and Expo's own
- * camera and photo pickers are never made ready for the new page: "Take a photo" and "Choose a photo"
- * fail until the app is closed. So React Native is told as the old page ends, as it is without Expo.
+ * (ReactActivityDelegateWrapper.onDestroy), so for a moment there are two:
+ *
+ * - React Native takes no notice of the old page's end by then, and Expo's own camera and photo pickers
+ *   are never made ready for the new page: "Take a photo" and "Choose a photo" fail until the app is closed.
+ * - Both pages answer to Expo Router's one list of moves. When the old one moves on while the new one is
+ *   still starting, the app stops: "Attempted to navigate before mounting the Root Layout component"
+ *   (seen on Android 11, the size changed twice in a row; src/__tests__/android-page.test.tsx).
+ *
+ * So the old page is taken down, and React Native told of it, as it ends, as it is without Expo.
  *
  * At that end Expo also writes down which of its pickers were open and what number each answers to, for
  * an app the phone closes and opens anew within five minutes. The page made next gives out new numbers,
@@ -22,6 +28,7 @@ const RECORD = "expo.modules.kotlin.PersistentDataManager";
 const CODE = `  // From plugins/with-page-remade.js, which says why.
   override fun onDestroy() {
     if (isChangingConfigurations) {
+      reactDelegate?.unloadApp()
       reactHost?.onHostDestroy(this)
       getSharedPreferences("${RECORD}", MODE_PRIVATE).edit().clear().apply()
     }
