@@ -7,14 +7,12 @@
     "development": {
       "developmentClient": false,
       "distribution": "internal",
-      "channel": "development",
       "env": {
         "EXPO_PUBLIC_API_ORIGIN": "https://api.huevistaa.com",
         "EXPO_PUBLIC_SITE_ORIGIN": "https://huevistaa.com"
       }
     },
     "preview": {
-      "channel": "preview",
       "distribution": "internal",
       "android": {
         "buildType": "apk"
@@ -25,7 +23,6 @@
       }
     },
     "production": {
-      "channel": "production",
       "autoIncrement": true,
       "android": {
         "buildType": "app-bundle"
