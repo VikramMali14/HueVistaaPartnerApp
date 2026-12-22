@@ -49,7 +49,7 @@ Google changes its forms, so read each question's wording as you answer it.
   > ₹2,000 voucher costs 1,900. Points last 365 days. They are not money and can't be bought or sold.
   > Full rules: https://huevistaa.com/legal/terms#painter-points
   >
-  > You need a HueVistaa painter account. Make one at https://painter.huevistaa.com
+  > You need a HueVistaa painter account. Make one at https://painter.huevistaa.com/register
   >
   > Choosing colours for your own home? Get the HueVistaa app.
 
@@ -73,7 +73,7 @@ Google changes its forms, so read each question's wording as you answer it.
     > जिस बोर्ड का कमरा ख़रीदा गया हो, वह एक बार 100 पॉइंट्स देता है। ₹500 का वाउचर 500 पॉइंट्स में और ₹2,000 का वाउचर 1,900 पॉइंट्स में मिलता है। पॉइंट्स 365 दिन चलते हैं। ये पैसे नहीं हैं, और इन्हें ख़रीदा या बेचा नहीं जा सकता।
     > पूरे नियम: https://huevistaa.com/legal/terms#painter-points
     >
-    > इसके लिए HueVistaa पेंटर अकाउंट चाहिए। यहाँ बनाएँ: https://painter.huevistaa.com
+    > इसके लिए HueVistaa पेंटर अकाउंट चाहिए। यहाँ बनाएँ: https://painter.huevistaa.com/register
 
 - **Category**: Business.
 - **Contact**: support@huevistaa.com · +91 95871 17391 · https://huevistaa.com

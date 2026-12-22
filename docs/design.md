@@ -81,7 +81,7 @@ In `src/components/`:
   a splash of paint when a board pays. The only loud moment in the app.
 
 Pictures are Material's filled icons: a roller, a coin, a ticket, a helmet. Where the page has a
-list of steps, each has its picture.
+list of steps, each has its picture. A word always goes with one, and a screen reader reads only that.
 
 ## Movement
 
