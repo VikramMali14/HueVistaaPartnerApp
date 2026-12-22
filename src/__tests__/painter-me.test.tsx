@@ -38,13 +38,26 @@ const mockResize = jest.fn();
 jest.mock("expo-image-manipulator", () => ({
   SaveFormat: { JPEG: "jpeg" },
   ImageManipulator: {
-    manipulate: () => ({ resize: mockResize, renderAsync: async () => ({ saveAsync: async () => ({ uri: "file:///cache/small.jpg" }) }) }),
+    manipulate: () => ({
+      resize: mockResize,
+      renderAsync: async () => ({ width: 3000, height: 4000, saveAsync: async () => ({ uri: "file:///cache/small.jpg" }) }),
+    }),
   },
 }));
 
 // What the phone keeps: the copies its pickers make, and the pictures already shown.
 const mockDropCopies = jest.fn();
-jest.mock("@/lib/phone-copies", () => ({ dropCopies: (of: string) => mockDropCopies(of) }));
+let mockUnderWay: { uri: string | null } | null = null;
+jest.mock("@/lib/phone-copies", () => ({
+  dropCopies: (of: string) => {
+    mockDropCopies(of);
+    if (of === "photos") mockUnderWay = null;
+  },
+  photoStarts: () => {
+    mockUnderWay = { uri: null };
+  },
+  photoUnderWay: () => mockUnderWay,
+}));
 const clearedPictures = jest.spyOn(Image, "clearDiskCache").mockResolvedValue(true);
 
 const mockAuth = {
@@ -115,6 +128,7 @@ beforeEach(async () => {
   mockWallet.mockReset();
   mockResize.mockClear();
   mockDropCopies.mockClear();
+  mockUnderWay = null;
   clearedPictures.mockClear();
   jest.mocked(WebBrowser.openBrowserAsync).mockClear();
   queryClient.clear();
@@ -272,13 +286,61 @@ describe("My card", () => {
     await waitFor(() => expect(screen.getByTestId("card-photo-problem")).toHaveTextContent(/Choose a photo under 10 MB\./));
   });
 
-  /** Android may close the app while its camera is open: the photo is sent once the page is back. */
-  it("sends the photo left behind when the phone closed the app during the camera", async () => {
-    mockPicker.getPendingResultAsync.mockResolvedValue(PHOTO);
-    mockPainter.updatePhoto.mockResolvedValue(painter({ photoVersion: "8" }));
-    renderRouter("./app", { initialUrl: "/painter/card" });
-    await waitFor(() => expect(mockPainter.updatePhoto).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.getByText("Photo saved.")).toBeTruthy());
+  /** A phone with little memory closes the app to make room for its own camera, and opens it anew after. */
+  describe("when the phone closed the app while a photo was on its way", () => {
+    it("opens the card again and sends the photo the camera left", async () => {
+      mockUnderWay = { uri: "file:///cache/ImagePicker/left.jpeg" };
+      mockPainter.updatePhoto.mockResolvedValue(painter({ photoVersion: "8" }));
+      renderRouter("./app", { initialUrl: "/" });
+      await waitFor(() => expect(screen).toHavePathname("/painter/card"));
+      await waitFor(() => expect(screen.getByText("Photo saved.")).toBeTruthy());
+      expect(mockPainter.updatePhoto).toHaveBeenCalledTimes(1);
+      expect(mockResize).toHaveBeenCalledWith({ height: 1600 });
+      // Sent once, and none of it kept.
+      expect(mockDropCopies.mock.calls).toEqual([["photos"]]);
+      expect(screen.getByTestId("card-take-photo")).not.toBeDisabled();
+    });
+
+    it("sends the one Android hands over itself, when it closed only the page", async () => {
+      mockUnderWay = { uri: null };
+      mockPicker.getPendingResultAsync.mockResolvedValue(PHOTO);
+      mockPainter.updatePhoto.mockResolvedValue(painter({ photoVersion: "8" }));
+      renderRouter("./app", { initialUrl: "/painter" });
+      await waitFor(() => expect(screen).toHavePathname("/painter/card"));
+      await waitFor(() => expect(screen.getByText("Photo saved.")).toBeTruthy());
+      expect(mockPainter.updatePhoto).toHaveBeenCalledTimes(1);
+    });
+
+    it("says that no photo came, and what to do", async () => {
+      mockUnderWay = { uri: null };
+      renderRouter("./app", { initialUrl: "/painter" });
+      await waitFor(() => expect(screen.getByTestId("card-photo-problem")).toHaveTextContent(/closed the app before the photo came\. Take it again/));
+      expect(mockPainter.updatePhoto).not.toHaveBeenCalled();
+      expect(mockDropCopies.mock.calls).toEqual([["photos"]]);
+    });
+
+    it("stays on Home when there was none", async () => {
+      renderRouter("./app", { initialUrl: "/painter" });
+      await waitFor(() => expect(screen.getByTestId("painter-avatar")).toBeTruthy());
+      expect(screen).toHavePathname("/painter");
+      expect(mockPicker.getPendingResultAsync).not.toHaveBeenCalled();
+    });
+
+    /** The note is there while the camera is open, and gone when nothing was taken. */
+    it("notes that the camera is open, and that it no longer is", async () => {
+      mockPicker.requestCameraPermissionsAsync.mockResolvedValue({ granted: true });
+      const noted: unknown[] = [];
+      mockPicker.launchCameraAsync.mockImplementation(async () => {
+        noted.push(mockUnderWay);
+        return { canceled: true, assets: null };
+      });
+      renderRouter("./app", { initialUrl: "/painter/card" });
+      await waitFor(() => expect(screen.getByTestId("card-take-photo")).toBeTruthy());
+      fireEvent.press(screen.getByTestId("card-take-photo"));
+      await waitFor(() => expect(noted).toEqual([{ uri: null }]));
+      await waitFor(() => expect(mockUnderWay).toBeNull());
+      expect(screen.queryByTestId("card-photo-problem")).toBeNull();
+    });
   });
 });
 

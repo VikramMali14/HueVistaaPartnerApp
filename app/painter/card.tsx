@@ -98,8 +98,6 @@ function CardForm({ profile }: { profile: PainterProfile }) {
         toast.show(t("painter.card.photoSaved"), "success");
       } catch (err) {
         setPhotoProblem(messageFor(err, t("painter.card.photoFailed")));
-      } finally {
-        dropCopies("photos");
       }
     },
     [queryClient, toast],
@@ -116,16 +114,27 @@ function CardForm({ profile }: { profile: PainterProfile }) {
     } catch {
       setPhotoProblem(t("painter.card.photoUnreadable"));
     } finally {
+      dropCopies("photos");
       if (alive.current) setSending(null);
     }
   };
 
-  // A photo taken just before the phone closed the app is sent now that this page is open again.
+  // The phone closed the app while its camera was open: the photo is sent now that this page is back
+  // (painter/_layout.tsx opens it).
   useEffect(() => {
     let live = true;
-    photoLeftBehind()
-      .then((photo) => (live && photo ? send(photo) : undefined))
-      .catch(() => {});
+    void (async () => {
+      const photo = await photoLeftBehind().catch(() => null);
+      if (!live || !photo) return;
+      if (photo === "lost") {
+        setPhotoProblem(t("painter.card.photoLost"));
+      } else {
+        setSending("camera");
+        await send(photo);
+        if (live) setSending(null);
+      }
+      dropCopies("photos");
+    })();
     return () => {
       live = false;
     };

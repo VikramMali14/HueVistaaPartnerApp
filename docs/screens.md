@@ -191,7 +191,8 @@ The points, with the shade card fanned behind them. Then, each only when there i
 ### Me · `(tabs)/profile.tsx`
 
 - **My card** (`card.tsx`): the photo, the name and the address, as a customer sees them. The photo is
-  saved when it is chosen.
+  saved when it is chosen. A phone with little memory closes the app to make room for its camera: opened
+  again, the app goes back to the card and sends the photo that was taken (`lib/phone-copies.ts`).
 - **Mobile number**, **certification**, and **reviews** (`reviews.tsx`).
 - **Your other work**, and **your own home** on the website.
 - The language, help, privacy, terms, sign out.

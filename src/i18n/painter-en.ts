@@ -321,6 +321,7 @@ export const painterEn = {
       photoSaved: "Photo saved.",
       photoFailed: "Couldn't save that photo. Try again.",
       photoUnreadable: "That photo can't be opened. Choose another one.",
+      photoLost: "Your phone closed the app before the photo came. Take it again, or choose one.",
       cameraOff: "The camera is off for this app. Turn it on in your phone's settings, or choose a photo.",
       name: "Your name",
       namePlaceholder: "Like: Ravi Kumar",
