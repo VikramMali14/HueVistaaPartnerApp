@@ -410,6 +410,7 @@ http
         res.writeHead(200, { ...cors, "content-type": "application/json" });
         return void res.write('{"balance":');
       }
+      if (state.hang && req.method === "POST" && url.pathname.endsWith("/claim")) return;
       if (state.cut && req.method === "POST" && url.pathname === "/api/painter/rewards/redeem") {
         res.writeHead(200, { ...cors, "content-type": "application/json", "content-length": 400 });
         res.flushHeaders();

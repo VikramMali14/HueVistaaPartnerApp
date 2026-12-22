@@ -674,6 +674,16 @@ def weak(tag):
     asked = [json.loads(x["body"]).get("requestKey") for x in seen(REDEEM)[before:]]
     notes.append(f"{tag}: asked {len(asked)} times with {len(set(asked))} key(s)")
 
+    server("hang=1")
+    go(f"painter/claim/{TOKEN}")
+    tap(tid("claim-go"), wait=0)
+    pressed = time.time()
+    for at in (3, 9, 36):
+        time.sleep(max(0, pressed + at - time.time()))
+        shot(f"{tag}-press-{at:02d}s")
+    server("hang=0")
+    notes.append(f"{tag}: a press nobody answered, it says: " + words(tree()))
+
 
 def looks(tag):
     """What was changed since the last look: the strip behind the clock, a ticket's dots in the dark, the scanner's words."""
