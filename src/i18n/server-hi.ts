@@ -7,7 +7,7 @@
 const SAID: readonly (readonly [RegExp, string])[] = [
   // A code that was texted or emailed.
   [/^Incorrect code\. 0 attempts left\.$/, "कोड गलत है। अब नया कोड मँगाएँ।"],
-  [/^Incorrect code\. 1 attempt left\.$/, "कोड गलत है। अब सिर्फ़ एक बार और कोशिश कर सकते हैं।"],
+  [/^Incorrect code\. 1 attempt left\.$/, "कोड गलत है। अब सिर्फ़ एक मौक़ा और है।"],
   [/^Incorrect code\. (\d+) attempts left\.$/, "कोड गलत है। $1 बार और कोशिश कर सकते हैं।"],
   [/^Too many incorrect attempts\. (?:Ask for|Request) a new code\.$/, "कई बार गलत कोड डाला गया। नया कोड मँगाएँ।"],
   [/^Too many incorrect attempts — sign in again to get a new (?:code|one)\.$/, "कई बार गलत कोड डाला गया। नए कोड के लिए फिर से साइन इन करें।"],

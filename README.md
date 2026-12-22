@@ -135,7 +135,8 @@ src/
   features/painter/       the painter's screens' logic, the board reader
   features/work/          the painter's own books
   features/settings/      language, help, sign-out and deleting the account, shared by both sides
-  i18n/                   en.ts / hi.ts, with painter-en.ts / painter-hi.ts for the painter's side
+  i18n/                   en.ts / hi.ts, with painter-en.ts / painter-hi.ts for the painter's side;
+                          server-hi.ts is the Hindi for what the server says in English
   theme/                  the colours (hues.ts: one for each part of the app), type and spacing
   navigation/TabBar.tsx   the bottom bar (a painter's Scan stands up out of it)
 plugins/                  two settings for the Android project. A text keeps its last word on Android 15 and
