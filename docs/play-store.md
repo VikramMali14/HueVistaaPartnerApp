@@ -212,6 +212,22 @@ The numbers are the server's (`app.project-reward.*`, `app.room-referral.*`, `ap
 board is scanned, so `src/features/painter/rates.ts` repeats them. Change one and you change three
 places: the server, that file, and the terms.
 
+## Paying outside Google Play
+
+Google lets no app lead people to pay anywhere else: not with a button, a link or a sentence, in the
+app or in its listing. The Google Play build keeps to that:
+
+- It sells nothing, and names no price for anything HueVistaa sells.
+- **HueVistaa Certified** opens our help page, not the page where the year is paid.
+- **My own home** isn't in it: that page of the website sells rooms.
+
+A build made with `EXPO_PUBLIC_PAYMENTS=web` opens both pages. Never upload one to Google Play.
+
+The other links open sign-up, help and legal pages, a shop's dashboard and, once they are switched on,
+the books. Nobody pays on those pages, but a signed-in shop or painter can go on from them to one where
+they do (a plan, a certified year). Should Google object, take out **Open the shop's website** first
+(`app/shop/(tabs)/me.tsx`, `src/features/shop/SwitchedOff.tsx`).
+
 ## Everything else under App content
 
 - **Ads**: no. **Advertising ID**: not used.
@@ -256,6 +272,7 @@ Google compares goes up by itself.
 - [Data safety form](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en)
 - [Account deletion](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en)
 - [Rewards and loyalty programmes](https://support.google.com/googleplay/android-developer/answer/9877032?hl=en)
+- [Paying outside Google Play](https://support.google.com/googleplay/android-developer/answer/10281818?hl=en)
 - [Exact location](https://support.google.com/googleplay/android-developer/answer/17033915?hl=en)
 - [What ML Kit sends](https://developers.google.com/ml-kit/android-data-disclosure)
 - [Which Android version to target](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en): Android 16, which this app does

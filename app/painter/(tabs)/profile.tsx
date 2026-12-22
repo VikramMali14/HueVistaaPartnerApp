@@ -8,6 +8,7 @@ import { painterApi } from "@/api/endpoints/painter";
 import { keys } from "@/api/query-keys";
 import { useSession } from "@/auth/session";
 import { Banner, Button, Card, ColourScreen, ErrorState, Icon, ListGroup, ListRow, Pill, Skeleton } from "@/components/ui";
+import { paymentsMode } from "@/config/env";
 import { givenName } from "@/features/account/display-name";
 import { SwitchSides } from "@/features/auth/SwitchSides";
 import { ratingLine } from "@/features/nearby/NearbyCards";
@@ -97,10 +98,13 @@ export default function PainterMe() {
       <SwitchSides />
 
       {/* A painter's own rooms live on the customer side of this same sign-in. This app is the
-          painter's, so it opens that side on the website. */}
-      <ListGroup>
-        <ListRow icon="home" hue="sites" title={t("painter.me.ownHome")} detail={t("painter.me.ownHomeHint")} onPress={() => void openWebPage(webPages.ownHome)} testID="painter-own-home" />
-      </ListGroup>
+          painter's, so it opens that side on the website. That page sells rooms, and Google Play
+          lets no app open a page to pay on, so the Play build goes without the row. */}
+      {paymentsMode() === "web" ? (
+        <ListGroup>
+          <ListRow icon="home" hue="sites" title={t("painter.me.ownHome")} detail={t("painter.me.ownHomeHint")} onPress={() => void openWebPage(webPages.ownHome)} testID="painter-own-home" />
+        </ListGroup>
+      ) : null}
 
       <SettingsBody />
     </ColourScreen>

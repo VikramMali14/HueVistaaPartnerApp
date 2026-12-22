@@ -198,7 +198,8 @@ The points, with the shade card fanned behind them. Then, each only when there i
   saved when it is chosen. A phone with little memory closes the app to make room for its camera: opened
   again, the app goes back to the card and sends the photo that was taken (`lib/phone-copies.ts`).
 - **Mobile number**, **certification**, and **reviews** (`reviews.tsx`).
-- **Your other work**, and **your own home** on the website.
+- **Your other work**, and **your own home** on the website. That page sells rooms, so the Google Play
+  build doesn't have the row.
 - The language, help, privacy, terms, sign out.
 - **Delete my account** (`app/delete-account.tsx`): everything that goes, a box to tick, then the
   button. It is the server's list (`AuthService#deleteAccount`) and the website's

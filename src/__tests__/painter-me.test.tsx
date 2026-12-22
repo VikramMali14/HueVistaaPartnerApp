@@ -13,6 +13,7 @@ import type { OwnReviews, PainterProfile } from "@/api/endpoints/painter";
 import { ApiError } from "@/api/errors";
 import { queryClient } from "@/api/query-client";
 import type { UserProfile } from "@/api/types";
+import * as env from "@/config/env";
 
 const mockSecure: Record<string, string> = {};
 jest.mock("expo-secure-store", () => ({
@@ -162,6 +163,19 @@ describe("Me", () => {
     await waitFor(() => expect(screen.getByTestId("painter-own-home")).toBeTruthy());
     fireEvent.press(screen.getByTestId("painter-own-home"));
     expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith("https://huevistaa.com/choose-profile?next=%2Fmy-projects", expect.anything());
+  });
+
+  /** That page sells rooms, and Google Play lets no app open a page to pay on. */
+  it("leaves the painter's own home out of the Google Play build", async () => {
+    const mode = jest.spyOn(env, "paymentsMode").mockReturnValue("play");
+    try {
+      renderRouter("./app", { initialUrl: "/painter/profile" });
+      await waitFor(() => expect(screen.getByTestId("profile-card")).toBeTruthy());
+      expect(screen.getByTestId("settings-help")).toBeTruthy();
+      expect(screen.queryByTestId("painter-own-home")).toBeNull();
+    } finally {
+      mode.mockRestore();
+    }
   });
 
   it("sets up a painter account that has no profile behind it, in one tap", async () => {
