@@ -98,7 +98,15 @@ jobs:
           # The generated file ends without a newline, so the setting starts one of its own.
           printf '\nkotlin.compiler.execution.strategy=in-process\n' >> android/gradle.properties
           grep -qx 'kotlin.compiler.execution.strategy=in-process' android/gradle.properties
-          cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
+          cd android
+          build() { ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon; }
+          # In its first minutes a build only downloads what it needs. One that stops there is tried
+          # once more; code that doesn't build is not.
+          build || {
+            [ "$SECONDS" -lt 240 ] || exit 1
+            sleep 20
+            build
+          }
 
       - name: Name the APK
         run: |
