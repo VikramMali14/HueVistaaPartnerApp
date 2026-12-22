@@ -230,14 +230,14 @@ places: the server, that file, and the terms.
 3. Make the Expo project, once. It writes the project's id into `app.json`; commit that.
 
    ```bash
-   npx eas init
+   npx eas-cli@latest init
    ```
 
 4. Build the bundle for Google Play. Let EAS make the upload key, and keep a copy
-   (`npx eas credentials`).
+   (`npx eas-cli@latest credentials`).
 
    ```bash
-   npx eas build --profile production --platform android
+   npx eas-cli@latest build --profile production --platform android
    ```
 
 5. Play Console → **Create app**: name as above, English (India), App, Free. Turn on Play App

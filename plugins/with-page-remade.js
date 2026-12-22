@@ -1,8 +1,8 @@
 const { withMainActivity } = require("expo/config-plugins");
 
 /**
- * Android makes the app's page anew, with the app still running, when the phone's text size, display
- * size or language is changed. Expo passes the old page's end on only after the new page has started
+ * Android makes the app's page anew, with the app still running, when the phone's text size or display
+ * size is changed. Expo passes the old page's end on only after the new page has started
  * (ReactActivityDelegateWrapper.onDestroy), React Native takes no notice of it by then, and Expo's own
  * camera and photo pickers are never made ready for the new page: "Take a photo" and "Choose a photo"
  * fail until the app is closed. So React Native is told as the old page ends, as it is without Expo.
