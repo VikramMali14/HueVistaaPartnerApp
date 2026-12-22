@@ -385,7 +385,7 @@ def crashed():
     return len(re.sub(r"--------- beginning of \w+|\s", "", shell("logcat -d -b crash"))) > 40
 
 
-def first(minutes):
+def over_and_over(minutes):
     """A fresh app, signed in, then every page once with its picture: over and over, as in the run where it stopped."""
     run("adb", "root")
     time.sleep(3)
@@ -1289,7 +1289,7 @@ def main(plan):
         again(14)
         return report()
     if plan == "first":
-        first(20)
+        over_and_over(20)
         return report()
     if plan == "forms":
         for size, name in ((big, "big"), (middle, "mid"), (small, "small")):
