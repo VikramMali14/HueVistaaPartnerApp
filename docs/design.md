@@ -53,8 +53,9 @@ Every pair of colours that has words on it is held to WCAG AA by
 phone's fallback beside a designed English. It is also the largest-looking of the faces that do.
 
 Poppins draws the end of many Hindi words past the word's own width, and Android cuts a text off
-there: "नहीं" would read "नही". Our `Text` leaves room after a last Hindi letter. So every word on a
-page goes through it, never through React Native's own text.
+there: "नहीं" would read "नही". Our `Text` leaves room after a last Hindi letter. It also keeps a short
+last word from standing alone on its line, where the screen has room for two. So every word on a page
+goes through it, never through React Native's own text.
 
 ## What pages are made of
 

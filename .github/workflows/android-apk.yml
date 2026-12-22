@@ -20,7 +20,7 @@ on:
         default: https://huevistaa.com
   push:
     branches: [main, 'claude/**']
-    paths-ignore: ['docs/**', '**/*.md', '.github/**']
+    paths-ignore: ['docs/**', '**/*.md']
 
 permissions:
   contents: read
@@ -100,13 +100,14 @@ jobs:
           grep -qx 'kotlin.compiler.execution.strategy=in-process' android/gradle.properties
           cd android
           build() { ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon; }
-          # In its first minutes a build only downloads what it needs. One that stops there is tried
-          # once more; code that doesn't build is not.
-          build || {
-            [ "$SECONDS" -lt 240 ] || exit 1
-            sleep 20
-            build
-          }
+          # In its first minutes a build only downloads what it needs, and a server it asks may not
+          # answer for a moment. One that stops there is tried twice more; code that doesn't build is not.
+          for wait in 30 180 0; do
+            began=$SECONDS
+            build && break
+            [ "$wait" -gt 0 ] && [ $((SECONDS - began)) -lt 240 ] || exit 1
+            sleep "$wait"
+          done
 
       - name: Name the APK
         run: |
