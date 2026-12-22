@@ -1,23 +1,17 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import * as Haptics from "expo-haptics";
-import { LinearGradient } from "expo-linear-gradient";
-import { useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 
 import { isApiError, messageFor } from "@/api/errors";
 import { rewardsApi, type RewardClaim, type RewardClaimedBy, type RewardScan } from "@/api/endpoints/rewards";
 import { claimChanges, keys } from "@/api/query-keys";
-import { Banner, Button, Card, Coin, ColourScreen, CountUp, Fact, IconTile, Skeleton, Text } from "@/components/ui";
-import { PaintSplash } from "@/features/painter/PaintSplash";
-import { claimLanded, nextReward, points } from "@/features/painter/points";
+import { Banner, Button, Card, Coin, ColourScreen, Fact, IconTile, Skeleton, Text } from "@/components/ui";
+import { Landed } from "@/features/painter/Landed";
+import { useLeaveClaim } from "@/features/painter/leave-claim";
+import { claimLanded, points } from "@/features/painter/points";
 import { rewardTokenFrom } from "@/features/painter/reward-token";
-import { useCatalogue } from "@/features/painter/use-painter";
-import { VoucherTicket } from "@/features/painter/VoucherTicket";
 import { t } from "@/i18n";
-import { announce } from "@/lib/announce";
 import { formatServerDate } from "@/lib/dates";
 import { useSubmit } from "@/lib/use-submit";
 import { useTheme } from "@/theme";
@@ -29,8 +23,7 @@ import { useTheme } from "@/theme";
  * once — to whoever scans it first, a painter or the shop — so a board somebody already took
  * says who, when and for how many points, in the painter's language ("Scanned by"). Any other
  * reason it can't pay is the server's own sentence — expired, not a bought room, not
- * finished. Claimed: the coin lands in a splash of paint and the points count up, with the new
- * balance, felt and said — and the voucher they go towards.
+ * finished. Claimed: `Landed`.
  *
  * Claiming has no request key: asked twice, the second is refused with the words used when
  * another painter won. So a claim that got no answer is never simply asked again — the
@@ -38,7 +31,7 @@ import { useTheme } from "@/theme";
  * is this claim, landed.
  */
 export default function ClaimBoard() {
-  const router = useRouter();
+  const { scanAnother, done } = useLeaveClaim();
   const queryClient = useQueryClient();
   const { hues, space } = useTheme();
   const { token: raw } = useLocalSearchParams<{ token: string }>();
@@ -54,24 +47,6 @@ export default function ClaimBoard() {
   const claiming = useSubmit();
   const [claimed, setClaimed] = useState<RewardClaim | null>(null);
   const [claimError, setClaimError] = useState<string | null>(null);
-
-  // Claimed: felt as well as seen, and said (once).
-  useEffect(() => {
-    if (!claimed) return;
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    announce(t("painter.claim.newBalance", { points: points(claimed.balance) }));
-  }, [claimed]);
-
-  const scanAnother = () => {
-    const to = "/painter/scan" as Href;
-    if (router.canDismiss()) router.dismissTo(to);
-    else router.replace(to);
-  };
-  const done = () => {
-    const to = "/painter" as Href;
-    if (router.canDismiss()) router.dismissTo(to);
-    else router.replace(to);
-  };
 
   const claim = (board: RewardScan) =>
     void claiming.run(async () => {
@@ -124,7 +99,7 @@ export default function ClaimBoard() {
       }
     });
 
-  if (claimed) return <Landed claimed={claimed} onScanAnother={scanAnother} onDone={done} />;
+  if (claimed) return <Landed awarded={claimed.pointsAwarded} balance={claimed.balance} onScanAnother={scanAnother} onDone={done} />;
 
   if (!token) {
     return (
@@ -249,43 +224,6 @@ export default function ClaimBoard() {
   );
 }
 
-/** The points are the painter's: the whole page in marigold, the coin in a splash of paint, and what they go towards. */
-function Landed({ claimed, onScanAnother, onDone }: { claimed: RewardClaim; onScanAnother: () => void; onDone: () => void }) {
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const { colors, hues, radius, space } = useTheme();
-  const h = hues.rewards;
-  const reward = nextReward(useCatalogue().data);
-  return (
-    <View style={styles.fill} testID="claim-landed" accessibilityLiveRegion="polite">
-      <StatusBar style="dark" />
-      <LinearGradient colors={h.block} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fill}>
-        <ScrollView contentContainerStyle={[styles.landed, { paddingTop: insets.top + space.md, paddingHorizontal: space.gutter, paddingBottom: space.lg }]}>
-          <PaintSplash />
-          <Text variant="title1" color={h.blockOn} align="center" accessibilityRole="header">
-            {t("painter.claim.landed")}
-          </Text>
-          <CountUp value={claimed.pointsAwarded} from={0} variant="figure" color={h.blockOn} format={(n) => `+${Math.round(n).toLocaleString("en-IN")}`} style={styles.big} />
-          <Text variant="painterStrong" color={h.blockSoft} align="center">
-            {t("painter.claim.newBalance", { points: points(claimed.balance) })}
-          </Text>
-        </ScrollView>
-      </LinearGradient>
-      <View style={{ backgroundColor: colors.bg, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: space.gutter, paddingBottom: insets.bottom + space.sm, gap: space.xs }}>
-        {reward ? (
-          <View style={{ marginBottom: space.xs }}>
-            <VoucherTicket item={reward} onPress={() => router.replace({ pathname: "/painter/reward/[code]", params: { code: reward.code } })} testID="claim-next-reward" />
-          </View>
-        ) : (
-          <Button variant="secondary" icon="voucher" label={t("painter.claim.seeWhatItBuys")} onPress={() => router.replace("/painter/rewards")} />
-        )}
-        <Button label={t("painter.claim.scanAnother")} icon="scan" onPress={onScanAnother} testID="claim-scan-another" />
-        <Button variant="ghost" label={t("painter.claim.done")} onPress={onDone} />
-      </View>
-    </View>
-  );
-}
-
 /**
  * Who took a board, as a name: "Ramesh Kumar (painter)", "Sharma Paints (shop)". A board pays
  * once — to whoever scans it first — so this is the line a painter looks for.
@@ -325,6 +263,4 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   row: { flexDirection: "row", alignItems: "center" },
   worth: { fontSize: 60, lineHeight: 76 },
-  landed: { flexGrow: 1, alignItems: "center", justifyContent: "center" },
-  big: { fontSize: 68, lineHeight: 84 },
 });

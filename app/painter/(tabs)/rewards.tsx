@@ -96,6 +96,7 @@ export default function PainterRewards() {
           testID="rewards-vouchers"
         />
         <ListRow icon="history" hue="points" title={t("painter.points.title")} detail={t("painter.rewards.pointsHint")} onPress={() => router.push("/painter/points")} testID="rewards-points" />
+        <ListRow icon="document" hue="points" title={t("painter.rules.title")} detail={t("painter.rules.lead")} onPress={() => router.push("/painter/points-rules")} testID="rewards-rules" />
       </ListGroup>
 
       <Card>

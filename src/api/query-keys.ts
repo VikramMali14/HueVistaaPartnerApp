@@ -25,6 +25,8 @@ export const keys = {
   painterWallet: ["painter", "wallet"] as const,
   painterCatalogue: ["painter", "catalogue"] as const,
   painterRedemptions: ["painter", "redemptions"] as const,
+  /** What customers bought with this painter's number. */
+  painterReferrals: ["painter", "referrals"] as const,
   painterProfile: ["painter", "profile"] as const,
   painterReviews: ["painter", "reviews"] as const,
   /**
@@ -42,6 +44,8 @@ export const keys = {
   workKhata: (linkId: string) => ["painter", "work", "shops", linkId] as const,
   /** P6: a board's preview, by its token. */
   boardScan: (token: string) => ["painter", "board", token] as const,
+  /** The same for a referral's QR. Under the referrals, so taking one reaches the list. */
+  referralScan: (token: string) => ["painter", "referrals", token] as const,
   /** P5: a search for painters or shops near a place (memory only — nothing here is written down). */
   nearbyPainters: (s: { state?: string; pincode?: string; division?: string; lat?: number; lon?: number }) =>
     ["nearby", "painters", s.state ?? null, s.pincode ?? null, s.division ?? null, s.lat ?? null, s.lon ?? null] as const,
@@ -57,6 +61,9 @@ export const keys = {
 
 /** What a claimed board changes: the balance, its batches and statement — and what it buys. */
 export const claimChanges = [keys.painterWallet, keys.painterCatalogue] as const;
+
+/** What a referral's points change: the same, and the referrals. */
+export const referralChanges = [...claimChanges, keys.painterReferrals] as const;
 
 /** What a redemption changes: the balance, what's affordable, and the vouchers. */
 export const redeemChanges = [keys.painterWallet, keys.painterCatalogue, keys.painterRedemptions] as const;

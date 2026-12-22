@@ -1,8 +1,10 @@
-import type { PainterWallet, PointsActivity, Redemption, RewardItem } from "@/api/endpoints/rewards";
+import type { PainterWallet, PointsActivity, Redemption, Referral, RewardItem } from "@/api/endpoints/rewards";
 import type { IconName } from "@/components/ui";
 import { t, type MessageKey } from "@/i18n";
-import { calendarDaysUntil, daysUntil, serverMoment } from "@/lib/dates";
+import { calendarDaysUntil, daysUntil, formatServerDate, serverMoment } from "@/lib/dates";
 import type { Hue } from "@/theme";
+
+import { referralTokenFrom } from "./reward-token";
 
 /**
  * The painter's points as the painter website words them (HueVistaaPainter
@@ -180,4 +182,43 @@ export function claimLanded(wallet: Pick<PainterWallet, "recentActivity"> | null
       return Number.isFinite(at) && at >= askedAt - slack;
     }) ?? null
   );
+}
+
+/** Referrals whose points this painter can still take, each with the token its page opens on: the first to run out, first. */
+export function waitingReferrals(referrals: readonly Referral[] | undefined): { referral: Referral; token: string }[] {
+  return (referrals ?? [])
+    .flatMap((referral) => {
+      const token = referral.claimable && referral.claimUrl ? referralTokenFrom(referral.claimUrl) : null;
+      return token ? [{ referral, token }] : [];
+    })
+    .sort((a, b) => serverMoment(a.referral.claimBy) - serverMoment(b.referral.claimBy));
+}
+
+/** "Meena bought the Colour Combination Book with your number." */
+export function referralLine(referral: Pick<Referral, "buyerName">): string {
+  const name = referral.buyerName?.trim();
+  return name ? t("painter.referral.boughtBy", { name }) : t("painter.referral.bought");
+}
+
+/**
+ * Why a referral's points can't be taken, in the painter's language; the server's own sentence when it
+ * is one the app doesn't know.
+ */
+export function referralRefusal(referral: Pick<Referral, "status" | "refusal" | "claimUrl" | "claimBy">): string {
+  // Asked by somebody it doesn't pay, the server says so before anything else.
+  if (referral.refusal?.startsWith("This link is for")) return t("painter.referral.notYours");
+  switch (referral.status) {
+    case "CLAIMED":
+      return t("painter.referral.taken");
+    case "CANCELLED":
+      return t("painter.referral.refunded");
+    case "EXPIRED":
+      if (referral.claimBy) return t("painter.referral.expired", { date: formatServerDate(referral.claimBy) });
+      break;
+    case "CLAIMABLE":
+      // Theirs, and in time: what is missing is the certificate.
+      if (referral.claimUrl) return t("painter.referral.uncertified");
+      break;
+  }
+  return referral.refusal ?? t("painter.referral.nothingBody");
 }

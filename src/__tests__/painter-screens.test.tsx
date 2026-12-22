@@ -15,7 +15,7 @@ import * as WebBrowser from "expo-web-browser";
 import { ApiError } from "@/api/errors";
 import type { NearbyPlace, WorkAreas } from "@/api/endpoints/nearby";
 import type { PainterProfile } from "@/api/endpoints/painter";
-import type { PainterWallet, Redemption, RewardItem, RewardScan } from "@/api/endpoints/rewards";
+import type { PainterWallet, Redemption, Referral, RewardItem, RewardScan } from "@/api/endpoints/rewards";
 import { queryClient } from "@/api/query-client";
 import type { UserProfile } from "@/api/types";
 import * as env from "@/config/env";
@@ -108,6 +108,9 @@ const mockRewards = {
   redeem: jest.fn<Promise<Redemption>, [string, string]>(),
   scan: jest.fn<Promise<RewardScan>, [string]>(),
   claim: jest.fn(),
+  referrals: jest.fn<Promise<Referral[]>, []>(),
+  referral: jest.fn<Promise<Referral>, [string]>(),
+  claimReferral: jest.fn(),
 };
 jest.mock("@/api/endpoints/rewards", () => ({
   get rewardsApi() {
@@ -264,6 +267,23 @@ const voucher = (id: string, extra: Partial<Redemption> = {}): Redemption => ({
   ...extra,
 });
 
+/** A customer bought the Colour Combination Book with this painter's number. */
+const referral = (extra: Partial<Referral> = {}): Referral => ({
+  id: "f1",
+  product: "SHADE_BOOK",
+  referrerKind: "PAINTER",
+  status: "CLAIMABLE",
+  points: 50,
+  buyerName: "Meena",
+  soldAt: ist(-DAY),
+  claimBy: ist(29 * DAY),
+  claimedAt: null,
+  claimUrl: `https://huevistaa.com/rf/${TOKEN}`,
+  claimable: true,
+  refusal: null,
+  ...extra,
+});
+
 const offline = () => new ApiError("network", 0, "offline");
 
 beforeEach(async () => {
@@ -289,6 +309,8 @@ beforeEach(async () => {
   mockRewards.catalogue.mockResolvedValue(CATALOGUE);
   mockRewards.redemptions.mockResolvedValue([]);
   mockRewards.scan.mockResolvedValue(board());
+  mockRewards.referrals.mockResolvedValue([]);
+  mockRewards.referral.mockResolvedValue(referral());
   mockPainter.profile.mockResolvedValue(painter());
 });
 
@@ -324,6 +346,23 @@ describe("P1 · Home", () => {
     await waitFor(() => expect(screen).toHavePathname("/painter"));
     fireEvent.press(screen.getByTestId("painter-scan"));
     await waitFor(() => expect(screen).toHavePathname("/painter/scan"));
+  });
+
+  // Nothing else tells a painter who wasn't there when the customer paid.
+  it("shows the points a customer's purchase earned, only while they can be taken, and opens them", async () => {
+    mockRewards.referrals.mockResolvedValue([
+      referral(),
+      referral({ id: "f2", product: "ROOM", status: "CLAIMED", claimable: false, claimUrl: null, points: 100 }),
+      referral({ id: "f3", status: "EXPIRED", claimable: false, claimUrl: null, refusal: "This link has expired." }),
+    ]);
+    renderRouter("./app", { initialUrl: "/painter" });
+    await waitFor(() => expect(screen.getByText("Points waiting for you")).toBeTruthy());
+    expect(screen.getByText("Take 50 points")).toBeTruthy();
+    expect(screen.getByText(/^Meena bought the Colour Combination Book with your number\. Take them by /)).toBeTruthy();
+    expect(screen.queryByTestId("referral-f2")).toBeNull();
+    expect(screen.queryByTestId("referral-f3")).toBeNull();
+    fireEvent.press(screen.getByTestId("referral-f1"));
+    await waitFor(() => expect(screen).toHavePathname(`/painter/referral/${TOKEN}`));
   });
 
   it("nudges a hidden painter to be found nearby", async () => {
@@ -382,6 +421,25 @@ describe("P2 · Points", () => {
     fireEvent.press(screen.getByText("1 reward on its way"));
     await waitFor(() => expect(screen).toHavePathname("/painter/vouchers"));
   });
+
+  // Google Play: an app with a rewards programme publishes its rules, and the rate, inside the app.
+  it("has its rules in the app: what earns points, what they buy, and where the full terms are", async () => {
+    renderRouter("./app", { initialUrl: "/painter/points" });
+    await waitFor(() => expect(screen.getByTestId("points-rules-link")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("points-rules-link"));
+    await waitFor(() => expect(screen).toHavePathname("/painter/points-rules"));
+    expect(within(screen.getByTestId("rules-board")).getByText("100 points")).toBeTruthy();
+    await waitFor(() => expect(within(screen.getByTestId("rules-VOUCHER_500")).getByText("500 points")).toBeTruthy());
+    expect(within(screen.getByTestId("rules-VOUCHER_2000")).getByText("1,900 points")).toBeTruthy();
+    // What isn't on offer isn't promised.
+    expect(screen.queryByText("Brush set")).toBeNull();
+    expect(screen.getByText("Points last 365 days")).toBeTruthy();
+    expect(screen.getByText(/^They can't be bought, sold or given to someone else\./)).toBeTruthy();
+    jest.mocked(WebBrowser.openBrowserAsync).mockClear();
+    fireEvent.press(screen.getByTestId("rules-terms"));
+    await waitFor(() => expect(WebBrowser.openBrowserAsync).toHaveBeenCalledTimes(1));
+    expect(jest.mocked(WebBrowser.openBrowserAsync).mock.calls[0]![0]).toMatch(/\/legal\/terms#painter-points$/);
+  });
 });
 
 // ── P3 · Scan, P8 · Type the code ─────────────────────────────────────────────
@@ -438,6 +496,14 @@ describe("P3 · Scan", () => {
     expect(mockRewards.scan).not.toHaveBeenCalled();
     fireEvent(screen.getByTestId("camera"), "barcodeScanned", { data: `https://app.huevista.org/r/${TOKEN}` });
     await waitFor(() => expect(screen).toHavePathname(`/painter/claim/${TOKEN}`));
+  });
+
+  it("takes the QR on a customer's screen to the points it holds", async () => {
+    renderRouter("./app", { initialUrl: "/painter/scan" });
+    await waitFor(() => expect(screen.getByTestId("camera")).toBeTruthy());
+    fireEvent(screen.getByTestId("camera"), "barcodeScanned", { data: `https://huevistaa.com/rf/${TOKEN}` });
+    await waitFor(() => expect(screen).toHavePathname(`/painter/referral/${TOKEN}`));
+    expect(mockRewards.scan).not.toHaveBeenCalled();
   });
 
   it("takes a typed code or a pasted link, and refuses anything else", async () => {
@@ -611,6 +677,68 @@ describe("P6 · Claim a board", () => {
     renderRouter("./app", { initialUrl: "/painter/claim/nope" });
     await waitFor(() => expect(screen.getByText("That link doesn't carry one of our codes.")).toBeTruthy());
     expect(mockRewards.scan).not.toHaveBeenCalled();
+  });
+});
+
+// ── Referral points ───────────────────────────────────────────────────────────
+
+describe("Referral points", () => {
+  const open = async () => {
+    renderRouter("./app", { initialUrl: `/painter/referral/${TOKEN}` });
+    await waitFor(() => expect(screen.getByTestId("referral-go")).toBeTruthy());
+  };
+
+  it("says who bought and what it pays, and takes it", async () => {
+    mockRewards.claimReferral.mockResolvedValue({ referralId: "f1", pointsAwarded: 50, balance: 1300, claimedAt: ist(0) });
+    await open();
+    expect(screen.getByText("You earned 50 points")).toBeTruthy();
+    expect(screen.getByTestId("referral-line")).toHaveTextContent("Meena bought the Colour Combination Book with your number.");
+    fireEvent.press(screen.getByTestId("referral-go"));
+    await waitFor(() => expect(screen.getByTestId("claim-landed")).toBeTruthy());
+    expect(mockRewards.claimReferral).toHaveBeenCalledWith(TOKEN);
+    expect(screen.getByLabelText("+50")).toBeTruthy();
+    expect(screen.getByText("You now have 1,300 points.")).toBeTruthy();
+  });
+
+  it("after a lost answer, reads the referral: one that is now taken landed", async () => {
+    mockRewards.claimReferral.mockRejectedValue(offline());
+    await open();
+    mockRewards.referral.mockResolvedValue(referral({ status: "CLAIMED", claimable: false, claimUrl: null, claimedAt: ist(0), refusal: "You have already taken these points." }));
+    mockRewards.wallet.mockResolvedValue(wallet({ balance: 1300 }));
+    fireEvent.press(screen.getByTestId("referral-go"));
+    await waitFor(() => expect(screen.getByTestId("claim-landed")).toBeTruthy());
+    expect(screen.getByText("You now have 1,300 points.")).toBeTruthy();
+    expect(mockRewards.claimReferral).toHaveBeenCalledTimes(1);
+  });
+
+  it("after a lost answer with nothing landed, says so and can be asked again", async () => {
+    mockRewards.claimReferral.mockRejectedValue(offline());
+    await open();
+    fireEvent.press(screen.getByTestId("referral-go"));
+    await waitFor(() => expect(screen.getByTestId("referral-error")).toHaveTextContent(/you don't have these points yet\. Try again\./));
+    expect(screen.queryByTestId("claim-landed")).toBeNull();
+    expect(screen.getByTestId("referral-go")).toBeTruthy();
+  });
+
+  it.each([
+    ["somebody else's", { claimUrl: null, buyerName: null, refusal: "This link is for the painter whose number the customer used. Sign in with that painter account to take the points." }, /^This code is for someone else/],
+    ["one already taken", { status: "CLAIMED", claimUrl: null, refusal: "You have already taken these points." }, /^You've already taken these points\.$/],
+    ["a refunded one", { status: "CANCELLED", claimUrl: null, refusal: "This purchase was refunded, so it no longer earns points." }, /^The customer got their money back/],
+    ["one whose time is up", { status: "EXPIRED", claimUrl: null, refusal: "This link has expired." }, /^These points had to be taken by .+\. They can't be taken now\.$/],
+    ["one whose painter is no longer certified", { refusal: "Only HueVistaa Certified painters earn referral points." }, /^Only HueVistaa Certified painters can take these points\./],
+    ["one refused for a reason it doesn't know", { status: "PAUSED", claimUrl: null, refusal: "Referral points are paused today." }, /^Referral points are paused today\.$/],
+  ])("offers nothing on %s, and says why", async (_, extra, why) => {
+    mockRewards.referral.mockResolvedValue(referral({ claimable: false, ...extra }));
+    renderRouter("./app", { initialUrl: `/painter/referral/${TOKEN}` });
+    await waitFor(() => expect(screen.getByTestId("referral-reason")).toHaveTextContent(why));
+    expect(screen.getByText("No points to take here")).toBeTruthy();
+    expect(screen.queryByTestId("referral-go")).toBeNull();
+  });
+
+  it("refuses a link that carries none of our codes without asking the server", async () => {
+    renderRouter("./app", { initialUrl: "/painter/referral/nope" });
+    await waitFor(() => expect(screen.getByText("That link doesn't carry one of our codes.")).toBeTruthy());
+    expect(mockRewards.referral).not.toHaveBeenCalled();
   });
 });
 

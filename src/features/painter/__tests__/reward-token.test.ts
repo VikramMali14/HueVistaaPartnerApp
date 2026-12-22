@@ -1,5 +1,5 @@
 /** Ported with reward-token.ts from HueVistaaPainter/src/lib/__tests__/reward-token.test.ts. */
-import { rewardTokenFrom } from "../reward-token";
+import { pageForCode, referralTokenFrom, rewardTokenFrom } from "../reward-token";
 
 const TOKEN = "Ab3_xY9-Qw2ZmKpLrStUvWx";
 
@@ -49,5 +49,23 @@ describe("rewardTokenFrom", () => {
 
   it("rejects a token carrying characters the encoder never emits", () => {
     expect(rewardTokenFrom("Ab3_xY9-Qw2ZmKpLrStU!!!")).toBeNull();
+  });
+});
+
+describe("referralTokenFrom", () => {
+  it("reads the token out of the QR on a customer's screen, and nothing else's", () => {
+    expect(referralTokenFrom(`https://huevistaa.com/rf/${TOKEN}`)).toBe(TOKEN);
+    expect(referralTokenFrom(`https://huevistaa.com/r/${TOKEN}`)).toBeNull();
+    expect(referralTokenFrom("https://huevistaa.com/rf/abc")).toBeNull();
+    expect(referralTokenFrom("upi://pay?pa=someone@bank")).toBeNull();
+  });
+});
+
+describe("pageForCode", () => {
+  it("tells a board's code from a referral's, and takes a bare one for a board's", () => {
+    expect(pageForCode(`https://huevistaa.com/r/${TOKEN}`)).toEqual({ pathname: "/painter/claim/[token]", params: { token: TOKEN } });
+    expect(pageForCode(TOKEN)).toEqual({ pathname: "/painter/claim/[token]", params: { token: TOKEN } });
+    expect(pageForCode(` https://huevistaa.com/rf/${TOKEN}\n`)).toEqual({ pathname: "/painter/referral/[token]", params: { token: TOKEN } });
+    expect(pageForCode("https://example.com/some/page")).toBeNull();
   });
 });

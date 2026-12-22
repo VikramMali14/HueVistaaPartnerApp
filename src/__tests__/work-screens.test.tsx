@@ -33,7 +33,7 @@ jest.mock("@/api/endpoints/auth", () => ({ authApi: mockAuth }));
 // Home reads the points, the rewards and the painter's profile; here they never answer.
 const mockNoAnswer = () => new Promise<never>(() => {});
 jest.mock("@/api/endpoints/rewards", () => ({
-  rewardsApi: { wallet: mockNoAnswer, catalogue: mockNoAnswer, redemptions: mockNoAnswer, redeem: mockNoAnswer, scan: mockNoAnswer, claim: mockNoAnswer },
+  rewardsApi: { wallet: mockNoAnswer, catalogue: mockNoAnswer, redemptions: mockNoAnswer, referrals: mockNoAnswer, redeem: mockNoAnswer, scan: mockNoAnswer, claim: mockNoAnswer },
 }));
 jest.mock("@/api/endpoints/painter", () => ({
   painterApi: { becomePainter: mockNoAnswer, profile: mockNoAnswer, updateProfile: mockNoAnswer, updateListing: mockNoAnswer },

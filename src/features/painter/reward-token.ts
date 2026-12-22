@@ -1,6 +1,7 @@
 /**
  * Ported from the painter website, unchanged in behaviour: HueVistaaPainter/src/lib/reward-token.ts
- * (P3 Scan, P7 Board came as a PDF, P8 Type the code all go through it).
+ * (P3 Scan, P7 Board came as a PDF, P8 Type the code all go through it); `referralTokenFrom` is the
+ * app's own.
  *
  * Pulling the reward token out of whatever a QR actually decoded to.
  *
@@ -52,4 +53,25 @@ export function rewardTokenFrom(scanned: string): string | null {
   if (/^[a-z][a-z0-9+.-]*:/i.test(text) || text.startsWith("/")) return null;
 
   return TOKEN_RE.test(text) ? text : null;
+}
+
+/**
+ * The other code of ours a painter is shown: the QR on the screen of a customer who has just bought
+ * the Colour Combination Book with this painter's number, `https://huevistaa.com/rf/<token>`. The
+ * painter website has no page for it; the homeowner website's /rf/ does what the app does here.
+ */
+export function referralTokenFrom(scanned: string): string | null {
+  const text = scanned.trim();
+  const match = text.match(/\/rf\/([A-Za-z0-9_-]+)/);
+  if (match?.[1]) return TOKEN_RE.test(match[1]) ? match[1] : null;
+  return TOKEN_RE.test(text) ? text : null;
+}
+
+/** The page a scanned, typed or pasted code opens: a board's, a referral's, or null when it isn't one of ours. */
+export function pageForCode(scanned: string) {
+  // A bare code is a board's: a referral's is never printed, only shown as a QR or a link.
+  const board = rewardTokenFrom(scanned);
+  if (board) return { pathname: "/painter/claim/[token]", params: { token: board } } as const;
+  const referral = referralTokenFrom(scanned);
+  return referral ? ({ pathname: "/painter/referral/[token]", params: { token: referral } } as const) : null;
 }

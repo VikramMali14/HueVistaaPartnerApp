@@ -1,8 +1,9 @@
 /**
  * The painter's points: the wallet, the catalogue they buy kit from, what they've redeemed,
- * and claiming a finished board's QR.
+ * claiming a finished board's QR, and the points a customer's purchase with their number earns.
  * Backend: reward/controller/PainterRewardController.java (/api/painter/**),
- * reward/controller/ProjectRewardController.java (/api/rewards/{token}).
+ * reward/controller/ProjectRewardController.java (/api/rewards/{token}),
+ * reward/controller/PainterReferralController.java (/api/painter/referrals, /api/referrals/{token}).
  * Screens: P1, P2, P4, P6, P9, P10, P11.
  *
  * None of these is throttled, and none has a role guard of its own: the app's painter
@@ -124,6 +125,41 @@ export interface RewardClaim {
   claimedAt: string;
 }
 
+/**
+ * GET /api/painter/referrals (one sale), and GET /api/referrals/{token} (what a referral's QR holds for
+ * this account): a customer paid less with this painter's mobile number, and the painter earns points.
+ */
+export interface Referral {
+  id: string;
+  /** SHADE_BOOK: the Colour Combination Book, whose points are taken with its link · ROOM: paid by itself when the customer paid. */
+  product: "SHADE_BOOK" | "ROOM" | (string & {});
+  /** Whose number it was. */
+  referrerKind: "PAINTER" | "SHOP" | (string & {});
+  status: "CLAIMABLE" | "CLAIMED" | "EXPIRED" | "CANCELLED" | (string & {});
+  points: number;
+  /** The customer's first name, for the painter whose number it was; null when they gave none. */
+  buyerName?: string | null;
+  soldAt?: string | null;
+  /** The last moment the points can be taken. */
+  claimBy?: string | null;
+  claimedAt?: string | null;
+  /** The one-time link, as the customer's QR carries it; only while it pays, and only to the one it pays. */
+  claimUrl?: string | null;
+  /** This account may take the points now. */
+  claimable: boolean;
+  /** Why not, in the server's words. */
+  refusal?: string | null;
+}
+
+/** POST /api/referrals/{token}/claim. */
+export interface ReferralClaim {
+  referralId: string;
+  pointsAwarded: number;
+  /** The balance after the points landed. */
+  balance: number;
+  claimedAt: string;
+}
+
 export const rewardsApi = {
   wallet: () => api.request<PainterWallet>("api/painter/points"),
 
@@ -152,4 +188,14 @@ export const rewardsApi = {
    */
   claim: (token: string) =>
     api.request<RewardClaim>(`api/rewards/${encodeURIComponent(token)}/claim`, { method: "POST", timeoutMs: 30_000 }),
+
+  /** Every sale made with this painter's number, newest first. */
+  referrals: () => api.request<Referral[]>("api/painter/referrals"),
+
+  /** What a referral's QR holds for this account. 404 for a token that isn't one. */
+  referral: (token: string) => api.request<Referral>(`api/referrals/${encodeURIComponent(token)}`),
+
+  /** Take a referral's points, once. Keyless, as a board's claim is: read the referral again after a lost answer. */
+  claimReferral: (token: string) =>
+    api.request<ReferralClaim>(`api/referrals/${encodeURIComponent(token)}/claim`, { method: "POST", timeoutMs: 30_000 }),
 };

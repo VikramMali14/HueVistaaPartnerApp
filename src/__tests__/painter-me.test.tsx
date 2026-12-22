@@ -51,7 +51,7 @@ jest.mock("@/api/endpoints/auth", () => ({ authApi: mockAuth }));
 const mockNoAnswer = () => new Promise<never>(() => {});
 const mockWallet = jest.fn();
 jest.mock("@/api/endpoints/rewards", () => ({
-  rewardsApi: { wallet: () => mockWallet(), catalogue: mockNoAnswer, redemptions: mockNoAnswer, redeem: mockNoAnswer, scan: mockNoAnswer, claim: mockNoAnswer },
+  rewardsApi: { wallet: () => mockWallet(), catalogue: mockNoAnswer, redemptions: mockNoAnswer, referrals: mockNoAnswer, redeem: mockNoAnswer, scan: mockNoAnswer, claim: mockNoAnswer },
 }));
 const mockPainter = {
   becomePainter: jest.fn<Promise<PainterProfile>, []>(),

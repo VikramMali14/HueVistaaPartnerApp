@@ -9,8 +9,9 @@ import { HowItWorks } from "@/features/painter/HowItWorks";
 import { PainterAvatar } from "@/features/painter/PainterAvatar";
 import { expirySentence, expiryWarning, movementLabel, movementLook, nextReward, points, signedPoints } from "@/features/painter/points";
 import { PointsFigure, PointsFigureLoading } from "@/features/painter/PointsFigure";
+import { ReferralsWaiting } from "@/features/painter/ReferralsWaiting";
 import { ScanCard } from "@/features/painter/ScanCard";
-import { useCatalogue, usePainterProfile, useWallet } from "@/features/painter/use-painter";
+import { useCatalogue, usePainterProfile, useReferrals, useWallet } from "@/features/painter/use-painter";
 import { VoucherTicket } from "@/features/painter/VoucherTicket";
 import { useWorkBooks } from "@/features/work/use-work-books";
 import { WorkTiles } from "@/features/work/WorkTiles";
@@ -28,7 +29,8 @@ const RENEW_NUDGE_DAYS = 30;
  * P1 · Home. Web reference: HueVistaaPainter app/(app)/(painter)/home/dashboard.tsx.
  *
  * The points on a royal block, with the shade card fanned open behind them; Scan, in marigold, laid
- * over its foot; the painter's own work, a tile for each book; the next voucher the points buy;
+ * over its foot; points a customer's purchase earned and that wait to be taken; the painter's own
+ * work, a tile for each book; the next voucher the points buy;
  * whether customers nearby can find them; and the latest movements — or, before the first board, how
  * it works, in three pictures.
  *
@@ -44,8 +46,9 @@ export default function PainterHome() {
   const wallet = useWallet();
   const catalogue = useCatalogue();
   const painter = usePainterProfile();
+  const referrals = useReferrals();
   const work = useWorkBooks();
-  const pull = usePullToRefresh(() => Promise.all([wallet.refetch(), catalogue.refetch(), painter.refetch(), work.refetch()]));
+  const pull = usePullToRefresh(() => Promise.all([wallet.refetch(), catalogue.refetch(), painter.refetch(), referrals.refetch(), work.refetch()]));
 
   const h = hues.points;
   const w = wallet.data;
@@ -108,6 +111,8 @@ export default function PainterHome() {
       refreshing={pull.refreshing}
     >
       {warning ? <Banner tone="warning" icon="expired" message={expirySentence(warning)} testID="painter-expiry" /> : null}
+
+      <ReferralsWaiting />
 
       <WorkTiles work={work} />
 

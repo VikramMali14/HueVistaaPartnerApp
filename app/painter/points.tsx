@@ -5,7 +5,8 @@ import { Button, Card, Coin, ColourScreen, ErrorState, ListGroup, ListRow, Pill,
 import { HowItWorks } from "@/features/painter/HowItWorks";
 import { batchPill, movementLabel, movementLook, pendingLine, points, signedPoints } from "@/features/painter/points";
 import { PointsFigure, PointsFigureLoading } from "@/features/painter/PointsFigure";
-import { useWallet } from "@/features/painter/use-painter";
+import { ReferralsWaiting } from "@/features/painter/ReferralsWaiting";
+import { useReferrals, useWallet } from "@/features/painter/use-painter";
 import { t } from "@/i18n";
 import { daysUntil, formatServerDate, formatServerDateTime } from "@/lib/dates";
 import { usePullToRefresh } from "@/lib/use-pull-to-refresh";
@@ -14,15 +15,17 @@ import { hairline, useTheme } from "@/theme";
 /**
  * P2 · Points. Web reference: HueVistaaPainter app/(app)/(painter)/wallet/wallet-screen.tsx.
  *
- * The balance and what's been earned in all, rewards still on their way (→ P10), the latest
- * movements, each batch with the day it lapses (soonest first, warned when close), and where points
- * come from. Never a ₹ value: points aren't money.
+ * The balance and what's been earned in all, rewards still on their way (→ P10), referral points
+ * waiting to be taken, the latest movements, each batch with the day it lapses (soonest first, warned
+ * when close), where points come from, and the rules (points-rules). Never a ₹ value: points aren't
+ * money.
  */
 export default function PainterPoints() {
   const router = useRouter();
   const { colors, space } = useTheme();
   const wallet = useWallet();
-  const pull = usePullToRefresh(() => wallet.refetch());
+  const referrals = useReferrals();
+  const pull = usePullToRefresh(() => Promise.all([wallet.refetch(), referrals.refetch()]));
   const w = wallet.data;
 
   let body;
@@ -50,6 +53,8 @@ export default function PainterPoints() {
             />
           </ListGroup>
         ) : null}
+
+        <ReferralsWaiting />
 
         <View style={{ gap: space.sm }}>
           <SectionHeader title={t("painter.points.ledger")} />
@@ -124,9 +129,9 @@ export default function PainterPoints() {
         </View>
 
         <HowItWorks />
-        <Text variant="small" tone="soft" testID="points-rules">
-          {t("painter.points.whereBoards")}
-        </Text>
+        <ListGroup>
+          <ListRow icon="document" hue="points" title={t("painter.rules.title")} detail={t("painter.rules.lead")} onPress={() => router.push("/painter/points-rules")} testID="points-rules-link" />
+        </ListGroup>
       </>
     );
   }

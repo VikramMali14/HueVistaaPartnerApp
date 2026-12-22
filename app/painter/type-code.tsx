@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { Button, TextField } from "@/components/ui";
 import { FormScreen } from "@/components/FormScreen";
 import { BoardPicture } from "@/features/painter/BoardPicture";
-import { rewardTokenFrom } from "@/features/painter/reward-token";
+import { pageForCode } from "@/features/painter/reward-token";
 import { t } from "@/i18n";
 
 /**
@@ -25,13 +25,13 @@ export default function TypeCode() {
       setError(t("painter.typeCode.empty"));
       return;
     }
-    const token = rewardTokenFrom(code);
-    if (!token) {
+    const page = pageForCode(code);
+    if (!page) {
       setError(t("painter.typeCode.notOurs"));
       return;
     }
     // In its place: back from the board goes to where the code was asked for from.
-    router.replace({ pathname: "/painter/claim/[token]", params: { token } });
+    router.replace(page);
   };
 
   return (

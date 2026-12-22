@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Banner, Button, ColourScreen, Icon, QrFrame, Text } from "@/components/ui";
 import { BoardPicture } from "@/features/painter/BoardPicture";
-import { rewardTokenFrom } from "@/features/painter/reward-token";
+import { pageForCode } from "@/features/painter/reward-token";
 import { ScanWays } from "@/features/painter/ScanWays";
 import { t } from "@/i18n";
 import { useCameraPermission } from "@/lib/use-camera-permission";
@@ -20,9 +20,9 @@ import { useTheme } from "@/theme";
  * components/app/qr-scanner.tsx.
  *
  * The camera filling the tab with the viewfinder and a torch, and two ways round it: the
- * board's PDF (P7) and typing the code (P8). Every read goes through rewardTokenFrom — a
- * board's QR goes on to P6 with a tap of the hand; anybody else's is said to be so here,
- * without asking the server. The camera reads every frame, so each text is handled once
+ * board's PDF (P7) and typing the code (P8). Every read goes through pageForCode — a board's QR
+ * goes on to P6 with a tap of the hand, and a customer's referral QR to its own page; anybody
+ * else's is said to be so here, without asking the server. The camera reads every frame, so each text is handled once
  * until the screen is come back to; and it runs only while this tab is the one showing
  * (tabs stay mounted), so it never holds the camera from behind another screen.
  */
@@ -58,8 +58,8 @@ export default function PainterScan() {
   const onRead = ({ data }: BarcodeScanningResult) => {
     if (leaving.current || !data || data === delivered.current) return;
     delivered.current = data;
-    const token = rewardTokenFrom(data);
-    if (!token) {
+    const page = pageForCode(data);
+    if (!page) {
       setNotOurs(true);
       return;
     }
@@ -67,7 +67,7 @@ export default function PainterScan() {
     setHandled(true);
     setNotOurs(false);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    router.push({ pathname: "/painter/claim/[token]", params: { token } });
+    router.push(page);
   };
 
   if (!permission) {

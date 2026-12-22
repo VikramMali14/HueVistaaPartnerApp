@@ -20,6 +20,11 @@ export function useRedemptions() {
   return useQuery({ queryKey: keys.painterRedemptions, queryFn: rewardsApi.redemptions });
 }
 
+/** What customers bought with this painter's number, newest first: some of it has points still to take (P1, P2). */
+export function useReferrals() {
+  return useQuery({ queryKey: keys.painterReferrals, queryFn: rewardsApi.referrals });
+}
+
 /** The trade profile and listing (P1, P4, P5, P9, P12). */
 export function usePainterProfile() {
   return useQuery({

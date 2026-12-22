@@ -6,6 +6,8 @@ import { env } from "@/config/env";
 export const webPages = {
   terms: "/legal/terms",
   privacy: "/legal/privacy",
+  /** The terms of a painter's points and vouchers; the app's own points-rules page says the same, shorter. */
+  pointsTerms: "/legal/terms#painter-points",
   contact: "/legal/contact",
   /** What deleting an account deletes and keeps, and how to ask for it without the app. */
   deleteAccount: "/legal/delete-account",
