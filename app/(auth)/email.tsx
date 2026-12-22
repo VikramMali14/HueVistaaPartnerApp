@@ -75,6 +75,8 @@ export default function EmailSignIn() {
         autoComplete="email"
         textContentType="username"
         returnKeyType="next"
+        // The keyboard stays up for the password.
+        submitBehavior="submit"
         onSubmitEditing={() => passwordRef.current?.focus()}
         testID="email-input"
       />

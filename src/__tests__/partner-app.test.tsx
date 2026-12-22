@@ -250,6 +250,36 @@ describe("signing in", () => {
     expect(mockSecure["hvp.refresh"]).toBe("refresh-1");
   });
 
+  it("sends a number on the keyboard's own key too, leaving the keyboard for the code, and says when digits are missing", async () => {
+    const missing = "Enter a 10-digit mobile number, e.g. 98765 43210.";
+    mockAuth.phoneStart.mockClear();
+    mockAuth.phoneStart.mockResolvedValue({ phone: "*******3210", expiresInSeconds: 600, resendAfterSeconds: 30 });
+    renderRouter("./app", { initialUrl: "/phone" });
+
+    const number = () => screen.getByTestId("phone-input");
+    await waitFor(() => expect(number()).toBeTruthy());
+    // Left to itself it would put the keyboard away, for the next page to bring it back.
+    expect(number().props.submitBehavior).toBe("submit");
+    fireEvent.changeText(number(), "98765 432");
+    expect(screen.queryByText(missing)).toBeNull();
+    fireEvent(number(), "submitEditing");
+    expect(screen.getByText(missing)).toBeTruthy();
+    fireEvent.changeText(number(), "98765 4321");
+    expect(screen.queryByText(missing)).toBeNull();
+    expect(mockAuth.phoneStart).not.toHaveBeenCalled();
+
+    fireEvent.changeText(number(), "98765 43210");
+    fireEvent(number(), "submitEditing");
+    await waitFor(() => expect(screen).toHavePathname("/code"));
+    expect(mockAuth.phoneStart).toHaveBeenCalledWith("+919876543210");
+  });
+
+  it("goes from the email to the password with the keyboard up", async () => {
+    renderRouter("./app", { initialUrl: "/email" });
+    await waitFor(() => expect(screen.getByTestId("email-input")).toBeTruthy());
+    expect(screen.getByTestId("email-input").props.submitBehavior).toBe("submit");
+  });
+
   it("keeps the keyboard after a wrong code, for the next try, and puts it away after the right one", async () => {
     const putAway = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => {});
     mockAuth.phoneVerify

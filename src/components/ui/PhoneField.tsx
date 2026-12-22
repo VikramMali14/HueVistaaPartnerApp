@@ -2,7 +2,7 @@ import { forwardRef, useState } from "react";
 import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 
 import { t } from "@/i18n";
-import { formatMobileForDisplay, mobileDigits } from "@/lib/validation";
+import { formatMobileForDisplay, isIndianMobile, mobileDigits } from "@/lib/validation";
 import { fonts, hairline, useTheme } from "@/theme";
 
 import { noRing } from "./no-ring";
@@ -34,11 +34,14 @@ export function nextDigits(text: string, previous: string): string {
 }
 
 export const PhoneField = forwardRef<TextInput, PhoneFieldProps>(function PhoneField(
-  { label, value, onChangeDigits, hint, error, editable = true, onFocus, onBlur, ...rest },
+  { label, value, onChangeDigits, hint, error: given, editable = true, onFocus, onBlur, onSubmitEditing, ...rest },
   ref,
 ) {
   const { colors, radius } = useTheme();
   const [focused, setFocused] = useState(false);
+  // The keyboard's own key was pressed with digits missing: it says so, until the next digit.
+  const [unfinished, setUnfinished] = useState(false);
+  const error = given ?? (unfinished ? t("validation.mobile") : null);
   const borderColor = error ? colors.dangerText : focused ? colors.accentText : colors.ruleStrong;
 
   return (
@@ -57,7 +60,10 @@ export const PhoneField = forwardRef<TextInput, PhoneFieldProps>(function PhoneF
         <TextInput
           ref={ref}
           value={formatMobileForDisplay(value)}
-          onChangeText={(text) => onChangeDigits(nextDigits(text, value))}
+          onChangeText={(text) => {
+            setUnfinished(false);
+            onChangeDigits(nextDigits(text, value));
+          }}
           // The number pad, not the phone pad: +91 is fixed, so only digits are needed.
           // No maxLength — it would cut a pasted "+91 98765 43210" before it is cleaned;
           // mobileDigits() drops the prefix and the slice keeps ten digits.
@@ -65,6 +71,12 @@ export const PhoneField = forwardRef<TextInput, PhoneFieldProps>(function PhoneF
           inputMode="numeric"
           textContentType="telephoneNumber"
           autoComplete="tel-national"
+          // A number goes off for a code, which is typed next: the keyboard's own key leaves the keyboard up.
+          submitBehavior="submit"
+          onSubmitEditing={(e) => {
+            setUnfinished(!isIndianMobile(value));
+            onSubmitEditing?.(e);
+          }}
           editable={editable}
           accessibilityLabel={`${label}, ${t("fields.phonePrefixSpoken")}`}
           accessibilityHint={error ?? hint}
