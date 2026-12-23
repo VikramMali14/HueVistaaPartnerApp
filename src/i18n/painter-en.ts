@@ -133,7 +133,7 @@ export const painterEn = {
       title: "Board came as a PDF",
       lead: "Open the PDF here and we find the QR on its last page. The file stays on your phone.",
       choose: "Choose the PDF",
-      chooseHint: "The board's PDF, or a photo of its last page. Up to 25 MB.",
+      chooseHint: "The board's PDF, or a photo of its last page. Up to 25\u00a0MB.",
       reading: "Reading the board…",
       page: "Page {page} of {pages}",
       fromTheBack: "We start from the last page: that's where the QR is.",

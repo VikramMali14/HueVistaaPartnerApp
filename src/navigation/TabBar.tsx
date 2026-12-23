@@ -138,6 +138,8 @@ function TabItem({
       )}
       <Text
         numberOfLines={1}
+        // "Customers" is a little wider than a fifth of a small phone.
+        adjustsFontSizeToFit
         maxFontSizeMultiplier={1.2}
         color={focused ? (primary ? colors.fg : colors.accentText) : colors.fgMute}
         style={{ fontFamily: focused || primary ? fonts.bold : fonts.medium, fontSize: 12, lineHeight: hindi ? 19 : 17 }}

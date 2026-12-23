@@ -6,6 +6,7 @@ import { hairline, lift, useTheme, type Hue } from "@/theme";
 import { Icon, type IconName } from "./Icon";
 import { IconTile } from "./IconTile";
 import { Text, type TextTone } from "./Text";
+import { useRoomy } from "./use-roomy";
 
 export interface ListRowProps {
   title: string;
@@ -15,7 +16,7 @@ export interface ListRowProps {
   value?: string;
   /** The value's colour. One with a colour is set heavier: an amount, a state worth seeing. */
   valueTone?: TextTone;
-  /** On the right, under the value: a status pill. */
+  /** On the right, under the value: a status pill. With both, and little room, the two go under the words. */
   tag?: ReactNode;
   icon?: IconName;
   /** The colour of the part of the app the row is about. */
@@ -38,6 +39,18 @@ export interface ListRowProps {
 export function ListRow({ title, detail, value, valueTone, tag, icon, hue = "plain", lead, onPress, onLongPress, tone = "default", busy = false, spoken, testID }: ListRowProps) {
   const { colors, radius, space } = useTheme();
   const danger = tone === "danger";
+  const under = !useRoomy() && Boolean(value && tag);
+  const side =
+    value || tag ? (
+      <View style={under ? styles.under : styles.side}>
+        {value ? (
+          <Text variant={valueTone ? "bodyStrong" : "small"} tone={valueTone ?? "mute"} numberOfLines={2} style={under ? undefined : styles.value}>
+            {value}
+          </Text>
+        ) : null}
+        {tag}
+      </View>
+    ) : null;
   const body = (
     <>
       {lead ??
@@ -59,17 +72,9 @@ export function ListRow({ title, detail, value, valueTone, tag, icon, hue = "pla
             {detail}
           </Text>
         ) : null}
+        {under ? side : null}
       </View>
-      {value || tag ? (
-        <View style={styles.side}>
-          {value ? (
-            <Text variant={valueTone ? "bodyStrong" : "small"} tone={valueTone ?? "mute"} numberOfLines={2} style={styles.value}>
-              {value}
-            </Text>
-          ) : null}
-          {tag}
-        </View>
-      ) : null}
+      {under ? null : side}
       {busy ? (
         <ActivityIndicator size="small" color={colors.fgMute} />
       ) : onPress ? (
@@ -136,6 +141,7 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: 1 },
   side: { maxWidth: "50%", alignItems: "flex-end", gap: 3 },
   value: { textAlign: "right" },
+  under: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 10, rowGap: 4, marginTop: 4 },
   group: { borderWidth: hairline, overflow: "hidden" },
   rule: { height: hairline },
 });

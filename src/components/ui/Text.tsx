@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
-import { Text as RNText, useWindowDimensions, type TextProps as RNTextProps } from "react-native";
+import { Text as RNText, type TextProps as RNTextProps } from "react-native";
 
 import { useTheme, type Palette, type TextVariant } from "@/theme";
+
+import { useRoomy } from "./use-roomy";
 
 export type TextTone = "default" | "soft" | "mute" | "accent" | "sun" | "warm" | "danger" | "success" | "onAccent";
 
@@ -49,9 +51,6 @@ function plainWords(children: ReactNode): string | null {
   return pieces.every((piece) => typeof piece === "string" || typeof piece === "number") ? pieces.join("") : null;
 }
 
-/** The narrowest screen, in the text's own measure, with room to keep words together. */
-const ROOMY = 350;
-
 /**
  * What stays together on a line. The dot between two facts ends a line and never starts the next
  * ("Rajasthan · / 302021", not "Rajasthan / · 302021"), and a short last word doesn't stand alone
@@ -80,8 +79,8 @@ export function Text({ variant = "body", tone, color, align, style, children, ..
   const ink = color ?? colors[toneColor[tone ?? defaultTone[variant] ?? "default"]];
   // On a narrower screen, or with large text, they could be wider than their column, and a word would be
   // broken in the middle.
-  const { width, fontScale } = useWindowDimensions();
-  const words = width / fontScale >= ROOMY ? plainWords(children) : null;
+  const roomy = useRoomy();
+  const words = roomy ? plainWords(children) : null;
   return (
     <RNText
       maxFontSizeMultiplier={maxScale[variant]}

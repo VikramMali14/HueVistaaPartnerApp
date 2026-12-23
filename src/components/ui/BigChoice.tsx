@@ -4,6 +4,7 @@ import { useTheme, type Palette } from "@/theme";
 
 import { Icon, type IconName } from "./Icon";
 import { Text } from "./Text";
+import { useRoomy } from "./use-roomy";
 
 export type BigChoiceTone = "success" | "sun" | "danger" | "accent";
 
@@ -13,6 +14,9 @@ const LOOK: Record<BigChoiceTone, { fill: keyof Palette; on: keyof Palette; wash
   danger: { fill: "danger", on: "ivory", wash: "dangerWash", ink: "dangerText" },
   accent: { fill: "accent", on: "accentOn", wash: "accentWash", ink: "accentText" },
 };
+
+/** A word this long fills a third of a small screen: "Accepted" would lose its last letter to a second line. */
+const LONG_WORD = 8;
 
 export interface BigChoiceProps {
   icon: IconName;
@@ -39,6 +43,7 @@ export function BigChoice({ icon, label, tone, selected = false, onPress, disabl
   const { colors, radius } = useTheme();
   const look = LOOK[tone];
   const ink = colors[selected ? look.on : look.ink];
+  const smaller = !useRoomy() && label.split(" ").some((word) => word.length >= LONG_WORD);
   return (
     <Pressable
       onPress={onPress}
@@ -50,7 +55,7 @@ export function BigChoice({ icon, label, tone, selected = false, onPress, disabl
       testID={testID}
     >
       <View style={styles.picture}>{busy ? <ActivityIndicator size="small" color={ink} /> : <Icon name={icon} size={26} color={ink} />}</View>
-      <Text variant="smallStrong" align="center" color={ink} maxFontSizeMultiplier={1.4} numberOfLines={2}>
+      <Text variant="smallStrong" align="center" color={ink} maxFontSizeMultiplier={1.4} numberOfLines={2} style={smaller ? styles.smaller : undefined}>
         {label}
       </Text>
     </Pressable>
@@ -58,6 +63,7 @@ export function BigChoice({ icon, label, tone, selected = false, onPress, disabl
 }
 
 const styles = StyleSheet.create({
-  box: { flex: 1, minHeight: 68, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 6, paddingVertical: 8 },
+  box: { flex: 1, minHeight: 68, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 4, paddingVertical: 8 },
   picture: { height: 28, justifyContent: "center" },
+  smaller: { fontSize: 12, lineHeight: 17 },
 });

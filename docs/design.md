@@ -75,6 +75,8 @@ In `src/components/`:
   With a weak one, a page still empty after six seconds says "Slow internet. Still trying…", and so
   does a button that was pressed six seconds ago.
 - **`ListGroup` / `ListRow`**: a picture on a coloured tile, a title, a line under it, a value.
+  A row with both a value and a status puts the two under the words when there is little room: an
+  old phone 320 wide, or any phone set to large text or a large display (`useRoomy`).
 - **`Ticket`**: a voucher drawn as one, with a torn edge and what it is worth on the stub.
 - **`PictureButton`**, **`BigChoice`**: two or three ways to do a thing, side by side, each a picture.
 - **`FanDeck`**: the painter's shade card, fanned open. On the first page and on Home, and nowhere
