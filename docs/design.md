@@ -84,8 +84,8 @@ In `src/components/`:
 - **`KeyboardRoom`**: what every page is laid in, so that its foot stays above the keyboard. A sheet
   with a field in it stands on the keyboard by itself.
 - **Leaving a page with a field**: call `Keyboard.dismiss()` before `router.replace` or `router.back`,
-  or the keyboard now and then stays up over the next page (seen on Android 16). The arrow back does it
-  by itself. From the mobile number to its code the keyboard stays on purpose.
+  so that the keyboard goes with its page and not when the phone gets round to it. The arrow back does
+  it by itself. From the mobile number to its code the keyboard stays on purpose.
 - **`SignalBar`**: "No internet right now", at the top of every page. A page never waits in grey
   for a signal: it says there is no connection, keeps what it had, and fills by itself when it is back.
   With a weak one, a page still empty after six seconds says "Slow internet. Still trying…", and so
