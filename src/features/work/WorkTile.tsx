@@ -35,10 +35,10 @@ export function WorkTile({ hue, icon, title, line, count, onPress, testID }: { h
           </View>
         ) : null}
         <View style={styles.words}>
-          <Text variant="painterStrong" color={h.blockOn} numberOfLines={1}>
+          <Text variant="painterStrong" color={h.blockOn} numberOfLines={1} adjustsFontSizeToFit>
             {title}
           </Text>
-          <Text variant="small" color={h.blockSoft} numberOfLines={2}>
+          <Text variant="small" color={h.blockSoft} numberOfLines={3}>
             {line}
           </Text>
         </View>

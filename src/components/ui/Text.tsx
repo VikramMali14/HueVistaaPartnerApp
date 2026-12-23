@@ -4,7 +4,7 @@ import { StyleSheet, Text as RNText, useWindowDimensions, type TextProps as RNTe
 import { useTheme, type Palette, type TextVariant } from "@/theme";
 
 import { growth } from "./text-size";
-import { useRoomy } from "./use-roomy";
+import { isRoomy, isTight } from "./use-roomy";
 
 export type TextTone = "default" | "soft" | "mute" | "accent" | "sun" | "warm" | "danger" | "success" | "onAccent";
 
@@ -68,6 +68,14 @@ function keepTogether(text: string): string {
   return `${words.slice(0, -1).join(" ")}\u00a0${last}`;
 }
 
+/**
+ * What may break where there is very little room: a phone number between its groups ("+91 98765 /
+ * 43210"). Kept whole it can be wider than its column, and is broken inside one ("98765 4321 / 0").
+ */
+function letGo(text: string): string {
+  return text.replace(/(\d)\u00a0(?=\d)/g, "$1 ");
+}
+
 /** The style with its letters, its lines and the room between letters grown alike. */
 function grown({ fontSize, lineHeight, letterSpacing, ...style }: TextStyle, times: number): TextStyle {
   const by = (size?: number) => (size === undefined ? undefined : size * times);
@@ -84,22 +92,22 @@ function grown({ fontSize, lineHeight, letterSpacing, ...style }: TextStyle, tim
 export function Text({ variant = "body", tone, color, align, style, children, ...rest }: TextProps) {
   const { colors, type } = useTheme();
   const ink = color ?? colors[toneColor[tone ?? defaultTone[variant] ?? "default"]];
-  // On a narrower screen, or with large text, they could be wider than their column, and a word would be
-  // broken in the middle.
-  const roomy = useRoomy();
-  const words = roomy ? plainWords(children) : null;
-  const { fontScale } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  const words = plainWords(children);
+  // On a narrower screen, or with large text, words kept together could be wider than their column, and one
+  // would be broken in the middle.
+  const set = isRoomy(width, fontScale) ? keepTogether : isTight(width, fontScale) ? letGo : null;
   const { allowFontScaling = true, maxFontSizeMultiplier = maxScale[variant] } = rest;
-  const set = StyleSheet.flatten<TextStyle>([type[variant], { color: ink }, align && { textAlign: align }, style]);
-  const times = allowFontScaling ? growth(set.fontSize ?? 14, fontScale, maxFontSizeMultiplier ?? undefined) : null;
+  const look = StyleSheet.flatten<TextStyle>([type[variant], { color: ink }, align && { textAlign: align }, style]);
+  const times = allowFontScaling ? growth(look.fontSize ?? 14, fontScale, maxFontSizeMultiplier ?? undefined) : null;
   return (
     <RNText
       {...rest}
       maxFontSizeMultiplier={maxFontSizeMultiplier}
       allowFontScaling={allowFontScaling && times === null}
-      style={times === null ? set : grown(set, times)}
+      style={times === null ? look : grown(look, times)}
     >
-      {words === null ? children : keepTogether(words)}
+      {words === null || set === null ? children : set(words)}
       {endsInHindi(children) ? "\u00a0" : null}
     </RNText>
   );

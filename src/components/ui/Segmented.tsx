@@ -59,9 +59,9 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexDirection: "row", alignSelf: "flex-start", padding: 4, gap: 4 },
-  item: { minHeight: minTouch - 4, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
-  // Compact: a label too long for its share wraps rather than overflows.
+  // A label with too little room wraps rather than running out of the capsule.
+  wrap: { flexDirection: "row", alignSelf: "flex-start", maxWidth: "100%", padding: 4, gap: 4 },
+  item: { flexShrink: 1, minHeight: minTouch - 4, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   wrapCompact: { alignSelf: "stretch" },
   itemCompact: { flex: 1, paddingHorizontal: 6 },
   label: { flexShrink: 1 },

@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { Dimensions, Platform, StyleSheet, type TextStyle } from "react-native";
 
+import { displayPhone } from "@/lib/validation";
 import { typeScale, type TextVariant } from "@/theme";
 
 import { Text, type TextProps } from "../Text";
@@ -94,6 +95,18 @@ describe("what stays together on a line", () => {
     expect(await drawn(text)).toBe(kept);
     await render(<Text>{text}</Text>);
     expect(screen.getByText(text)).toBeTruthy();
+  });
+
+  it.each([
+    ["on most phones", 360, 1, SPACE],
+    ["with large text", 360, 1.3, SPACE],
+    // It can be wider than its column there, and would be broken inside a group: "98765 4321 / 0".
+    ["not with the largest, where it may break between two groups", 360, 2, " "],
+  ])("a phone number: %s", async (_, width, fontScale, space) => {
+    const before = Dimensions.get("window");
+    Dimensions.set({ window: { ...before, width, fontScale } });
+    expect(await drawn(displayPhone("+919876543210"))).toBe(["+91", "98765", "43210"].join(space));
+    Dimensions.set({ window: before });
   });
 
   it("leaves a text with another one inside it alone", async () => {

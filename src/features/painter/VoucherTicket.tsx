@@ -50,7 +50,7 @@ export function VoucherTicket({ item, canRedeem, said, onPress, testID }: Vouche
         </Text>
       </View>
       {ready ? (
-        <View style={styles.line}>
+        <View style={[styles.line, styles.wrap]}>
           <Text variant="smallStrong" tone="success" style={styles.fill}>
             {status.text}
           </Text>
@@ -84,7 +84,9 @@ export function VoucherTicket({ item, canRedeem, said, onPress, testID }: Vouche
 
 const styles = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "center", gap: 7 },
-  fill: { flex: 1 },
+  // With large text the button goes under the word instead of out of the ticket.
+  wrap: { flexWrap: "wrap" },
+  fill: { flexGrow: 1 },
   go: { flexDirection: "row", alignItems: "center", gap: 5, paddingLeft: 14, paddingRight: 11, paddingVertical: 7 },
   short: { gap: 7 },
 });

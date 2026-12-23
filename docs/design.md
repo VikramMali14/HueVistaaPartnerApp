@@ -78,6 +78,8 @@ In `src/components/`:
 - **`ListGroup` / `ListRow`**: a picture on a coloured tile, a title, a line under it, a value.
   A row with both a value and a status puts the two under the words when there is little room: an
   old phone 320 wide, or any phone set to large text or a large display (`useRoomy`).
+  With the largest text whatever stands at the right goes under them, and a phone number may break
+  between its groups (`useTight`).
 - **`Ticket`**: a voucher drawn as one, with a torn edge and what it is worth on the stub.
 - **`PictureButton`**, **`BigChoice`**: two or three ways to do a thing, side by side, each a picture.
 - **`FanDeck`**: the painter's shade card, fanned open. On the first page and on Home, and nowhere

@@ -4,6 +4,7 @@ import { Switch as RNSwitch, StyleSheet, View } from "react-native";
 import { useTheme } from "@/theme";
 
 import { Text } from "./Text";
+import { useTight } from "./use-roomy";
 
 export interface SwitchProps {
   label: string;
@@ -11,7 +12,7 @@ export interface SwitchProps {
   note?: string | null;
   /** What the switch does, for the screen reader, where the label says how things stand instead. */
   spoken?: string;
-  /** Before the words: the picture of what is on or off. */
+  /** Before the words: the picture of what is on or off. With very little room it makes way for them. */
   lead?: ReactNode;
   value: boolean;
   onValueChange: (next: boolean) => void;
@@ -25,9 +26,10 @@ export interface SwitchProps {
  */
 export function Switch({ label, note, spoken, lead, value, onValueChange, disabled, testID }: SwitchProps) {
   const { colors, space } = useTheme();
+  const tight = useTight();
   return (
     <View style={[styles.row, { gap: space.md }]}>
-      {lead}
+      {tight ? null : lead}
       <View style={[styles.fill, { gap: 2 }]}>
         <Text variant="painterStrong">{label}</Text>
         {note ? (

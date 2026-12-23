@@ -3,6 +3,7 @@ import { Dimensions, StyleSheet } from "react-native";
 
 import { ListRow } from "../ListRow";
 import { Pill } from "../Pill";
+import { Text } from "../Text";
 
 const phone = Dimensions.get("window");
 afterEach(() => Dimensions.set({ window: phone }));
@@ -38,8 +39,20 @@ describe("a row with an amount and a state", () => {
     expect((await amountBox(width, fontScale)).flexDirection).toBe("row");
   });
 
-  it("keeps an amount alone beside the name on any phone", async () => {
-    expect((await amountBox(320, 1, false)).maxWidth).toBe("50%");
+  it.each([
+    ["a small phone", 320, 1],
+    ["one set to large text", 360, 1.3],
+  ])("keeps an amount alone beside the name on %s", async (_, width, fontScale) => {
+    expect((await amountBox(width, fontScale, false)).maxWidth).toBe("50%");
+  });
+
+  it.each([
+    ["a small phone set to large text", 320, 1.3],
+    ["the largest text", 360, 2],
+  ])("has whatever stands beside the name under it with %s", async (_, width, fontScale) => {
+    expect((await amountBox(width, fontScale, false)).flexDirection).toBe("row");
+    await render(<ListRow title="A finished board you scan first" tag={<Text>100</Text>} />);
+    expect(boxAround("100").flexDirection).toBe("row");
   });
 
   it.each([

@@ -45,4 +45,4 @@ export { TextField, type TextFieldProps } from "./TextField";
 export { Ticket } from "./Ticket";
 export { ToastProvider, useToast, type ToastTone } from "./Toast";
 export { useReducedMotion } from "./use-reduced-motion";
-export { useRoomy } from "./use-roomy";
+export { useRoomy, useTight } from "./use-roomy";

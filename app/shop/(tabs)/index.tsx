@@ -151,7 +151,7 @@ function NeedsYou({ alert, onOpen }: { alert: ShopAlert; onOpen: (tab: "prices" 
           <View style={{ flex: 1, gap: 2 }}>
             <Text variant="bodyStrong">{item.title}</Text>
             {item.line ? (
-              <Text variant="small" tone="soft" numberOfLines={1}>
+              <Text variant="small" tone="soft" numberOfLines={2}>
                 {item.line}
               </Text>
             ) : null}

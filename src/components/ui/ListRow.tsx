@@ -6,7 +6,7 @@ import { hairline, lift, useTheme, type Hue } from "@/theme";
 import { Icon, type IconName } from "./Icon";
 import { IconTile } from "./IconTile";
 import { Text, type TextTone } from "./Text";
-import { useRoomy } from "./use-roomy";
+import { useRoomy, useTight } from "./use-roomy";
 
 /** A value longer than an amount or a word: "₹800 advance to work off". */
 const LONG_VALUE = 12;
@@ -42,7 +42,9 @@ export interface ListRowProps {
 export function ListRow({ title, detail, value, valueTone, tag, icon, hue = "plain", lead, onPress, onLongPress, tone = "default", busy = false, spoken, testID }: ListRowProps) {
   const { colors, radius, space } = useTheme();
   const danger = tone === "danger";
-  const under = !useRoomy() && Boolean(value && (tag || value.length > LONG_VALUE));
+  const roomy = useRoomy();
+  // With very little room everything does; with a little less than most, two things, or a long one.
+  const under = useTight() || (!roomy && Boolean(value && (tag || value.length > LONG_VALUE)));
   const side =
     value || tag ? (
       <View style={under ? styles.under : styles.side}>
