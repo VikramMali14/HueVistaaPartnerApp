@@ -101,8 +101,8 @@ jobs:
           cd android
           build() { ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon; }
           # In its first minutes a build only downloads what it needs, and a server it asks may not
-          # answer for a moment. One that stops there is tried twice more; code that doesn't build is not.
-          for wait in 30 180 0; do
+          # answer for some minutes. One that stops there is tried again; code that doesn't build is not.
+          for wait in 30 180 420 0; do
             began=$SECONDS
             build && break
             [ "$wait" -gt 0 ] && [ $((SECONDS - began)) -lt 240 ] || exit 1
