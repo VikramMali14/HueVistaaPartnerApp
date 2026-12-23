@@ -11,7 +11,7 @@ Google changes its forms, so read each question's wording as you answer it.
 
 | # | What | Why |
 |---|---|---|
-| 1 | **Check which kind of Play Console account you have.** | A personal account made after 13 November 2023 must first run a closed test: at least 12 testers, opted in for 14 days in a row. Only then can it apply for production. An organisation account doesn't have to. So on a personal account, "publish in a few days" is not possible: start the closed test at once. |
+| 1 | **Check which kind of Play Console account you have.** | A personal account made after 13 November 2023 must first run a closed test: at least 12 testers, opted in for 14 days in a row. Only then can it apply for production. An organisation account doesn't have to, but opening one takes the company's D-U-N-S number. So on such a personal account, "publish in a few days" is not possible: start the closed test at once. |
 | 2 | **Confirm the package name** `com.gridstore.huevistaa.partner`. | It can never change after the first upload. |
 | 3 | **Put the legal pages live** (HueVistaFrontEnd: privacy, terms, delete account). | Google opens the addresses you give it. The privacy policy has to describe this app, and the terms have to hold the painters' points rules. |
 | 4 | **Make two test accounts** for Google's reviewers. | See "App access" below. |
@@ -264,13 +264,18 @@ they do (a plan, a certified year). Should Google object, take out **Open the sh
 7. Install it from the internal test's link on a real phone and try it again.
 8. A personal account: open a **closed test** with 12 or more painters for 14 days, then apply for
    production. An organisation account: go straight to production.
+9. Google reviews the app before anybody can install it. It says that can take up to seven days,
+   sometimes longer, so send it at least a week before the day you want to be live. Watch the
+   account's inbox and **Publishing overview** meanwhile: questions from Google come there.
 
 The next version: raise `version` in `app.json` (1.0.0 → 1.0.1) and repeat steps 4 and 5. The number
 Google compares goes up by itself.
 
 ## Where these rules come from
 
+- [Kinds of developer account](https://support.google.com/googleplay/android-developer/answer/13634885?hl=en)
 - [Testing for new personal accounts](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)
+- [How long a review takes](https://support.google.com/googleplay/android-developer/answer/9859751?hl=en)
 - [Data safety form](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en)
 - [Account deletion](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en)
 - [Rewards and loyalty programmes](https://support.google.com/googleplay/android-developer/answer/9877032?hl=en)
