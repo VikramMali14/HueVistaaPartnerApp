@@ -687,6 +687,29 @@ describe("P6 · Claim a board", () => {
     expect(splash()).toBeGreaterThan(60);
   });
 
+  it("shows the points whole on the smallest phone too: the splash goes, then the voucher under them", async () => {
+    mockRewards.claim.mockResolvedValue({ projectId: "p1", role: "PAINTER", pointsAwarded: 25, balance: 1275, claimedAt: ist(0) });
+    renderRouter("./app", { initialUrl: `/painter/claim/${TOKEN}` });
+    await waitFor(() => expect(screen.getByTestId("claim-go")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("claim-go"));
+    await waitFor(() => expect(screen.getByTestId("claim-next-reward")).toBeTruthy());
+    const measured = (id: string, height: number) => fireEvent(screen.getByTestId(id), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 320, height } } });
+    const splash = () => screen.queryByTestId("splash", { includeHiddenElements: true });
+    // A screen 320 wide: room for the words, and none for a splash.
+    measured("landed-room", 206);
+    measured("landed-words", 147);
+    expect(splash()).toBeNull();
+    expect(screen.getByTestId("claim-next-reward")).toBeTruthy();
+    // The same phone with the largest text: the words need the voucher's room.
+    measured("landed-words", 190);
+    expect(screen.queryByTestId("claim-next-reward")).toBeNull();
+    // Which leaves room for a splash again. The voucher stays away, or the two would take turns for ever.
+    measured("landed-room", 344);
+    expect(splash()).toBeTruthy();
+    expect(screen.queryByTestId("claim-next-reward")).toBeNull();
+    expect(screen.getByTestId("claim-scan-another")).toBeTruthy();
+  });
+
   it("says in the server's words why a board can't be claimed", async () => {
     mockRewards.scan.mockResolvedValue(board({ claimable: false, painterClaimed: true, reason: "This board has already paid a painter." }));
     renderRouter("./app", { initialUrl: `/painter/claim/${TOKEN}` });
