@@ -365,7 +365,8 @@ function StaffRow({ day, onPress }: { day: StaffDay; onPress: () => void }) {
       <Avatar name={day.staffName} size={40} />
       <View style={{ flex: 1, gap: 4 }}>
         <View style={styles.line}>
-          <Text variant="bodyStrong" style={{ flex: 1 }} numberOfLines={1}>
+          {/* The status goes under a name it has no room beside. */}
+          <Text variant="bodyStrong" style={styles.who} numberOfLines={2}>
             {day.staffName}
           </Text>
           {day.status ? (
@@ -426,7 +427,8 @@ function StaffRow({ day, onPress }: { day: StaffDay; onPress: () => void }) {
 const styles = StyleSheet.create({
   switcher: { flexDirection: "row", gap: 4 },
   row: { flexDirection: "row", alignItems: "flex-start", padding: 14, borderWidth: hairline },
-  line: { flexDirection: "row", alignItems: "center", gap: 8 },
+  line: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8, rowGap: 4 },
+  who: { flexGrow: 1, flexShrink: 1 },
   note: { flexDirection: "row", alignItems: "center", gap: 6 },
   chips: { flexDirection: "row", flexWrap: "wrap" },
 });

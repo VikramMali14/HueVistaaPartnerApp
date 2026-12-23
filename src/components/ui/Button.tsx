@@ -8,6 +8,7 @@ import { useTheme, type Hue } from "@/theme";
 
 import { Icon, type IconName } from "./Icon";
 import { Text } from "./Text";
+import { useTight } from "./use-roomy";
 
 /**
  *   primary   royal, white words: the one thing this screen is for
@@ -77,6 +78,8 @@ export function Button({
   const quiet = variant === "ghost";
   const fg = drained ? colors.fgMute : look.fg;
   const small = size === "sm";
+  // Two lines, not an ellipsis, when the phone's text size is turned up, and a third on a small phone.
+  const lines = useTight() ? 3 : 2;
   // Said on the button itself: that is where the person is looking, and a sheet covers the page's bar.
   const slow = useLongWait(loading);
   useEffect(() => {
@@ -115,7 +118,7 @@ export function Button({
             <ActivityIndicator color={fg} />
             {/* A small button has no room for the words. */}
             {slow && !small ? (
-              <Text variant="smallStrong" color={fg} style={styles.label} numberOfLines={2}>
+              <Text variant="smallStrong" color={fg} style={styles.label} numberOfLines={lines}>
                 {t("offline.slow")}
               </Text>
             ) : null}
@@ -123,8 +126,7 @@ export function Button({
         ) : (
           <>
             {icon ? <Icon name={icon} size={small ? 18 : 21} color={fg} /> : null}
-            {/* Two lines, not an ellipsis, when the phone's text size is turned up. */}
-            <Text variant={small ? "smallStrong" : "painterStrong"} color={fg} style={styles.label} numberOfLines={2}>
+            <Text variant={small ? "smallStrong" : "painterStrong"} color={fg} style={styles.label} numberOfLines={lines}>
               {label}
             </Text>
           </>

@@ -38,7 +38,7 @@ export function WorkTile({ hue, icon, title, line, count, onPress, testID }: { h
           <Text variant="painterStrong" color={h.blockOn} numberOfLines={1} adjustsFontSizeToFit>
             {title}
           </Text>
-          <Text variant="small" color={h.blockSoft} numberOfLines={3}>
+          <Text variant="small" color={h.blockSoft} numberOfLines={4}>
             {line}
           </Text>
         </View>

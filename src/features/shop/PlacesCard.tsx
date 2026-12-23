@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 
 import type { Place } from "@/api/endpoints/shop";
-import { Button, Card, Icon, type IconName, Text } from "@/components/ui";
+import { Button, Card, Icon, type IconName, Text, useTight } from "@/components/ui";
 import { t } from "@/i18n";
 import { openWebPage, webPages } from "@/lib/open-web";
 import { useTheme } from "@/theme";
@@ -40,6 +40,8 @@ export function PlacesCard({
   features?: readonly string[];
 }) {
   const { colors, space } = useTheme();
+  // The distance beside a name leaves large text too little of a small phone's line: it stands under it there.
+  const under = useTight();
   const kinds = canDo({ features }, "PLACE_KINDS");
   const people = canDo({ features }, "PLACE_PEOPLE");
   const names = useMemo(() => new Map(staff.map((p) => [p.staffId, p.staffName])), [staff]);
@@ -60,6 +62,7 @@ export function PlacesCard({
             kinds ? placeKindLabel(kind) : null,
             kind === "SITE" ? siteDaysLabel(place) : null,
             people ? placePeopleLabel(place.staffIds, names) : null,
+            under ? radiusLabel(place.radiusMetres) : null,
           ].filter(Boolean);
           return (
             <View key={place.id} style={[styles.place, { opacity: place.openToday === false ? 0.6 : 1 }]} testID={`place-${place.id}`}>
@@ -72,9 +75,11 @@ export function PlacesCard({
                   </Text>
                 ) : null}
               </View>
-              <Text variant="small" tone="mute">
-                {radiusLabel(place.radiusMetres)}
-              </Text>
+              {under ? null : (
+                <Text variant="small" tone="mute">
+                  {radiusLabel(place.radiusMetres)}
+                </Text>
+              )}
             </View>
           );
         })
