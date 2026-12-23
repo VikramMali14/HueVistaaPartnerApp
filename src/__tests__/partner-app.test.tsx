@@ -689,6 +689,25 @@ describe("the register", () => {
     await waitFor(() => expect(screen.getByTestId("status-s2")).toHaveTextContent("Absent"));
   });
 
+  // The app's short messages come under an open sheet: a mark that wasn't taken said so where nobody saw it.
+  it("says in the sheet why a mark wasn't taken, and nothing of it to the next person", async () => {
+    const why = "This month's pay is made already.";
+    mockShop.mark.mockRejectedValueOnce(new ApiError("http", 409, why));
+    renderRouter("./app", { initialUrl: "/shop/staff" });
+    await waitFor(() => expect(screen.getByTestId("staff-s2")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("staff-s2"));
+    await waitFor(() => expect(screen.getByTestId("mark-sheet")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("mark-ABSENT"));
+    await waitFor(() => expect(within(screen.getByTestId("mark-sheet")).getByText(why)).toBeTruthy());
+
+    // A tap beside the sheet, which a screen reader passes over while the sheet is open.
+    fireEvent.press(within(screen.getByTestId("mark-sheet")).getByLabelText("Close", { includeHiddenElements: true }));
+    await waitFor(() => expect(screen.queryByTestId("mark-sheet")).toBeNull());
+    fireEvent.press(screen.getByTestId("staff-s1"));
+    await waitFor(() => expect(screen.getByTestId("mark-sheet")).toBeTruthy());
+    expect(screen.queryByText(why)).toBeNull();
+  });
+
   it("marks everybody not marked yet present at once", async () => {
     mockShop.markMany.mockResolvedValue(registerDay([SURESH_IN, staffDay("s2", "Mohan", { status: "PRESENT", markedBy: "SHOP" })]));
     renderRouter("./app", { initialUrl: "/shop/staff" });
@@ -1053,6 +1072,23 @@ describe("asks", () => {
     await waitFor(() => expect(screen.getByText("You: ₹1,240 — 4 in stock")).toBeTruthy());
   });
 
+  it("keeps the reply typed when it couldn't be sent, and says why in the sheet", async () => {
+    mockShop.priceRequests.mockResolvedValue([QUESTION]);
+    mockShop.answerPrice.mockRejectedValueOnce(new ApiError("network", 0, "")).mockResolvedValue({ ...QUESTION, status: "ANSWERED", reply: "₹1,240" });
+    renderRouter("./app", { initialUrl: "/shop/asks" });
+    await waitFor(() => expect(screen.getByTestId("answer-r1")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("answer-r1"));
+    await waitFor(() => expect(screen.getByTestId("answer-reply")).toBeTruthy());
+    fireEvent.changeText(screen.getByTestId("answer-reply"), "₹1,240");
+    fireEvent.press(screen.getByTestId("answer-send"));
+    await waitFor(() => expect(within(screen.getByTestId("answer-sheet")).getByTestId("answer-failed")).toBeTruthy());
+    expect(screen.getByTestId("answer-reply").props.value).toBe("₹1,240");
+
+    fireEvent.press(screen.getByTestId("answer-send"));
+    await waitFor(() => expect(screen.getByText("You: ₹1,240")).toBeTruthy());
+    expect(screen.queryByTestId("answer-failed")).toBeNull();
+  });
+
   it("approves leave with pay in one tap", async () => {
     mockShop.leave.mockResolvedValue([LEAVE]);
     mockShop.answerLeave.mockResolvedValue({ ...LEAVE, status: "APPROVED", paid: true, decidedByName: "Ramesh" });
@@ -1080,6 +1116,17 @@ describe("asks", () => {
 
     await waitFor(() => expect(mockShop.answerLeave).toHaveBeenCalledWith("o1", "l1", { action: "REFUSE", reply: "Diwali week" }));
     await waitFor(() => expect(within(screen.getByTestId("leave-l1")).getByText("Refused")).toBeTruthy());
+  });
+
+  it("says in the sheet why leave couldn't be refused", async () => {
+    mockShop.leave.mockResolvedValue([LEAVE]);
+    mockShop.answerLeave.mockRejectedValue(new ApiError("http", 409, "Suresh took this leave back."));
+    renderRouter("./app", { initialUrl: "/shop/asks?tab=leave" });
+    await waitFor(() => expect(screen.getByTestId("refuse-l1")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("refuse-l1"));
+    await waitFor(() => expect(screen.getByTestId("refuse-sheet-confirm")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("refuse-sheet-confirm"));
+    await waitFor(() => expect(within(screen.getByTestId("refuse-sheet")).getByText("Suresh took this leave back.")).toBeTruthy());
   });
 
   it("approves leave by the shop's own rule, saying what is left", async () => {

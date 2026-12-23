@@ -69,6 +69,7 @@ export default function ShopStaff() {
   const off = !register.data && isSwitchedOff(register.error);
   const pull = usePullToRefresh(() => register.refetch());
   const [open, setOpen] = useState<StaffDay | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const put = (next: RegisterDay) => {
@@ -92,6 +93,7 @@ export default function ShopStaff() {
   const mark = async (status: AttendanceStatus | null) => {
     if (!shop || !open) return;
     setBusy(open.staffId);
+    setProblem(null);
     try {
       const day = await shopApi.mark(shop.id, open.staffId, date, status);
       buzz.success();
@@ -99,7 +101,7 @@ export default function ShopStaff() {
       setOpen(null);
     } catch (err) {
       buzz.warning();
-      toast.show(messageFor(err, t("shop.register.markFailed")), "error");
+      setProblem(messageFor(err, t("shop.register.markFailed")));
     } finally {
       setBusy(null);
     }
@@ -168,7 +170,14 @@ export default function ShopStaff() {
                     <Button icon="check-circle" label={t("shop.register.markAll")} loading={busy === "all"} disabled={busy !== null} onPress={() => void markAll()} testID="mark-all" />
                   ) : null}
                   {data.staff.map((day) => (
-                    <StaffRow key={day.staffId} day={day} onPress={() => setOpen(day)} />
+                    <StaffRow
+                      key={day.staffId}
+                      day={day}
+                      onPress={() => {
+                        setProblem(null);
+                        setOpen(day);
+                      }}
+                    />
                   ))}
                 </View>
               )}
@@ -217,7 +226,7 @@ export default function ShopStaff() {
           );
         }}
       </ShopGate>
-      <MarkSheet day={open} busy={busy !== null} onMark={(status) => void mark(status)} onClose={() => setOpen(null)} />
+      <MarkSheet day={open} busy={busy !== null} error={problem} onMark={(status) => void mark(status)} onClose={() => setOpen(null)} />
     </Screen>
   );
 }

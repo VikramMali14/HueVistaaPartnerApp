@@ -418,8 +418,12 @@ describe("P19–P20 · Shops", () => {
     fireEvent.press(screen.getByTestId("khata-remind"));
     await waitFor(() => expect(screen.getByText("Remind Sharma Paints?")).toBeTruthy());
     expect(mockWork.remind).not.toHaveBeenCalled();
+    // The khata is slow to be read again: the sheet doesn't wait for it, or it would cover what is said.
+    mockWork.khata.mockReturnValue(new Promise(() => {}));
     fireEvent.press(screen.getByTestId("khata-remind-sheet-confirm"));
     await waitFor(() => expect(mockWork.remind).toHaveBeenCalledWith("k1"));
+    await waitFor(() => expect(screen.getByText("Reminder sent to Sharma Paints.")).toBeTruthy());
+    expect(screen.queryByTestId("khata-remind-sheet")).toBeNull();
   });
 
   it("says when the painter last reminded them, in place of the button", async () => {

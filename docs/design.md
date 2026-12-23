@@ -75,6 +75,9 @@ In `src/components/`:
   else, like the button that comes up once a PIN code is found. They can come up behind the keyboard, or
   far above a button pinned to the bottom, and then the button would seem to do nothing. The page looks
   again when its layout changes, and stays where it is once it has been moved by hand.
+- **What fails in an open `Sheet` is said in the sheet**, in a danger `Banner` over its button. The short
+  messages of `useToast()` come at the top of the page, under a sheet and its shade: use them once the
+  sheet has gone.
 - **`KeyboardRoom`**: what every page is laid in, so that its foot stays above the keyboard. A sheet
   with a field in it stands on the keyboard by itself.
 - **`SignalBar`**: "No internet right now", at the top of every page. A page never waits in grey

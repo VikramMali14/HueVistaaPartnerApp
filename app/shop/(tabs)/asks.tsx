@@ -7,7 +7,7 @@ import { isSwitchedOff, messageFor } from "@/api/errors";
 import { shopApi, type LeaveRequest, type PriceRequest } from "@/api/endpoints/shop";
 import { AttendanceAsks } from "@/features/shop/AttendanceAsks";
 import { keys } from "@/api/query-keys";
-import { Button, EmptyState, ErrorState, Icon, Pill, type PillTone, Screen, Segmented, Sheet, Skeleton, Text, TextField, useToast } from "@/components/ui";
+import { Banner, Button, EmptyState, ErrorState, Icon, Pill, type PillTone, Screen, Segmented, Sheet, Skeleton, Text, TextField, useToast } from "@/components/ui";
 import { useShop } from "@/features/shop/ShopContext";
 import { ShopGate } from "@/features/shop/ShopGate";
 import { ShopHeader } from "@/features/shop/ShopHeader";
@@ -99,6 +99,8 @@ function PriceQuestions({ orgId, query }: { orgId: string; query: ReturnType<typ
   const queryClient = useQueryClient();
   const [answering, setAnswering] = useState<PriceRequest | null>(null);
   const [reply, setReply] = useState("");
+  // Said in the sheet: the app's short messages come under an open one.
+  const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   if (query.isPending) return <Skeleton height={96} radius={16} />;
@@ -110,6 +112,7 @@ function PriceQuestions({ orgId, query }: { orgId: string; query: ReturnType<typ
   const send = async () => {
     if (!answering || !reply.trim()) return;
     setBusy(true);
+    setProblem(null);
     try {
       const done = await shopApi.answerPrice(orgId, answering.id, { reply: reply.trim() });
       queryClient.setQueryData<PriceRequest[]>(keys.priceRequests(orgId), (cur) => (cur ?? []).map((r) => (r.id === done.id ? done : r)));
@@ -118,7 +121,7 @@ function PriceQuestions({ orgId, query }: { orgId: string; query: ReturnType<typ
       toast.show(t("shop.asks.replied", { name: answering.requestedByName }), "success");
       setAnswering(null);
     } catch (err) {
-      toast.show(messageFor(err, t("shop.asks.answerFailed")), "error");
+      setProblem(messageFor(err, t("shop.asks.answerFailed")));
     } finally {
       setBusy(false);
     }
@@ -146,6 +149,7 @@ function PriceQuestions({ orgId, query }: { orgId: string; query: ReturnType<typ
             label={t("shop.asks.answer")}
             onPress={() => {
               setReply("");
+              setProblem(null);
               setAnswering(r);
             }}
             testID={`answer-${r.id}`}
@@ -189,6 +193,7 @@ function PriceQuestions({ orgId, query }: { orgId: string; query: ReturnType<typ
               autoFocus
               testID="answer-reply"
             />
+            {problem ? <Banner tone="danger" message={problem} testID="answer-failed" /> : null}
             <Button icon="send" label={t("shop.asks.sendReply")} loading={busy} disabled={busy || !reply.trim()} onPress={() => void send()} testID="answer-send" />
           </View>
         ) : null}
@@ -206,6 +211,7 @@ function LeaveAsks({ orgId, query }: { orgId: string; query: ReturnType<typeof u
   const [busy, setBusy] = useState<string | null>(null);
   const [refusing, setRefusing] = useState<LeaveRequest | null>(null);
   const [reply, setReply] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
 
   if (query.isPending) return <Skeleton height={120} radius={16} />;
   if (!query.data && isSwitchedOff(query.error)) return <SwitchedOff part="staff" />;
@@ -217,6 +223,7 @@ function LeaveAsks({ orgId, query }: { orgId: string; query: ReturnType<typeof u
   /** `paid` left out with APPROVE goes by the shop's rule: paid as far as the leave left covers. */
   const answer = async (ask: LeaveRequest, action: "APPROVE" | "REFUSE", paid?: boolean, words?: string) => {
     setBusy(ask.id);
+    setProblem(null);
     try {
       const done = await shopApi.answerLeave(orgId, ask.id, {
         action,
@@ -231,7 +238,9 @@ function LeaveAsks({ orgId, query }: { orgId: string; query: ReturnType<typeof u
       toast.show(action === "APPROVE" ? t("shop.asks.approved") : t("shop.asks.refused", { name: ask.staffName }), "success");
       setRefusing(null);
     } catch (err) {
-      toast.show(messageFor(err, t("shop.asks.leaveFailed")), "error");
+      const why = messageFor(err, t("shop.asks.leaveFailed"));
+      if (refusing) setProblem(why);
+      else toast.show(why, "error");
     } finally {
       setBusy(null);
     }
@@ -296,6 +305,7 @@ function LeaveAsks({ orgId, query }: { orgId: string; query: ReturnType<typeof u
               disabled={busy !== null}
               onPress={() => {
                 setReply("");
+                setProblem(null);
                 setRefusing(l);
               }}
               testID={`refuse-${l.id}`}
@@ -342,6 +352,7 @@ function LeaveAsks({ orgId, query }: { orgId: string; query: ReturnType<typeof u
               maxLength={300}
               testID="refuse-reply"
             />
+            {problem ? <Banner tone="danger" message={problem} testID="refuse-failed" /> : null}
             <Button
               variant="danger"
               label={t("shop.asks.refuse")}

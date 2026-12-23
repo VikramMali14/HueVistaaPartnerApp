@@ -94,10 +94,14 @@ function Opened({ k, linkId, refetch }: { k: CommissionKhata; linkId: string; re
     }
   };
 
-  const remind = async () => {
-    await act("remind", () => workApi.remind(linkId), t("work.shops.reminded", { shop: shop.shopName }), "work.shops.remindFailed");
-    setReminding(false);
-  };
+  // The sheet goes as soon as the shop's answer is in: what is said about it comes under an open one.
+  const remind = () =>
+    act(
+      "remind",
+      () => workApi.remind(linkId).finally(() => setReminding(false)),
+      t("work.shops.reminded", { shop: shop.shopName }),
+      "work.shops.remindFailed",
+    );
 
   const canClaim = shop.status === "ACTIVE";
   const canRemind = owed && !remindedLately;
