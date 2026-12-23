@@ -1,8 +1,10 @@
 import { render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
-import { Dimensions } from "react-native";
+import { Dimensions, Platform, StyleSheet, type TextStyle } from "react-native";
 
-import { Text } from "../Text";
+import { typeScale, type TextVariant } from "@/theme";
+
+import { Text, type TextProps } from "../Text";
 
 const SPACE = "\u00a0";
 const words = () => {
@@ -102,5 +104,72 @@ describe("what stays together on a line", () => {
     );
     expect(screen.getByTestId("inside")).toHaveTextContent("so be it");
     expect(screen.getByTestId("words")).toHaveTextContent("One two three four so be it");
+  });
+});
+
+describe("the phone's larger text sizes", () => {
+  const window = Dimensions.get("window");
+  afterEach(() => {
+    jest.restoreAllMocks();
+    Dimensions.set({ window });
+  });
+
+  async function drawn(os: "android" | "ios", version: number, fontScale: number, props: TextProps = {}) {
+    jest.replaceProperty(Platform, "OS", os);
+    jest.spyOn(Platform, "Version", "get").mockReturnValue(version);
+    Dimensions.set({ window: { ...window, fontScale } });
+    const { unmount } = await render(<Text {...props} testID="words">यहाँ खोलें</Text>);
+    const { style, allowFontScaling } = screen.getByTestId("words").props as { style: TextStyle; allowFontScaling?: boolean };
+    unmount();
+    const { fontSize = 0, lineHeight = 0 } = StyleSheet.flatten(style);
+    return { fontSize, lineHeight, byThePhone: allowFontScaling !== false };
+  }
+
+  // Android 14 and later grow small numbers more than large ones, and a line's height is a large one. Left
+  // to the phone, the first line loses the marks over its letters: "यहाँ" reads "यहॉ".
+  it.each([1.15, 1.2, 1.3, 1.5, 1.8, 2])("at %s a line grows with its letters on Android 14 and later", async (fontScale) => {
+    for (const variant of Object.keys(typeScale) as TextVariant[]) {
+      const as = await drawn("android", 36, 1, { variant });
+      const now = await drawn("android", 36, fontScale, { variant });
+      expect(now.byThePhone).toBe(false);
+      expect(now.fontSize).toBeGreaterThanOrEqual(as.fontSize);
+      expect(now.lineHeight / now.fontSize).toBeCloseTo(as.lineHeight / as.fontSize, 5);
+    }
+  });
+
+  it.each([
+    // Android's own sizes: a small text grows by the whole of it, a title by less.
+    ["caption", 1.3, 15.6],
+    ["painterBody", 1.3, 20.55],
+    ["title1", 1.3, 27],
+    ["painterBody", 1.5, 23.25],
+    ["painterBody", 2, 28.5],
+    // Between two of its tables, half of each.
+    ["painterBody", 1.4, 21.9],
+    // No larger than the text itself allows.
+    ["label", 2, 18.2],
+  ] as const)("a %s at %s is %s large, as the phone would have it", async (variant, fontScale, size) => {
+    expect((await drawn("android", 34, fontScale, { variant })).fontSize).toBeCloseTo(size, 5);
+  });
+
+  it("goes by the size a text is given, not only by its role", async () => {
+    const set = await drawn("android", 34, 1.5, { style: { fontSize: 12, lineHeight: 18 } });
+    expect(set).toEqual({ fontSize: 18, lineHeight: 27, byThePhone: false });
+  });
+
+  it("leaves alone a text that isn't to grow", async () => {
+    const set = await drawn("android", 34, 1.5, { allowFontScaling: false, style: { fontSize: 12, lineHeight: 18 } });
+    expect(set).toEqual({ fontSize: 12, lineHeight: 18, byThePhone: false });
+  });
+
+  it.each([
+    ["the normal size", "android", 36, 1],
+    ["small text", "android", 36, 0.85],
+    // It grows letters and lines alike.
+    ["Android 13", "android", 33, 1.3],
+    ["an iPhone", "ios", 26, 1.3],
+  ] as const)("is the phone's to grow at %s", async (_, os, version, fontScale) => {
+    const set = await drawn(os, version, fontScale, { variant: "painterBody" });
+    expect(set).toEqual({ fontSize: 16.5, lineHeight: 25, byThePhone: true });
   });
 });

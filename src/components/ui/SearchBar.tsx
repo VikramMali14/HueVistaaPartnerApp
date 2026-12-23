@@ -26,7 +26,7 @@ export function SearchBar({
   clearLabel: string;
   testID?: string;
 }) {
-  const { colors, radius, type } = useTheme();
+  const { colors, radius } = useTheme();
   const [focused, setFocused] = useState(false);
   return (
     <View
@@ -53,7 +53,7 @@ export function SearchBar({
         autoCapitalize="none"
         returnKeyType="search"
         selectionColor={colors.accentSoft}
-        style={[styles.input, { color: colors.fg, fontFamily: fonts.medium, fontSize: 16.5, lineHeight: type.body.lineHeight }, noRing]}
+        style={[styles.input, { color: colors.fg, fontFamily: fonts.medium, fontSize: 16.5 }, noRing]}
       />
       {value ? (
         <Pressable

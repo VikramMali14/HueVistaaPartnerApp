@@ -55,8 +55,9 @@ phone's fallback beside a designed English. It is also the largest-looking of th
 Poppins draws the end of many Hindi words past the word's own width, and Android cuts a text off
 there: "नहीं" would read "नही". Our `Text` leaves room after a last Hindi letter. Where the screen has
 room for it, it also keeps a short last word from standing alone on its line, and the dot between two
-facts ("Rajasthan · 302021") from starting one. So every word on a page goes through it, never through
-React Native's own text.
+facts ("Rajasthan · 302021") from starting one. And with the phone set to larger text, Android 14 and
+later would grow a line less than the letters in it, and "यहाँ" would read "यहॉ": it grows the two
+alike (`text-size.ts`). So every word on a page goes through it, never through React Native's own text.
 
 ## What pages are made of
 

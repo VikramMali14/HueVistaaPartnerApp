@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import { Text as RNText, type TextProps as RNTextProps } from "react-native";
+import { StyleSheet, Text as RNText, useWindowDimensions, type TextProps as RNTextProps, type TextStyle } from "react-native";
 
 import { useTheme, type Palette, type TextVariant } from "@/theme";
 
+import { growth } from "./text-size";
 import { useRoomy } from "./use-roomy";
 
 export type TextTone = "default" | "soft" | "mute" | "accent" | "sun" | "warm" | "danger" | "success" | "onAccent";
@@ -67,6 +68,12 @@ function keepTogether(text: string): string {
   return `${words.slice(0, -1).join(" ")}\u00a0${last}`;
 }
 
+/** The style with its letters, its lines and the room between letters grown alike. */
+function grown({ fontSize, lineHeight, letterSpacing, ...style }: TextStyle, times: number): TextStyle {
+  const by = (size?: number) => (size === undefined ? undefined : size * times);
+  return { ...style, fontSize: by(fontSize), lineHeight: by(lineHeight), letterSpacing: by(letterSpacing) };
+}
+
 /**
  * Every piece of text in the app. Picks the type role and a theme-aware colour.
  *
@@ -81,11 +88,16 @@ export function Text({ variant = "body", tone, color, align, style, children, ..
   // broken in the middle.
   const roomy = useRoomy();
   const words = roomy ? plainWords(children) : null;
+  const { fontScale } = useWindowDimensions();
+  const { allowFontScaling = true, maxFontSizeMultiplier = maxScale[variant] } = rest;
+  const set = StyleSheet.flatten<TextStyle>([type[variant], { color: ink }, align && { textAlign: align }, style]);
+  const times = allowFontScaling ? growth(set.fontSize ?? 14, fontScale, maxFontSizeMultiplier ?? undefined) : null;
   return (
     <RNText
-      maxFontSizeMultiplier={maxScale[variant]}
       {...rest}
-      style={[type[variant], { color: ink }, align && { textAlign: align }, style]}
+      maxFontSizeMultiplier={maxFontSizeMultiplier}
+      allowFontScaling={allowFontScaling && times === null}
+      style={times === null ? set : grown(set, times)}
     >
       {words === null ? children : keepTogether(words)}
       {endsInHindi(children) ? "\u00a0" : null}
