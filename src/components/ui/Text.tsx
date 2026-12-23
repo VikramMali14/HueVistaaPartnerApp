@@ -49,17 +49,22 @@ function plainWords(children: ReactNode): string | null {
   return pieces.every((piece) => typeof piece === "string" || typeof piece === "number") ? pieces.join("") : null;
 }
 
-/** The narrowest screen, in the text's own measure, with room to keep two words together. */
+/** The narrowest screen, in the text's own measure, with room to keep words together. */
 const ROOMY = 350;
 
 /**
- * A short last word doesn't stand alone on a line ("… देख सकते / हैं"): the word before it comes along.
- * A label of two or three words is left to break where it can, and so are two words too long for that.
+ * What stays together on a line. The dot between two facts ends a line and never starts the next
+ * ("Rajasthan · / 302021", not "Rajasthan / · 302021"), and a short last word doesn't stand alone
+ * ("… देख सकते / हैं"): the word before it comes along. A label of two or three words is left to break
+ * where it can, and so are two words too long to be sure of one line.
  */
-function keepLastTwo(text: string): string {
-  const words = text.split(" ");
+function keepTogether(text: string): string {
+  const dotted = text.replace(/ · /g, "\u00a0· ");
+  const words = dotted.split(" ");
   const [before, last] = words.slice(-2);
-  if (words.length < 4 || !before || !last || last.length > 7 || before.length + last.length > 14) return text;
+  if (text.split(" ").length < 4 || !before || !last || last.length > 7) return dotted;
+  // A place and its PIN code: "Chhattisgarh · 492001".
+  if (before.length + last.length > (before.endsWith("·") ? 20 : 14)) return dotted;
   return `${words.slice(0, -1).join(" ")}\u00a0${last}`;
 }
 
@@ -73,8 +78,8 @@ function keepLastTwo(text: string): string {
 export function Text({ variant = "body", tone, color, align, style, children, ...rest }: TextProps) {
   const { colors, type } = useTheme();
   const ink = color ?? colors[toneColor[tone ?? defaultTone[variant] ?? "default"]];
-  // On a narrower screen, or with large text, the two could be wider than their column, and one of them
-  // would be broken in the middle.
+  // On a narrower screen, or with large text, they could be wider than their column, and a word would be
+  // broken in the middle.
   const { width, fontScale } = useWindowDimensions();
   const words = width / fontScale >= ROOMY ? plainWords(children) : null;
   return (
@@ -83,7 +88,7 @@ export function Text({ variant = "body", tone, color, align, style, children, ..
       {...rest}
       style={[type[variant], { color: ink }, align && { textAlign: align }, style]}
     >
-      {words === null ? children : keepLastTwo(words)}
+      {words === null ? children : keepTogether(words)}
       {endsInHindi(children) ? "\u00a0" : null}
     </RNText>
   );

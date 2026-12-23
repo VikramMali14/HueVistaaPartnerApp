@@ -33,7 +33,7 @@ describe("a text that ends in Hindi", () => {
   });
 });
 
-describe("a short last word", () => {
+describe("what stays together on a line", () => {
   const drawn = async (children: ReactNode) => {
     const { unmount } = await render(<Text testID="words">{children}</Text>);
     const said = words();
@@ -76,6 +76,22 @@ describe("a short last word", () => {
     expect(await drawn("ग्राहक आपको देख सकते हैं")).toBe("ग्राहक आपको देख सकते हैं");
     Dimensions.set({ window: before });
     expect(await drawn("ग्राहक आपको देख सकते हैं")).toBe(`ग्राहक आपको देख सकते${SPACE}हैं`);
+  });
+
+  // Two facts with a dot between them.
+  it.each([
+    // A PIN code stays beside its state…
+    ["Vaishali Nagar, Jaipur, Rajasthan · 302021", `Vaishali Nagar, Jaipur, Rajasthan${SPACE}·${SPACE}302021`],
+    // …unless the two are too long to be sure of one line. The dot still doesn't start the next.
+    ["Kochi, Thiruvananthapuram · 695001", `Kochi, Thiruvananthapuram${SPACE}· 695001`],
+    ["4.7 · 23 reviews", `4.7${SPACE}· 23${SPACE}reviews`],
+    ["Walls 954 sq ft · ceiling 210 sq ft", `Walls 954 sq ft${SPACE}· ceiling 210 sq${SPACE}ft`],
+    // A short label too.
+    ["Approve · ₹450", `Approve${SPACE}· ₹450`],
+  ])("%s: no line starts with the dot", async (text, kept) => {
+    expect(await drawn(text)).toBe(kept);
+    await render(<Text>{text}</Text>);
+    expect(screen.getByText(text)).toBeTruthy();
   });
 
   it("leaves a text with another one inside it alone", async () => {
