@@ -1101,6 +1101,25 @@ describe("asks", () => {
     await waitFor(() => expect(screen.getByText("You: ₹1,240 — 4 in stock")).toBeTruthy());
   });
 
+  // On the smallest phones the sheet's own button is under the keyboard while the reply is typed.
+  it("sends the reply with the keyboard's own key too, once there is something to send", async () => {
+    mockShop.priceRequests.mockResolvedValue([QUESTION]);
+    mockShop.answerPrice.mockResolvedValue({ ...QUESTION, status: "ANSWERED", reply: "₹1,240" });
+    renderRouter("./app", { initialUrl: "/shop/asks" });
+    await waitFor(() => expect(screen.getByTestId("answer-r1")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("answer-r1"));
+    await waitFor(() => expect(screen.getByTestId("answer-reply")).toBeTruthy());
+    expect(screen.getByTestId("answer-reply").props.returnKeyType).toBe("send");
+    fireEvent(screen.getByTestId("answer-reply"), "submitEditing");
+    expect(mockShop.answerPrice).not.toHaveBeenCalled();
+
+    fireEvent.changeText(screen.getByTestId("answer-reply"), "₹1,240");
+    fireEvent(screen.getByTestId("answer-reply"), "submitEditing");
+    await waitFor(() => expect(mockShop.answerPrice).toHaveBeenCalledWith("o1", "r1", { reply: "₹1,240" }));
+    await waitFor(() => expect(screen.getByText("You: ₹1,240")).toBeTruthy());
+    expect(mockShop.answerPrice).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps the reply typed when it couldn't be sent, and says why in the sheet", async () => {
     mockShop.priceRequests.mockResolvedValue([QUESTION]);
     mockShop.answerPrice.mockRejectedValueOnce(new ApiError("network", 0, "")).mockResolvedValue({ ...QUESTION, status: "ANSWERED", reply: "₹1,240" });

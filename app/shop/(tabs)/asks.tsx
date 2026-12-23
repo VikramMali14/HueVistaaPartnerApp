@@ -110,7 +110,7 @@ function PriceQuestions({ orgId, query }: { orgId: string; query: ReturnType<typ
   const answered = query.data.filter((r) => r.status === "ANSWERED");
 
   const send = async () => {
-    if (!answering || !reply.trim()) return;
+    if (!answering || !reply.trim() || busy) return;
     setBusy(true);
     setProblem(null);
     try {
@@ -191,6 +191,8 @@ function PriceQuestions({ orgId, query }: { orgId: string; query: ReturnType<typ
               placeholder={t("shop.asks.replyPlaceholder")}
               maxLength={300}
               autoFocus
+              returnKeyType="send"
+              onSubmitEditing={() => void send()}
               testID="answer-reply"
             />
             {problem ? <Banner tone="danger" message={problem} testID="answer-failed" /> : null}
