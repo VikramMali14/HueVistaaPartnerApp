@@ -72,6 +72,12 @@ jobs:
       - name: Install
         run: npm ci
 
+      # React Native's build starts by asking Gradle's plugin site for a plugin that can download a
+      # JDK. This machine has its JDK already, and the site once told it for eleven minutes that there
+      # is no such plugin (23 December 2026), so the build goes without.
+      - name: Leave out a plugin the build doesn't need
+        run: sed -i '/^plugins { id("org.gradle.toolchains.foojay-resolver-convention")/d' node_modules/@react-native/gradle-plugin/settings.gradle.kts
+
       - name: Check the server addresses
         run: |
           for origin in "$EXPO_PUBLIC_API_ORIGIN" "$EXPO_PUBLIC_SITE_ORIGIN"; do
