@@ -103,3 +103,46 @@ describe("createTokenManager", () => {
     expect(ended).not.toHaveBeenCalled();
   });
 });
+
+describe("a phone whose secure storage won't work", () => {
+  const broken = async () => {
+    throw new Error("Could not decrypt the value for key hvp.refresh");
+  };
+
+  it("opens signed out when it can't read what it kept, and leaves that for the next start", async () => {
+    const store = memoryStore({ accessToken: "a1", refreshToken: "r1" });
+    jest.spyOn(store, "read").mockImplementationOnce(broken);
+    const tm = createTokenManager({ store, fetchRefresh: jest.fn() });
+    await tm.load();
+    expect(tm.hasSession()).toBe(false);
+    await tm.load();
+    expect(tm.hasSession()).toBe(true);
+  });
+
+  it("lets somebody in who signs in though it can't keep that, and forgets the tokens from before", async () => {
+    const store = memoryStore({ accessToken: "a1", refreshToken: "r1" });
+    jest.spyOn(store, "write").mockImplementation(broken);
+    const tm = createTokenManager({ store, fetchRefresh: jest.fn() });
+    await tm.setTokens({ accessToken: "a2", refreshToken: "r2" });
+    expect([tm.accessToken, tm.refreshToken]).toEqual(["a2", "r2"]);
+    await expect(store.read()).resolves.toEqual({ accessToken: null, refreshToken: null });
+  });
+
+  it("goes on with a renewed sign-in that it can't keep", async () => {
+    const store = memoryStore({ accessToken: "a1", refreshToken: "r1" });
+    jest.spyOn(store, "write").mockImplementation(broken);
+    const tm = createTokenManager({ store, fetchRefresh: jest.fn().mockResolvedValue({ accessToken: "a2", refreshToken: "r2" }) });
+    await tm.load();
+    await expect(tm.refreshOnce()).resolves.toBe("a2");
+    expect(tm.refreshToken).toBe("r2");
+  });
+
+  it("signs somebody out though it can't delete what it kept", async () => {
+    const store = memoryStore({ accessToken: "a1", refreshToken: "r1" });
+    jest.spyOn(store, "clear").mockImplementation(broken);
+    const tm = createTokenManager({ store, fetchRefresh: jest.fn() });
+    await tm.load();
+    await expect(tm.clear()).resolves.toBeUndefined();
+    expect(tm.hasSession()).toBe(false);
+  });
+});

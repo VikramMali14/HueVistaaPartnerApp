@@ -8,11 +8,18 @@ import { join } from "path";
 
 import { getLanguage, setLanguage } from "@/i18n";
 
-const mockPhone = { fonts: true, language: "en" };
+const mockPhone = { fonts: true, language: "en", keys: true };
 jest.mock("expo-font", () => ({ ...jest.requireActual("expo-font"), useFonts: () => [mockPhone.fonts, null] }));
 jest.mock("expo-localization", () => ({ getLocales: () => [{ languageCode: mockPhone.language }] }));
 jest.mock("expo-splash-screen", () => ({ preventAutoHideAsync: jest.fn(async () => true), hideAsync: jest.fn(async () => {}) }));
-jest.mock("expo-secure-store", () => ({ getItemAsync: async () => null, setItemAsync: async () => {}, deleteItemAsync: async () => {} }));
+jest.mock("expo-secure-store", () => ({
+  getItemAsync: async () => {
+    if (!mockPhone.keys) throw new Error("Could not decrypt the value for key hvp.refresh");
+    return null;
+  },
+  setItemAsync: async () => {},
+  deleteItemAsync: async () => {},
+}));
 
 const pages = requireContext(join(__dirname, "../../app"));
 const wait = (ms: number) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)));
@@ -25,6 +32,7 @@ describe("the opening screen", () => {
     jest.mocked(SplashScreen.hideAsync).mockClear();
     mockPhone.fonts = true;
     mockPhone.language = "en";
+    mockPhone.keys = true;
     setLanguage("en");
   });
   afterEach(() => {
@@ -33,6 +41,14 @@ describe("the opening screen", () => {
   });
 
   it("goes as soon as the app knows its fonts, its language and who this is", async () => {
+    render(<ExpoRoot context={pages} location="/" />);
+    await wait(500);
+    expect(SplashScreen.hideAsync).toHaveBeenCalled();
+    expect(screen.getByTestId("welcome-email")).toBeTruthy();
+  });
+
+  it("goes to the first page when the phone can't read the sign-in it kept", async () => {
+    mockPhone.keys = false;
     render(<ExpoRoot context={pages} location="/" />);
     await wait(500);
     expect(SplashScreen.hideAsync).toHaveBeenCalled();
