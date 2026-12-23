@@ -7,7 +7,7 @@ import { fieldErrorOr } from "@/api/errors";
 import { useGuard } from "@/auth/guards";
 import { useSession } from "@/auth/session";
 import { FormScreen } from "@/components/FormScreen";
-import { Banner, Button, TextField, useToast } from "@/components/ui";
+import { Banner, Button, openKeyboard, TextField, useToast } from "@/components/ui";
 import { t } from "@/i18n";
 import { useSubmit } from "@/lib/use-submit";
 import { NAME_MAX, validateName } from "@/lib/validation";
@@ -39,7 +39,7 @@ export default function EditName() {
   const save = () => {
     setTried(true);
     if (key) {
-      field.current?.focus();
+      openKeyboard(field.current);
       return;
     }
     if (unchanged) {

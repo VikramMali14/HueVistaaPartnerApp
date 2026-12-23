@@ -6,7 +6,7 @@ import { StyleSheet, View, type TextInput } from "react-native";
 import { messageFor } from "@/api/errors";
 import { workApi, type SiteBook, type SiteMoneyCategory, type SiteMoneyMode } from "@/api/endpoints/work";
 import { keys } from "@/api/query-keys";
-import { Banner, BigChoice, Button, Card, Chip, ColourScreen, ErrorState, Fact, ListGroup, ListRow, SectionHeader, Skeleton, Text, TextField, useToast } from "@/components/ui";
+import { Banner, BigChoice, Button, Card, Chip, ColourScreen, ErrorState, Fact, ListGroup, ListRow, openKeyboard, SectionHeader, Skeleton, Text, TextField, useToast } from "@/components/ui";
 import { env } from "@/config/env";
 import { CATEGORY_LOOK, MODE_ICON } from "@/features/work/money-look";
 import { useSite } from "@/features/work/use-work";
@@ -175,7 +175,7 @@ function WriteMoney({ siteId }: { siteId: string }) {
     const paise = readRupees(amount);
     if (paise === null) {
       setProblem(t("work.sites.needAmount"));
-      amountField.current?.focus();
+      openKeyboard(amountField.current);
       return;
     }
     void run(async () => {

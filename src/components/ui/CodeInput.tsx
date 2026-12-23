@@ -1,9 +1,10 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { Animated, Keyboard, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Animated, Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { useTheme } from "@/theme";
 
 import { noRing } from "./no-ring";
+import { openKeyboard } from "./open-keyboard";
 import { useReply } from "./Reply";
 import { Text } from "./Text";
 import { useReducedMotion } from "./use-reduced-motion";
@@ -34,13 +35,6 @@ export interface CodeInputProps {
    * turns whatever was typed or pasted into the code.
    */
   alphanumeric?: { clean: (text: string) => string };
-}
-
-/** A field that has the focus already does nothing when it is given it again: it gives it up first. */
-function openKeyboard(field: TextInput | null) {
-  if (!field || (field.isFocused() && Keyboard.isVisible())) return;
-  field.blur();
-  field.focus();
 }
 
 /**

@@ -390,9 +390,15 @@ describe("signing in", () => {
     fireEvent.press(screen.getByTestId("email-submit"));
     expect(screen.getByText("Enter a valid email address.")).toBeTruthy();
     expect(focused()).toEqual(["email-input"]);
-    // The same words again, with the field out of view by now: the cursor brings it back.
+    // The same words again, with the keyboard put away and the field out of view by now. It has the cursor
+    // already, and would do nothing if it were only given it once more.
+    const { isFocused, blur } = (TextInput as unknown as { prototype: Record<"isFocused" | "blur", jest.Mock> }).prototype;
+    isFocused.mockReturnValue(true);
+    blur.mockClear();
     fireEvent.press(screen.getByTestId("email-submit"));
+    expect(blur).toHaveBeenCalledTimes(1);
     expect(focused()).toEqual(["email-input"]);
+    isFocused.mockReset();
     expect(mockAuth.login).not.toHaveBeenCalled();
   });
 

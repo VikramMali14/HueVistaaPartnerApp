@@ -16,6 +16,7 @@ import {
   ErrorState,
   ListGroup,
   ListRow,
+  openKeyboard,
   PictureButton,
   PictureButtons,
   SectionHeader,
@@ -148,7 +149,7 @@ function CardForm({ profile }: { profile: PainterProfile }) {
     setTried(true);
     if (nameWrong || addressWrong) {
       // The button is pinned far below them: the first one to put right comes into view, ready to be typed in.
-      (nameWrong ? nameField : addressField).current?.focus();
+      openKeyboard((nameWrong ? nameField : addressField).current);
       return;
     }
     void saving.run(async () => {

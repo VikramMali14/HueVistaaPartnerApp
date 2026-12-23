@@ -4,7 +4,7 @@ import type { TextInput } from "react-native";
 
 import { authApi } from "@/api/endpoints/auth";
 import { isApiError } from "@/api/errors";
-import { Banner, Button, TextField } from "@/components/ui";
+import { Banner, Button, openKeyboard, TextField } from "@/components/ui";
 import { FormScreen } from "@/components/FormScreen";
 import { deviceToken } from "@/features/auth/device";
 import { authErrorMessage, refusalMessage } from "@/features/auth/errors";
@@ -35,7 +35,7 @@ export default function EmailSignIn() {
     if (invalid) {
       setEmailError(t(invalid));
       // In view, and ready to be put right, however often the button is pressed.
-      emailRef.current?.focus();
+      openKeyboard(emailRef.current);
       return;
     }
     if (!password) return;
