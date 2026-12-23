@@ -71,6 +71,7 @@ const mockAuth = {
   shopEmailCodeResend: jest.fn(),
   switchProfile: jest.fn<Promise<AuthResponse>, [Record<string, unknown>]>(),
   profile: jest.fn<Promise<UserProfile>, []>(),
+  updateProfile: jest.fn<Promise<UserProfile>, [Record<string, unknown>]>(),
   logout: jest.fn(async () => undefined),
 };
 jest.mock("@/api/endpoints/auth", () => ({ authApi: mockAuth }));
@@ -415,6 +416,49 @@ describe("signing in", () => {
 
     await waitFor(() => expect(screen).toHavePathname("/shop"));
     expect(mockAuth.login).toHaveBeenCalledWith({ email: "ramesh@example.com", password: "secret123", deviceToken: "device-1" });
+  });
+
+  // A page that goes with its box still open can leave the keyboard over the next one: seen on Android 16.
+  it("puts the keyboard away once the password is right, not after a wrong one, nor for a code to type next", async () => {
+    const putAway = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => {});
+    mockAuth.login
+      .mockRejectedValueOnce(new ApiError("http", 401, "Bad credentials"))
+      .mockResolvedValueOnce({ emailCodeRequired: true, challengeToken: "challenge-1", emailHint: "r***@example.com" })
+      .mockResolvedValue({ ...TOKENS, user: OWNER });
+    mockAuth.profile.mockResolvedValue(OWNER);
+    renderRouter("./app", { initialUrl: "/email" });
+
+    await waitFor(() => expect(screen.getByTestId("email-input")).toBeTruthy());
+    fireEvent.changeText(screen.getByTestId("email-input"), "ramesh@example.com");
+    fireEvent.changeText(screen.getByTestId("password-input"), "secret123");
+    fireEvent.press(screen.getByTestId("email-submit"));
+    await waitFor(() => expect(screen.getByTestId("email-error")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("email-submit"));
+    await waitFor(() => expect(screen).toHavePathname("/email-code"));
+    expect(putAway).not.toHaveBeenCalled();
+
+    // The arrow back leaves a page with a box open too.
+    fireEvent.press(screen.getByLabelText("Back"));
+    await waitFor(() => expect(screen).toHavePathname("/email"));
+    expect(putAway).toHaveBeenCalledTimes(1);
+    fireEvent.press(screen.getByTestId("email-submit"));
+    await waitFor(() => expect(screen).toHavePathname("/shop"));
+    expect(putAway).toHaveBeenCalledTimes(2);
+    putAway.mockRestore();
+  });
+
+  it("puts the keyboard away with a changed name", async () => {
+    signedIn(OWNER);
+    mockAuth.updateProfile.mockResolvedValue({ ...OWNER, name: "Ramesh K. Sharma" });
+    const putAway = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => {});
+    renderRouter("./app", { initialUrl: "/edit-name" });
+    await waitFor(() => expect(screen.getByDisplayValue(OWNER.name)).toBeTruthy());
+    fireEvent.changeText(screen.getByDisplayValue(OWNER.name), "Ramesh K. Sharma");
+    fireEvent.press(screen.getByText("Save"));
+    await waitFor(() => expect(screen).toHavePathname("/shop"));
+    expect(mockAuth.updateProfile).toHaveBeenCalledWith({ name: "Ramesh K. Sharma" });
+    expect(putAway).toHaveBeenCalled();
+    putAway.mockRestore();
   });
 
   it("opens nothing for a number with no shop or painter behind it, and offers the way to one", async () => {

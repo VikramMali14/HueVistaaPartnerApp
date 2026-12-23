@@ -7,7 +7,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "expo-image";
 import { fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import * as WebBrowser from "expo-web-browser";
-import { Linking, TextInput } from "react-native";
+import { Keyboard, Linking, TextInput } from "react-native";
 
 import type { OwnReviews, PainterProfile } from "@/api/endpoints/painter";
 import { ApiError } from "@/api/errors";
@@ -223,8 +223,11 @@ describe("My card", () => {
     expect(card.getByText("Ravi K. Sharma")).toBeTruthy();
     expect(card.getByText("Vaishali Nagar, Ajmer")).toBeTruthy();
 
+    const putAway = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => {});
     fireEvent.press(screen.getByTestId("card-save"));
     await waitFor(() => expect(screen.getByText("Your card is saved.")).toBeTruthy());
+    expect(putAway).toHaveBeenCalled();
+    putAway.mockRestore();
     // The name is the account's, the address the painter profile's.
     expect(mockAuth.updateProfile).toHaveBeenCalledWith({ name: "Ravi K. Sharma" });
     expect(mockPainter.updateProfile).toHaveBeenCalledWith({ address: "Vaishali Nagar, Ajmer" });

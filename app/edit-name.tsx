@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import type { TextInput } from "react-native";
+import { Keyboard, type TextInput } from "react-native";
 
 import { authApi } from "@/api/endpoints/auth";
 import { fieldErrorOr } from "@/api/errors";
@@ -32,6 +32,7 @@ export default function EditName() {
   const unchanged = Boolean(profile && !profile.namePending && name.trim() === profile.name);
 
   const leave = () => {
+    Keyboard.dismiss();
     if (router.canGoBack()) router.back();
     else router.replace("/");
   };

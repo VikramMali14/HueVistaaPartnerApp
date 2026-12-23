@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
+import { Keyboard, View } from "react-native";
 
 import { Button, TextField } from "@/components/ui";
 import { FormScreen } from "@/components/FormScreen";
@@ -30,6 +30,7 @@ export default function TypeCode() {
       setError(t("painter.typeCode.notOurs"));
       return;
     }
+    Keyboard.dismiss();
     // In its place: back from the board goes to where the code was asked for from.
     router.replace(page);
   };

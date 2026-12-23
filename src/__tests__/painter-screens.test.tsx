@@ -9,7 +9,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import NetInfo, { useNetInfo, type NetInfoState } from "@react-native-community/netinfo";
 import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
-import { AppState, StyleSheet } from "react-native";
+import { AppState, Keyboard, StyleSheet } from "react-native";
 
 import * as WebBrowser from "expo-web-browser";
 
@@ -630,12 +630,16 @@ describe("P3 · Scan", () => {
   it("takes a typed code or a pasted link, and refuses anything else", async () => {
     renderRouter("./app", { initialUrl: "/painter/type-code" });
     await waitFor(() => expect(screen.getByTestId("type-code-field")).toBeTruthy());
+    const putAway = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => {});
     fireEvent.changeText(screen.getByTestId("type-code-field"), "https://example.com/menu");
     fireEvent.press(screen.getByTestId("type-code-check"));
     expect(screen.getByText(/That isn't one of our codes/)).toBeTruthy();
+    expect(putAway).not.toHaveBeenCalled();
     fireEvent.changeText(screen.getByTestId("type-code-field"), ` app.huevista.org/r/${TOKEN} `);
     fireEvent.press(screen.getByTestId("type-code-check"));
     await waitFor(() => expect(screen).toHavePathname(`/painter/claim/${TOKEN}`));
+    expect(putAway).toHaveBeenCalled();
+    putAway.mockRestore();
   });
 });
 

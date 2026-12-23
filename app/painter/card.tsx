@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Linking, View, type TextInput } from "react-native";
+import { Keyboard, Linking, View, type TextInput } from "react-native";
 
 import { authApi } from "@/api/endpoints/auth";
 import { painterApi, type PainterProfile } from "@/api/endpoints/painter";
@@ -170,6 +170,7 @@ function CardForm({ profile }: { profile: PainterProfile }) {
         return;
       }
       toast.show(t("painter.card.saved"), "success");
+      Keyboard.dismiss();
       if (router.canGoBack()) router.back();
       else router.replace("/painter/profile");
     });

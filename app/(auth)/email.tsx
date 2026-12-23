@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import type { TextInput } from "react-native";
+import { Keyboard, type TextInput } from "react-native";
 
 import { authApi } from "@/api/endpoints/auth";
 import { isApiError } from "@/api/errors";
@@ -43,6 +43,9 @@ export default function EmailSignIn() {
       setFormError(null);
       try {
         const response = await authApi.login({ email: email.trim().toLowerCase(), password, deviceToken: await deviceToken() });
+        // The password was right, so the typing is over, unless an emailed code comes next. Left to the page
+        // going, the keyboard now and then stays up over the next one.
+        if (!response.emailCodeRequired) Keyboard.dismiss();
         const outcome = await finish(response);
         if (outcome.kind === "signedIn") buzz.success();
         if (outcome.kind === "refused") {
