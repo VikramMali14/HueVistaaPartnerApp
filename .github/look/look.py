@@ -1340,6 +1340,36 @@ def opening():
 
     step("once-more", once_more)
     notes.append("OPENED AGAIN, signed in: " + " ".join(again_))
+
+    def broken_keys():
+        """The phone can't read the sign-in it kept: the first page opens, and a new sign-in works and is kept."""
+        kept = f"/data/data/{PKG}/shared_prefs/SecureStore.xml"
+        shell(f"am force-stop {PKG}")
+        time.sleep(2.5)
+        shell(f"sed -i 's/;aes&quot;/;xyz\\&quot;/g' {kept}")
+        spoilt = shell(f"grep -o xyz {kept} | wc -l").strip()
+        shell(f"am start -n {PKG}/.MainActivity", timeout=90)
+        t = time.time()
+        there(tid("welcome-email"), 40)
+        notes.append(f"KEYS SPOILT in {spoilt} places: the first page came after about {time.time() - t:.0f} s")
+        shot("keys-spoilt")
+        go("email", settle=1.5)
+        tap(tid("email-input"))
+        shell("input text ramesh@example.com")
+        time.sleep(0.8)
+        shell("input keyevent 66")
+        time.sleep(0.8)
+        shell("input text correcthorse")
+        time.sleep(0.8)
+        tap(tid("email-submit"), wait=0)
+        there(tid("painter-scan"), 40)
+        shell(f"am force-stop {PKG}")
+        time.sleep(2.5)
+        shell(f"am start -n {PKG}/.MainActivity", timeout=90)
+        there(tid("painter-scan"), 40)
+        notes.append("KEYS: signed in again, and still signed in at the next start")
+
+    step("broken-keys", broken_keys)
     for path, name in (("painter/rewards", "rewards"), ("painter/customers", "customers"), ("painter/me", "me"), ("painter/card", "card")):
         step(name, lambda path=path, name=name: go(path, f"last-{name}", settle=3.0))
     big()
