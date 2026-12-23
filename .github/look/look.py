@@ -1107,6 +1107,58 @@ def leaving():
                 step(f"{tag}-{what}", f)
 
 
+def by_next_key():
+    """Signing in by email as people do, over the keyboard's Next key: does the keyboard go when Home comes?"""
+    middle()
+    count = {}
+    for n in range(25):
+        kind = ("plain", "busy", "quick", "moving", "own-key")[n % 5]
+        hindi = n % 2 == 1
+        tag = f"{kind}-{n // 5 + 1}"
+
+        def one():
+            for s in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
+                shell(f"settings put global {s} {1 if kind == 'moving' else 0}")
+            fresh(tag, hindi)
+            go("email", settle=1.5)
+            tap(tid("email-input"))
+            pause = 0.1 if kind == "quick" else 0.8
+            if kind == "busy":
+                shell("for i in 1 2 3 4 5 6; do (timeout 25 sh -c 'while :; do :; done' >/dev/null 2>&1 &); done")
+            shell("input text ramesh@example.com")
+            time.sleep(pause)
+            shell("input keyevent 66")
+            time.sleep(pause)
+            shell("input text correcthorse")
+            time.sleep(pause)
+            was = keys_up()
+            if kind == "own-key":
+                shell("input keyevent 66")
+            else:
+                tap(tid("email-submit"), wait=0)
+            there(tid("painter-scan"), 40)
+            time.sleep(1.5)
+            home = keys_up()
+            if home:
+                shot(f"UP-{tag}-home")
+            # A letter from the computer's keys, with no box to type it in: the script did this, a person can't.
+            shell("input text x")
+            time.sleep(1.0)
+            letter = keys_up()
+            if letter and not home:
+                shot(f"UP-{tag}-after-a-letter")
+            said = ("wasn't up before; " if not was else "") + ("STAYED over Home" if home else "came with the letter" if letter else "gone")
+            count[(kind, said)] = count.get((kind, said), 0) + 1
+            if home or letter:
+                notes.append(f"{tag} {'hi' if hindi else 'en'}: {said}")
+
+        step(tag, one)
+    notes.append("COUNTS " + "; ".join(f"{k}: {v} {c}" for (k, v), c in sorted(count.items())))
+    for s in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
+        shell(f"settings put global {s} 0")
+    big()
+
+
 def replies(some):
     sizes = {
         "a": (("1.0", "narrow", narrow, ("en",)), ("1.3", "least", narrow, ("hi",))),
@@ -1889,6 +1941,9 @@ def main(plan):
         return report()
     if plan == "leave":
         leaving()
+        return report()
+    if plan == "nextkey":
+        by_next_key()
         return report()
     if plan in ("repliesa", "repliesb"):
         replies(plan[-1])
