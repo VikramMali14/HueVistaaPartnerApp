@@ -43,7 +43,7 @@ export const PhoneField = forwardRef<TextInput, PhoneFieldProps>(function PhoneF
   // The keyboard's own key was pressed with digits missing: it says so, until the next digit.
   const [unfinished, setUnfinished] = useState(false);
   const error = given ?? (unfinished ? t("validation.mobile") : null);
-  const reply = useReply(error);
+  const reply = useReply(error, focused);
   const borderColor = error ? colors.dangerText : focused ? colors.accentText : colors.ruleStrong;
 
   return (

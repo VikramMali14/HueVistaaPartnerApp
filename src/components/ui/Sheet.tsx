@@ -81,7 +81,7 @@ export function Sheet({ visible, onClose, title, children, testID }: SheetProps)
             keyboardShouldPersistTaps="handled"
             onLayout={replies.look}
             onContentSizeChange={replies.look}
-            onScrollBeginDrag={replies.forget}
+            onScrollBeginDrag={replies.letGo}
             contentContainerStyle={{ paddingHorizontal: space.gutter, paddingTop: space.md, gap: space.md }}
           >
             {title ? (
@@ -89,7 +89,7 @@ export function Sheet({ visible, onClose, title, children, testID }: SheetProps)
                 {title}
               </Text>
             ) : null}
-            <ReplyPage value={replies.bring}>{children}</ReplyPage>
+            <ReplyPage value={replies.parts}>{children}</ReplyPage>
           </ScrollView>
         </Animated.View>
       </View>

@@ -105,7 +105,7 @@ export function ColourScreen({
           keyboardShouldPersistTaps="handled"
           onLayout={replies.look}
           onContentSizeChange={replies.look}
-          onScrollBeginDrag={replies.forget}
+          onScrollBeginDrag={replies.letGo}
           refreshControl={
             onRefresh ? (
               <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={h.blockOn} colors={[colors.accent]} progressViewOffset={under} />
@@ -164,7 +164,7 @@ export function ColourScreen({
               contentStyle,
             ]}
           >
-            <ReplyPage value={replies.bring}>
+            <ReplyPage value={replies.parts}>
               {overlap ? (
                 <Animated.View entering={reduced ? undefined : FadeInDown.duration(360)} style={{ marginTop: -LAID }}>
                   {overlap}

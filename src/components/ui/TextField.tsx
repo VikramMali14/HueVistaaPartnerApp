@@ -35,7 +35,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
   const { colors, radius } = useTheme();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
-  const reply = useReply(error);
+  const reply = useReply(error, focused);
   const borderColor = error ? colors.dangerText : focused ? colors.accentText : colors.ruleStrong;
   // A revealable field is a password field: hidden until "Show", whatever the caller passed.
   const hidden = (revealable || Boolean(secureTextEntry)) && !revealed;

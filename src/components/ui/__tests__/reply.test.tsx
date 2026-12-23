@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { DeviceEventEmitter, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { Banner, Button, CodeInput, ColourScreen, PhoneField, Reply, Screen, Sheet, TextField } from "..";
@@ -15,8 +15,6 @@ const measured = views.measureInWindow;
 let stands: Record<string, [y: number, height: number]>;
 let room: number;
 let scrolled: number;
-/** The field being typed in: from the top of the page's room on the screen, and its height. */
-let typing: [y: number, height: number] | null;
 const TOP = 80;
 const at = (y: number, height: number) => ({ measureInWindow: (done: (...place: number[]) => void) => done(0, y, 320, height) });
 
@@ -24,8 +22,6 @@ beforeEach(() => {
   room = 300;
   scrolled = 0;
   stands = {};
-  typing = null;
-  jest.spyOn(TextInput.State, "currentlyFocusedInput").mockImplementation((() => (typing ? at(TOP + typing[0], typing[1]) : null)) as never);
   page.scrollTo.mockClear();
   page.getNativeScrollRef.mockImplementation(() => at(TOP, room));
   page.getInnerViewRef.mockImplementation(() => at(TOP - scrolled, 2000));
@@ -46,6 +42,21 @@ const frame = { frame: { x: 0, y: 0, width: 320, height: 640 }, insets: { top: 2
 const show = (ui: React.ReactElement) => render(ui, { wrapper: ({ children }) => <SafeAreaProvider initialMetrics={frame}>{children}</SafeAreaProvider> });
 const still = () => act(async () => new Promise((done) => setTimeout(done, 170)));
 const wentTo = (y: number) => expect(page.scrollTo).toHaveBeenLastCalledWith({ y, animated: true });
+const stayed = () => expect(page.scrollTo).not.toHaveBeenCalled();
+const changes = async () => {
+  fireEvent(screen.UNSAFE_getByType(ScrollView), "contentSizeChange", 320, 900);
+  await still();
+};
+
+/** An email box and what was said about it. The box is "box" and all of the field "all" in `stands`. */
+const signIn = (refused: string | null = null) => (
+  <Screen scroll>
+    <TextField label="Email" />
+    {refused ? <Banner tone="danger" message={refused} testID="refusal" /> : null}
+  </Screen>
+);
+const tapped = () => act(async () => void fireEvent(screen.getByLabelText("Email"), "focus"));
+const keyboard = (up: boolean) => act(async () => void DeviceEventEmitter.emit(up ? "keyboardDidShow" : "keyboardDidHide", { endCoordinates: { screenY: 300 } }));
 
 // "Email or password is wrong" came up under the button on a small phone: pressing "Sign in" did nothing.
 it("brings a refusal under the button into view", async () => {
@@ -181,46 +192,95 @@ it("looks again when the page changes under it, until the page is moved by hand"
 
 // "Save" failed, and the painter taps the next field down: its keyboard changes the page's height.
 it("lets go of a message that would take the field being typed in out of view", async () => {
-  stands.refusal = [40, 90];
-  show(<Screen scroll><Banner tone="danger" message="Couldn't save." testID="refusal" /></Screen>);
+  stands = { refusal: [40, 90], all: [490, 90], box: [520, 56] };
+  show(signIn("Couldn't save."));
   await still();
-  expect(page.scrollTo).not.toHaveBeenCalled();
+  stayed();
 
   // Android has brought the field into view over its keyboard, and the message has gone up out of it.
   scrolled = 400;
   room = 200;
-  typing = [120, 56];
-  const scroller = screen.UNSAFE_getByType(ScrollView);
-  fireEvent(scroller, "layout");
-  await still();
+  await tapped();
+  await changes();
   // The keyboard goes: the page stays where the painter left it.
   room = 300;
-  typing = null;
-  fireEvent(scroller, "layout");
-  await still();
-  expect(page.scrollTo).not.toHaveBeenCalled();
+  await keyboard(false);
+  await changes();
+  stayed();
 });
 
 it("shows the message and the field being typed in when there is room for both", async () => {
-  stands.refusal = [150, 90];
-  show(<Screen scroll><Banner tone="danger" message="Email or password is wrong." testID="refusal" /></Screen>);
+  stands = { refusal: [150, 90], all: [49, 87], box: [80, 56] };
+  show(signIn("Email or password is wrong."));
   await still();
-  expect(page.scrollTo).not.toHaveBeenCalled();
+  stayed();
 
-  // The password, right over the message, is tapped again.
+  // The field, right over the message, is tapped again.
   room = 200;
-  typing = [80, 56];
-  fireEvent(screen.UNSAFE_getByType(ScrollView), "layout");
-  await still();
+  await tapped();
+  await changes();
   wentTo(150 + 90 + 12 - 200);
 });
 
-it("answers a press even when a field was being typed in: the message comes first", async () => {
-  typing = [180, 56];
-  stands.refusal = [340, 90];
-  show(<Screen scroll><Banner tone="danger" message="Email or password is wrong." testID="refusal" /></Screen>);
+it("answers a press even when that takes the field being typed in out of view", async () => {
+  stands = { refusal: [340, 90], all: [69, 87], box: [100, 56] };
+  const { rerender } = show(signIn());
+  await tapped();
+  rerender(signIn("Email or password is wrong."));
   await still();
   wentTo(340 + 90 + 12 - 300);
+
+  // And doesn't take it back when the page changes once more.
+  scrolled = 142;
+  page.scrollTo.mockClear();
+  await changes();
+  stayed();
+});
+
+// A wrong password, the keyboard put away, then the email tapped to put it right: the form gave up its
+// picture for the keyboard, everything moved up, and the email went out at the top of the page.
+it("keeps the field being typed in in view when the page changes round it", async () => {
+  stands = { refusal: [380, 90], all: [180, 87], box: [211, 56] };
+  scrolled = 182;
+  show(signIn("Email or password is wrong."));
+  await still();
+  stayed();
+
+  await tapped();
+  await keyboard(true);
+  room = 180;
+  stands = { refusal: [250, 90], all: [50, 87], box: [81, 56] };
+  scrolled = 172;
+  await changes();
+  // Its label too.
+  wentTo(50 - 12);
+});
+
+it("does so for a field that had the focus all along, when its keyboard comes back", async () => {
+  stands = { all: [50, 87], box: [81, 56] };
+  show(signIn());
+  await tapped();
+  // The page was moved by hand, and the keyboard put away.
+  fireEvent(screen.UNSAFE_getByType(ScrollView), "scrollBeginDrag");
+  scrolled = 160;
+  await changes();
+  await keyboard(false);
+  await changes();
+  stayed();
+
+  await keyboard(true);
+  await changes();
+  wentTo(50 - 12);
+});
+
+it("leaves alone a field that can be seen, to within its edge", async () => {
+  stands = { all: [97, 110], box: [128, 56] };
+  show(signIn());
+  await tapped();
+  // As far as Android scrolls for it: what is typed is in view, the box's edge and its hint aren't.
+  room = 182;
+  await changes();
+  stayed();
 });
 
 it("forgets a message that has gone", async () => {

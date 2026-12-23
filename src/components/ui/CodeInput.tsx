@@ -53,7 +53,7 @@ export const CodeInput = forwardRef<CodeInputHandle, CodeInputProps>(function Co
   const input = useRef<TextInput>(null);
   const [offset] = useState(() => new Animated.Value(0));
   const [focused, setFocused] = useState(false);
-  const reply = useReply(error);
+  const reply = useReply(error, focused);
 
   useImperativeHandle(ref, () => ({
     focus: () => openKeyboard(input.current),

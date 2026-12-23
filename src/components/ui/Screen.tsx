@@ -81,7 +81,7 @@ export function Screen({
         replies.look();
       }}
       onContentSizeChange={replies.look}
-      onScrollBeginDrag={replies.forget}
+      onScrollBeginDrag={replies.letGo}
       onScroll={onOffset ? (e) => onOffset(e.nativeEvent.contentOffset.y) : undefined}
       refreshControl={
         onRefresh ? (
@@ -89,7 +89,7 @@ export function Screen({
         ) : undefined
       }
     >
-      <ReplyPage value={replies.bring}>{children}</ReplyPage>
+      <ReplyPage value={replies.parts}>{children}</ReplyPage>
     </ScrollView>
   ) : (
     <View style={[styles.fill, gutter, contentStyle]}>{children}</View>

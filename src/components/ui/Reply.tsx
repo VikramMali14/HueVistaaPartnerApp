@@ -1,26 +1,34 @@
-import { createContext, useCallback, useContext, useEffect, useRef, type RefObject } from "react";
-import { TextInput, View, type HostInstance, type ScrollView, type ViewProps } from "react-native";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, type RefObject } from "react";
+import { Keyboard, View, type HostInstance, type ScrollView, type ViewProps } from "react-native";
 
 import { useReducedMotion } from "./use-reduced-motion";
 
-/** What came up: the whole of it, and where the part that has to be seen starts (a field's box, under its label). */
-interface Answer {
+/** Something on a page: the whole of it, and where the part that has to be seen starts (a field's box, under its label). */
+interface Part {
   whole: RefObject<View | null>;
   least: RefObject<View | null>;
 }
 
-/** Brings an answer into view, and gives back how to forget it. */
-type Bring = (answer: Answer) => () => void;
+/** What a page that scrolls does for what is on it. Both give back how to let go of it. */
+interface Page {
+  /** Brings into view what came up in answer to a press. */
+  bring: (answer: Part) => () => void;
+  /** Keeps in view the field that is typed in. */
+  follow: (field: Part) => () => void;
+}
 
 /**
  * Round what a page scrolls. A field's error or a refusal can come up under the button or the keyboard, or
  * far above a button pinned to the bottom, and then the button seems to have done nothing: the page brings
  * it into view.
  */
-export const ReplyPage = createContext<Bring | null>(null);
+export const ReplyPage = createContext<Page | null>(null);
 
 /** Room left round what is brought into view. */
 const AIR = 12;
+
+/** Android scrolls until what is typed can be seen, which leaves out the edge of the box round it. */
+const EDGE = 4;
 
 /**
  * How long the page has to hold still first. A form gives up its picture for its fields as the keyboard
@@ -29,12 +37,15 @@ const AIR = 12;
 const STILL = 120;
 
 /**
- * For a page that scrolls: `bring` for its ReplyPage, and the rest for its ScrollView. `top` and `bottom`
+ * For a page that scrolls: `parts` for its ReplyPage, and the rest for its ScrollView. `top` and `bottom`
  * are how much of the ScrollView lies under the phone's own bars, or the app's.
  *
- * As long as the answer is there, the page looks again whenever its layout changes: the keyboard goes and
- * the picture comes back. Once it has been moved by hand it stays where it was put. So it does once another
- * field is typed in that the answer would push out of view: opening the keyboard changes the layout too.
+ * As long as an answer is there, the page looks again whenever its layout changes: the keyboard goes and
+ * the picture comes back. Once it has been moved by hand it stays where it was put.
+ *
+ * A field tapped after the answer comes before it. Opening its keyboard changes the layout too, and what
+ * the form gives up over the field moves it: the page brings it back, and lets go of the answer if that
+ * no longer fits.
  */
 export function useReplies(page: RefObject<ScrollView | null>, { top = 0, bottom = 0 }: { top?: number; bottom?: number } = {}) {
   const reduced = useReducedMotion();
@@ -43,38 +54,75 @@ export function useReplies(page: RefObject<ScrollView | null>, { top = 0, bottom
     now.current = { top, bottom, reduced };
   }, [top, bottom, reduced]);
 
-  const answer = useRef<Answer | null>(null);
+  const answer = useRef<Part | null>(null);
+  const field = useRef<Part | null>(null);
   const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** An answer came and hasn't been looked for yet. Two fields refused at once: the page goes to the first. */
   const taken = useRef(false);
+  /** The field was tapped, or got its keyboard back, after the last answer and the last move by hand. */
+  const tapped = useRef(false);
   useEffect(() => () => clearTimeout(waiting.current), []);
+  useEffect(() => {
+    // A field that had the focus all along says nothing when it is tapped again: only its keyboard comes.
+    const came = Keyboard.addListener("keyboardDidShow", () => {
+      tapped.current = true;
+    });
+    const went = Keyboard.addListener("keyboardDidHide", () => {
+      tapped.current = false;
+    });
+    return () => {
+      came.remove();
+      went.remove();
+    };
+  }, []);
 
   const forget = useCallback(() => {
     answer.current = null;
     taken.current = false;
   }, []);
 
+  const letGo = useCallback(() => {
+    forget();
+    tapped.current = false;
+  }, [forget]);
+
   const look = useCallback(() => {
     clearTimeout(waiting.current);
-    if (!answer.current) return;
+    if (!answer.current && !field.current) return;
     waiting.current = setTimeout(() => {
       const shown = answer.current;
-      // The first look answers the press. After it, what is being typed comes first. (A browser can't say what that is.)
-      const typedIn = taken.current ? null : TextInput.State.currentlyFocusedInput?.();
+      // The first look answers the press. After it, what is being typed comes first.
+      const typedIn = taken.current ? null : field.current;
+      const kept = typedIn !== null && tapped.current;
       taken.current = false;
-      if (!shown) return;
-      void placeFor(page.current, shown, typedIn, now.current).then((place) => {
-        if (!place || answer.current !== shown) return;
-        if (place.hides) forget();
-        else page.current?.scrollTo({ y: place.y, animated: !now.current.reduced });
+      if (!shown && !kept) return;
+      const on = page.current;
+      void Promise.all([placeOf(on?.getNativeScrollRef()), placeOf(contentOf(on)), placesOf(shown), placesOf(typedIn)]).then(([room, content, said, typed]) => {
+        if (!room || !content || room.foot <= room.top) return;
+        const from = room.top + now.current.top;
+        const to = room.foot - now.current.bottom;
+        const go = (by: number) => on?.scrollTo({ y: Math.max(Math.round(room.top - content.top + by), 0), animated: !now.current.reduced });
+
+        // Nothing of the app's own lies over the foot of the page while there is a keyboard under it.
+        if (kept && typed && (typed.least.top < from - EDGE || typed.least.foot > room.foot + EDGE)) {
+          // One taller than all there is to see of the page stays where Android put it: at what is typed.
+          if (typed.least.foot - typed.least.top <= room.foot - from) go(wayTo(typed, from, room.foot));
+          forget();
+          return;
+        }
+        if (!said || answer.current !== shown || (said.least.top >= from && said.whole.foot <= to)) return;
+        const by = wayTo(said, from, to);
+        if (typed && (typed.least.top - by < from || typed.least.foot - by > to)) forget();
+        else go(by);
       });
     }, STILL);
   }, [page, forget]);
 
-  const bring = useCallback<Bring>(
-    (next) => {
+  const bring = useCallback(
+    (next: Part) => {
       if (!taken.current) answer.current = next;
       taken.current = true;
+      tapped.current = false;
       look();
       return () => {
         if (answer.current === next) forget();
@@ -83,20 +131,33 @@ export function useReplies(page: RefObject<ScrollView | null>, { top = 0, bottom
     [look, forget],
   );
 
-  return { bring, look, forget };
+  const follow = useCallback((next: Part) => {
+    field.current = next;
+    tapped.current = true;
+    return () => {
+      if (field.current === next) field.current = null;
+    };
+  }, []);
+
+  const parts = useMemo<Page>(() => ({ bring, follow }), [bring, follow]);
+  return { parts, look, letGo };
 }
 
 /**
  * For what comes up in answer: put `whole` on all of it and, where that has a label over it, `least` on
- * what has to be seen. `said` is what it says: nothing yet, or something new.
+ * what has to be seen. `said` is what it says: nothing yet, or something new. A field says as well whether
+ * it is the one being typed in.
  */
-export function useReply(said: unknown) {
-  const bring = useContext(ReplyPage);
+export function useReply(said: unknown, typedIn = false) {
+  const page = useContext(ReplyPage);
   const whole = useRef<View>(null);
   const least = useRef<View>(null);
   useEffect(() => {
-    if (said && bring) return bring({ whole, least });
-  }, [said, bring]);
+    if (said && page) return page.bring({ whole, least });
+  }, [said, page]);
+  useEffect(() => {
+    if (typedIn && page) return page.follow({ whole, least });
+  }, [typedIn, page]);
   return { whole, least };
 }
 
@@ -117,32 +178,17 @@ const placeOf = (view: HostInstance | View | null | undefined) =>
     else found(null);
   });
 
+async function placesOf(part: Part | null) {
+  const [whole, least] = await Promise.all([placeOf(part?.whole.current), placeOf(part?.least.current ?? part?.whole.current)]);
+  return whole && least ? { whole, least } : null;
+}
+
 /** React Native's own types leave this one out. */
 const contentOf = (page: ScrollView | null) => (page as { getInnerViewRef?: () => HostInstance | null } | null)?.getInnerViewRef?.();
 
-/**
- * How far down to scroll the page for the answer to be in view, and whether that hides the field typed in.
- * Null when the answer is in view already.
- */
-async function placeFor(
-  page: ScrollView | null,
-  { whole, least }: Answer,
-  typedIn: HostInstance | null | undefined,
-  { top, bottom }: { top: number; bottom: number },
-): Promise<{ y: number; hides: boolean } | null> {
-  const [room, content, all, part, field] = await Promise.all(
-    [page?.getNativeScrollRef(), contentOf(page), whole.current, least.current ?? whole.current, typedIn].map(placeOf),
-  );
-  if (!room || !content || !all || !part || room.foot <= room.top) return null;
-  const from = room.top + top;
-  const to = room.foot - bottom;
-  if (part.top >= from && all.foot <= to) return null;
-  const fits = all.foot - all.top + 2 * AIR <= to - from;
-  // Up to where it starts; or down until its foot shows, though never past where it starts.
-  const starts = part.top - AIR - from;
-  const by = all.foot > to ? Math.min(all.foot + AIR - to, starts) : fits ? all.top - AIR - from : starts;
-  return {
-    y: Math.max(Math.round(room.top - content.top + by), 0),
-    hides: Boolean(field && (field.top - by < from || field.foot - by > to)),
-  };
+/** How far the page has to scroll for it: up to where it starts, or down until its foot shows, though never past where it starts. */
+function wayTo({ whole, least }: { whole: Place; least: Place }, from: number, to: number): number {
+  const fits = whole.foot - whole.top + 2 * AIR <= to - from;
+  const starts = least.top - AIR - from;
+  return whole.foot > to ? Math.min(whole.foot + AIR - to, starts) : fits ? whole.top - AIR - from : starts;
 }
