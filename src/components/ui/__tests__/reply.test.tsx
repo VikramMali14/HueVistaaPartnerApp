@@ -273,6 +273,21 @@ it("does so for a field that had the focus all along, when its keyboard comes ba
   wentTo(50 - 12);
 });
 
+it("shows the label of the field being typed in as well, where there is room for both", async () => {
+  stands = { all: [80, 87], box: [111, 56] };
+  scrolled = 100;
+  show(signIn());
+  await tapped();
+  room = 105;
+  await changes();
+  // The box alone: with its label it would fill the page.
+  stayed();
+
+  room = 180;
+  await changes();
+  wentTo(80 - 12);
+});
+
 it("leaves alone a field that can be seen, to within its edge", async () => {
   stands = { all: [97, 110], box: [128, 56] };
   show(signIn());

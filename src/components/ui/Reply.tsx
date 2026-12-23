@@ -103,15 +103,20 @@ export function useReplies(page: RefObject<ScrollView | null>, { top = 0, bottom
         const to = room.foot - now.current.bottom;
         const go = (by: number) => on?.scrollTo({ y: Math.max(Math.round(room.top - content.top + by), 0), animated: !now.current.reduced });
 
-        // Nothing of the app's own lies over the foot of the page while there is a keyboard under it.
-        if (kept && typed && (typed.least.top < from - EDGE || typed.least.foot > room.foot + EDGE)) {
-          // One taller than all there is to see of the page stays where Android put it: at what is typed.
-          if (typed.least.foot - typed.least.top <= room.foot - from) go(wayTo(typed, from, room.foot));
-          forget();
-          return;
+        if (kept && typed) {
+          // Its label and its box; what stands under the box is a hint, or an answer, which comes by itself.
+          // Nothing of the app's own lies over the foot of the page while there is a keyboard under it.
+          const by = wayTo({ whole: { top: typed.whole.top, foot: typed.least.foot }, least: typed.least }, from, room.foot, EDGE);
+          if (by !== 0) {
+            // A box taller than all there is to see of the page stays where Android put it: at what is typed.
+            if (typed.least.foot - typed.least.top <= room.foot - from) go(by);
+            forget();
+            return;
+          }
         }
-        if (!said || answer.current !== shown || (said.least.top >= from && said.whole.foot <= to)) return;
+        if (!said || answer.current !== shown) return;
         const by = wayTo(said, from, to);
+        if (by === 0) return;
         if (typed && (typed.least.top - by < from || typed.least.foot - by > to)) forget();
         else go(by);
       });
@@ -178,7 +183,13 @@ const placeOf = (view: HostInstance | View | null | undefined) =>
     else found(null);
   });
 
-async function placesOf(part: Part | null) {
+/** Where a Part stands on the screen. */
+interface Places {
+  whole: Place;
+  least: Place;
+}
+
+async function placesOf(part: Part | null): Promise<Places | null> {
   const [whole, least] = await Promise.all([placeOf(part?.whole.current), placeOf(part?.least.current ?? part?.whole.current)]);
   return whole && least ? { whole, least } : null;
 }
@@ -186,9 +197,13 @@ async function placesOf(part: Part | null) {
 /** React Native's own types leave this one out. */
 const contentOf = (page: ScrollView | null) => (page as { getInnerViewRef?: () => HostInstance | null } | null)?.getInnerViewRef?.();
 
-/** How far the page has to scroll for it: up to where it starts, or down until its foot shows, though never past where it starts. */
-function wayTo({ whole, least }: { whole: Place; least: Place }, from: number, to: number): number {
-  const fits = whole.foot - whole.top + 2 * AIR <= to - from;
-  const starts = least.top - AIR - from;
-  return whole.foot > to ? Math.min(whole.foot + AIR - to, starts) : fits ? whole.top - AIR - from : starts;
+/**
+ * How far the page has to scroll to show it: all of it, or from where it has to start when there is no room
+ * for more. Nothing when it can be seen already, give or take an `edge`.
+ */
+function wayTo({ whole, least }: Places, from: number, to: number, edge = 0): number {
+  const start = whole.foot - whole.top + 2 * AIR <= to - from ? whole.top : least.top;
+  if (start >= from - edge && whole.foot <= to + edge) return 0;
+  const up = start - AIR - from;
+  return whole.foot > to ? Math.min(whole.foot + AIR - to, up) : up;
 }
