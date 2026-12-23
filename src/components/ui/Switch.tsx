@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Switch as RNSwitch, StyleSheet, View } from "react-native";
+import { Pressable, Switch as RNSwitch, StyleSheet, View } from "react-native";
 
 import { useTheme } from "@/theme";
 
@@ -22,22 +22,25 @@ export interface SwitchProps {
 
 /**
  * A labelled on/off row (docs/02 `Switch`): the label and its note on the left, the switch
- * on the right, green when on. The whole row is one switch to a screen reader.
+ * on the right, green when on. The whole row is one switch to a screen reader. The words turn it as
+ * well: the switch alone is smaller than a thumb.
  */
 export function Switch({ label, note, spoken, lead, value, onValueChange, disabled, testID }: SwitchProps) {
   const { colors, space } = useTheme();
   const tight = useTight();
   return (
     <View style={[styles.row, { gap: space.md }]}>
-      {tight ? null : lead}
-      <View style={[styles.fill, { gap: 2 }]}>
-        <Text variant="painterStrong">{label}</Text>
-        {note ? (
-          <Text variant="small" tone="soft">
-            {note}
-          </Text>
-        ) : null}
-      </View>
+      <Pressable accessible={false} focusable={false} disabled={disabled} onPress={() => onValueChange(!value)} style={[styles.row, styles.fill, { gap: space.md }]}>
+        {tight ? null : lead}
+        <View style={[styles.fill, { gap: 2 }]}>
+          <Text variant="painterStrong">{label}</Text>
+          {note ? (
+            <Text variant="small" tone="soft">
+              {note}
+            </Text>
+          ) : null}
+        </View>
+      </Pressable>
       <RNSwitch
         value={value}
         onValueChange={onValueChange}
