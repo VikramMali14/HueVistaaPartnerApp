@@ -61,12 +61,13 @@ it("brings a refusal under the button into view", async () => {
   wentTo(340 + 90 + 12 - 300);
 });
 
-it("leaves the page alone when the message is in view already, or only informs", async () => {
-  stands = { refusal: [120, 90], note: [900, 90] };
+it("leaves the page alone when the message is in view already, only informs, or was there from the start", async () => {
+  stands = { refusal: [120, 90], note: [900, 90], declined: [1200, 90] };
   show(
     <Screen scroll>
       <Banner tone="danger" message="Try again." testID="refusal" />
       <Banner tone="info" message="Good to know." testID="note" />
+      <Banner tone="danger" reply={false} message="The customer said no." testID="declined" />
     </Screen>,
   );
   await still();

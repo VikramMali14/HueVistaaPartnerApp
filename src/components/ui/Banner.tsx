@@ -24,7 +24,10 @@ export interface BannerProps {
   icon?: IconName;
   /** An action under the message — usually a ghost Button. */
   children?: ReactNode;
-  /** It answers what was just pressed or typed, so the page brings it into view. A failure always does. */
+  /**
+   * It answers what was just pressed or typed, so the page brings it into view. One in the `danger` tone does
+   * unless told not to: say `false` when it stands on the page from the start.
+   */
   reply?: boolean;
   testID?: string;
 }

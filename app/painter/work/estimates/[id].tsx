@@ -117,7 +117,9 @@ function Opened({ e, refetch }: { e: Estimate; refetch: () => Promise<unknown> }
       footer={<Button variant="whatsapp" icon="whatsapp" label={t("work.estimates.sendWhatsApp")} onPress={() => void Linking.openURL(whatsappUrl(message, e.customerPhone))} testID="estimate-whatsapp" />}
     >
       {e.customerAnsweredAt ? (
+        // There from the start, whatever it says: the page opens at its top.
         <Banner
+          reply={false}
           tone={e.status === "ACCEPTED" ? "success" : e.status === "DECLINED" ? "danger" : "info"}
           icon="message"
           title={`${t("work.estimates.customerSaid", { name: e.customerName, date: formatServerDate(e.customerAnsweredAt) })}: ${estimateStatus(e.status)}`}
