@@ -262,7 +262,8 @@ they do (a plan, a certified year). Should Google object, take out **Open the sh
 5. Play Console → **Create app**: name as above, English (India), App, Free. Turn on Play App
    Signing and upload the `.aab` to **Internal testing**.
 6. Fill in App content with the answers above, then the store listing and the pictures.
-7. Install it from the internal test's link on a real phone and try it again.
+7. Uninstall the test APK of step 2 from the phone: it is signed with another key, and Google Play can't
+   install over it. Then install the app from the internal test's link and try it again.
 8. A personal account: open a **closed test** with 12 or more painters for 14 days, then apply for
    production. An organisation account: go straight to production.
 9. Google reviews the app before anybody can install it. It says that can take up to seven days,
