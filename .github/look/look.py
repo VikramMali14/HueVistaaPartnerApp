@@ -1251,7 +1251,7 @@ def opening():
     loops = "for i in 1 2 3 4 5 6; do (timeout 25 sh -c 'while :; do :; done' >/dev/null 2>&1 &); done"
     took = {}
     n = helds = 0
-    end = time.time() + 20 * 60
+    end = time.time() + 7 * 60
 
     def welcome(tag):
         try:
@@ -1282,6 +1282,7 @@ def opening():
         if kind == "busy":
             shell(loops)
         shell(f"pm clear {PKG}")
+        time.sleep(2.5)
         t = time.time()
         shell(f"am start -n {PKG}/.MainActivity", timeout=90)
         shown = ""
@@ -1318,6 +1319,29 @@ def opening():
         welcome(f"{tag}-before")
         step(tag, lambda: one(kind, asks, tag))
     notes.append(f"TOOK {n} starts; " + "; ".join(f"{k}: {' '.join(v)}" for k, v in sorted(took.items())))
+    # Opened again, as every other day: the sign-in, the language and the fonts are on the phone already.
+    step("start-hi", lambda: start("hi-last", True))
+    again_ = []
+
+    def once_more():
+        for _ in range(8):
+            shell(f"am force-stop {PKG}")
+            time.sleep(2.5)
+            shell("logcat -c")
+            t = time.time()
+            shell(f"am start -n {PKG}/.MainActivity", timeout=90)
+            m = None
+            while time.time() - t < 60 and not m:
+                m = re.search(r"Displayed com\.gridstore\.huevistaa\.partner/\S+ (?:for user \d+: )?\+(\w+)", shell("logcat -d -s ActivityTaskManager:I ActivityManager:I", timeout=60))
+                time.sleep(0.7)
+            again_.append(m.group(1) if m else "NEVER")
+        there(tid("painter-scan"), 40)
+        shot("home-hi-last")
+
+    step("once-more", once_more)
+    notes.append("OPENED AGAIN, signed in: " + " ".join(again_))
+    for path, name in (("painter/rewards", "rewards"), ("painter/customers", "customers"), ("painter/me", "me"), ("painter/card", "card")):
+        step(name, lambda path=path, name=name: go(path, f"last-{name}", settle=3.0))
     big()
 
 
