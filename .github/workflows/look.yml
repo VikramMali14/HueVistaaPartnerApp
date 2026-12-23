@@ -1,0 +1,156 @@
+name: Look at it on Android (temporary)
+
+# Builds the app for an emulator, before and after the Hindi text fix, runs it against a stand-in
+# server and photographs it. Taken out again once looked at. With a run's number in
+# .github/look/apks-from, that run's builds are used again and nothing is built.
+on:
+  push:
+    branches: ['claude/adoring-babbage-9pe2i8']
+    paths: ['.github/look/**', '.github/workflows/look.yml']
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: look-follow-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    outputs:
+      from: ${{ steps.p.outputs.from }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: p
+        run: echo "from=$(cat .github/look/apks-from 2>/dev/null | tr -dc '0-9')" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: plan
+    if: needs.plan.outputs.from == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: after, from: '' }
+    env:
+      EXPO_PUBLIC_API_ORIGIN: http://10.0.2.2:8099
+      EXPO_PUBLIC_SITE_ORIGIN: https://huevistaa.com
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - name: Make room on the disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /opt/ghc /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+      - uses: actions/setup-node@v7
+        with: { node-version: '22', cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - name: The app as it was before
+        if: matrix.from != ''
+        run: |
+          git fetch --depth=20 origin ${{ github.ref_name }}
+          git checkout ${{ matrix.from }} -- app src app.json
+      - run: npm ci
+      - name: Without the plugin that fetches a JDK
+        run: sed -i '/^plugins { id("org.gradle.toolchains.foojay-resolver-convention")/d' node_modules/@react-native/gradle-plugin/settings.gradle.kts
+      - name: The Android project
+        run: |
+          npx expo prebuild -p android --no-install --clean
+          sed -i 's/<application /<application android:usesCleartextTraffic="true" /' android/app/src/main/AndroidManifest.xml
+          jvm="-Xmx6g -XX:MaxMetaspaceSize=2g -Dfile.encoding=UTF-8"
+          sed -i "s/^org\.gradle\.jvmargs=.*/org.gradle.jvmargs=$jvm/" android/gradle.properties
+          printf '\nkotlin.compiler.execution.strategy=in-process\n' >> android/gradle.properties
+      - name: Build
+        run: |
+          cd android
+          build() {
+            ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon \
+              -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease 2>&1 | tee ../gradle.log
+            return "${PIPESTATUS[0]}"
+          }
+          build && exit 0
+          why=$(grep -A 12 -E "What went wrong|error:|Exception in" ../gradle.log | head -50 | cut -c1-400)
+          [ -n "$why" ] || why=$(tail -20 ../gradle.log | cut -c1-400)
+          echo "::warning title=gradle ${{ matrix.name }}::$(printf '%s' "$why" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+          sleep 20
+          build
+      - name: Which page library is in it
+        run: |
+          unzip -p android/app/build/outputs/apk/release/app-release.apk lib/x86_64/librnscreens.so > rns.so
+          echo "::notice title=page library::setListener named $(strings -a rns.so | grep -c 'setListener') times, $(stat -c %s rns.so) bytes"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: look-${{ matrix.name }}
+          path: android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 3
+          if-no-files-found: error
+
+  look:
+    name: Look (${{ matrix.name }})
+    needs: [plan, build]
+    if: always() && needs.plan.result == 'success' && (needs.build.result == 'success' || needs.plan.outputs.from != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: repliesa-26, apk: after, run: '', api: 26, image: google_apis, plan: repliesa, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: repliesa-30, apk: after, run: '', api: 30, image: google_apis, plan: repliesa, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: repliesa-34, apk: after, run: '', api: 34, image: google_apis, plan: repliesa, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: repliesa-36, apk: after, run: '', api: 36, image: google_apis, plan: repliesa, buttons: 3, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: repliesb-26, apk: after, run: '', api: 26, image: google_apis, plan: repliesb, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: repliesb-30, apk: after, run: '', api: 30, image: google_apis, plan: repliesb, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: repliesb-34, apk: after, run: '', api: 34, image: google_apis, plan: repliesb, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: repliesb-36, apk: after, run: '', api: 36, image: google_apis, plan: repliesb, buttons: 3, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: typed-26, apk: after, run: '', api: 26, image: google_apis, plan: typed, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: typed-30, apk: after, run: '', api: 30, image: google_apis, plan: typed, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: typed-34, apk: after, run: '', api: 34, image: google_apis, plan: typed, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: typed-36, apk: after, run: '', api: 36, image: google_apis, plan: typed, buttons: 3, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+    env:
+      ROW: ${{ matrix.name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: The app
+        run: gh run download ${{ matrix.run || needs.plan.outputs.from || github.run_id }} -R "$GITHUB_REPOSITORY" -n look-${{ matrix.apk }}
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - name: An emulator
+        run: |
+          trap 'echo "::error title=emulator ${{ matrix.name }}::line $LINENO: $(tail -n 25 emulator.log 2>/dev/null | cut -c1-200 | tr "\n" " ")"' ERR
+          export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /opt/ghc /usr/share/swift /opt/hostedtoolcache/CodeQL
+          bin="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image="system-images;android-${{ matrix.api }};${{ matrix.image }};x86_64"
+          (yes || true) | "$bin/sdkmanager" --install emulator platform-tools "$image" > sdk.log 2>&1 || tail -20 sdk.log
+          echo no | "$bin/avdmanager" create avd -n look -k "$image" -d pixel_5 --force > avd.log 2>&1
+          echo "hw.keyboard=no" >> "$ANDROID_AVD_HOME/look.avd/config.ini"
+          (nohup "$ANDROID_HOME/emulator/emulator" -avd look -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect ${{ matrix.hard }} > emulator.log 2>&1 &)
+          export PATH="$PATH:$ANDROID_HOME/platform-tools"
+          timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put secure show_ime_with_hard_keyboard 1
+          adb install -r app-release.apk
+      - name: Look
+        run: |
+          export PATH="$PATH:$ANDROID_HOME/platform-tools"
+          case ${{ matrix.plan }} in codes|storm) python3 .github/keys/answers.py;; esac
+          (nohup node .github/look/server.mjs 8099 > server.log 2>&1 &)
+          if [ "${{ matrix.buttons }}" = 3 ]; then adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 4; fi
+          sleep 1
+          case ${{ matrix.plan }} in codes|storm) timeout 1500 python3 .github/keys/keys.py ${{ matrix.plan }} || echo "::error::keys.py ended early"; exit 0;; esac
+          timeout 1500 python3 .github/look/look.py ${{ matrix.plan }} || echo "::error::look.py ended early"
+      - name: Keep the pictures
+        if: always()
+        run: |
+          python3 -m pip install --quiet --break-system-packages pillow 2>/dev/null || pip install --quiet pillow
+          python3 .github/look/keep.py ${{ matrix.name }}
