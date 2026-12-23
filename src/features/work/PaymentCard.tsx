@@ -2,7 +2,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import type { CommissionPayment } from "@/api/endpoints/work";
-import { Banner, BigChoice, Button, Card, IconTile, Pill, Text, TextField, type IconName } from "@/components/ui";
+import { Banner, BigChoice, Button, Card, IconTile, Pill, Text, TextField, useRoomy, type IconName } from "@/components/ui";
 import { t, type MessageKey } from "@/i18n";
 import { formatDate } from "@/lib/dates";
 import { formatRupees } from "@/lib/money";
@@ -42,12 +42,19 @@ export function PaymentCard({
   const open = !p.undoneAt && p.painterStatus !== "RECEIVED";
   const disputed = p.painterStatus === "NOT_RECEIVED" && !p.undoneAt;
   const notes = p.notes ?? [];
+  // Beside the amount; under it where there is little room, or the amount would be broken in two.
+  const roomy = useRoomy();
+  const answer = p.undoneAt ? null : p.painterStatus === "RECEIVED" ? (
+    <Pill label={t("work.shops.gotIt")} tone="success" icon="check" />
+  ) : p.painterStatus === "NOT_RECEIVED" ? (
+    <Pill label={t("work.shops.notArrived")} tone="danger" icon="x" />
+  ) : null;
 
   return (
     <Card testID={`payment-${p.id}`} lit={open && !disputed} style={{ gap: space.sm }}>
       <View style={[styles.row, { gap: space.sm }]}>
         <IconTile icon={MODE[p.mode].icon} hue="shops" size={46} />
-        <View style={styles.fill}>
+        <View style={styles.fill} testID="payment-words">
           <Text variant="title2" style={p.undoneAt ? styles.struck : null}>
             {formatRupees(p.amountPaise)}
           </Text>
@@ -59,16 +66,9 @@ export function PaymentCard({
               {t("work.shops.utr", { ref: p.reference })}
             </Text>
           ) : null}
+          {!roomy && answer ? <View style={styles.under}>{answer}</View> : null}
         </View>
-        {p.undoneAt ? null : p.painterStatus === "RECEIVED" ? (
-          <View>
-            <Pill label={t("work.shops.gotIt")} tone="success" icon="check" />
-          </View>
-        ) : p.painterStatus === "NOT_RECEIVED" ? (
-          <View>
-            <Pill label={t("work.shops.notArrived")} tone="danger" icon="x" />
-          </View>
-        ) : null}
+        {roomy && answer ? <View>{answer}</View> : null}
       </View>
       {p.note ? <Text variant="small">{p.note}</Text> : null}
       {p.undoneAt ? (
@@ -164,6 +164,7 @@ export function PaymentCard({
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center" },
   fill: { flex: 1 },
+  under: { alignItems: "flex-start", marginTop: 4 },
   struck: { textDecorationLine: "line-through" },
   note: { paddingHorizontal: 13, paddingVertical: 9, maxWidth: "90%", gap: 2 },
 });

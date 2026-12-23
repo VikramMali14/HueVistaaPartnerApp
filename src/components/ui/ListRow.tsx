@@ -8,11 +8,14 @@ import { IconTile } from "./IconTile";
 import { Text, type TextTone } from "./Text";
 import { useRoomy } from "./use-roomy";
 
+/** A value longer than an amount or a word: "₹800 advance to work off". */
+const LONG_VALUE = 12;
+
 export interface ListRowProps {
   title: string;
   /** A second line under the title. */
   detail?: string;
-  /** On the right, before the chevron: "Verified", "English", "₹1,500". */
+  /** On the right, before the chevron: "Verified", "English", "₹1,500". A long one, with little room, goes under the words. */
   value?: string;
   /** The value's colour. One with a colour is set heavier: an amount, a state worth seeing. */
   valueTone?: TextTone;
@@ -39,7 +42,7 @@ export interface ListRowProps {
 export function ListRow({ title, detail, value, valueTone, tag, icon, hue = "plain", lead, onPress, onLongPress, tone = "default", busy = false, spoken, testID }: ListRowProps) {
   const { colors, radius, space } = useTheme();
   const danger = tone === "danger";
-  const under = !useRoomy() && Boolean(value && tag);
+  const under = !useRoomy() && Boolean(value && (tag || value.length > LONG_VALUE));
   const side =
     value || tag ? (
       <View style={under ? styles.under : styles.side}>

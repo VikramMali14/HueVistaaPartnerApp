@@ -7,15 +7,20 @@ import { Pill } from "../Pill";
 const phone = Dimensions.get("window");
 afterEach(() => Dimensions.set({ window: phone }));
 
+/** The box a text stands in. */
+function boxAround(text: string) {
+  let box = screen.getByText(text).parent;
+  while (box && (box.type as unknown) !== "View") box = box.parent;
+  return StyleSheet.flatten(box?.props.style as object) as { flexDirection?: string; maxWidth?: string };
+}
+
 /** The amount's own box: a line under the name, or a column beside it. */
 async function amountBox(width: number, fontScale: number, tag = true) {
   Dimensions.set({ window: { ...phone, width, fontScale } });
   await render(
     <ListRow title="Anita Sharma" detail="Estimate no. 12" value="₹62,400" valueTone="default" tag={tag ? <Pill label="Waiting" tone="warning" /> : undefined} />,
   );
-  let box = screen.getByText("₹62,400").parent;
-  while (box && (box.type as unknown) !== "View") box = box.parent;
-  return StyleSheet.flatten(box?.props.style as object) as { flexDirection?: string; maxWidth?: string };
+  return boxAround("₹62,400");
 }
 
 describe("a row with an amount and a state", () => {
@@ -35,5 +40,14 @@ describe("a row with an amount and a state", () => {
 
   it("keeps an amount alone beside the name on any phone", async () => {
     expect((await amountBox(320, 1, false)).maxWidth).toBe("50%");
+  });
+
+  it.each([
+    ["beside the name on most phones", 360, "50%"],
+    ["under it on a small one", 320, undefined],
+  ])("has a longer line about the amount %s", async (_, width, maxWidth) => {
+    Dimensions.set({ window: { ...phone, width, fontScale: 1 } });
+    await render(<ListRow title="Raju Meena" value="₹800 advance to work off" valueTone="sun" />);
+    expect(boxAround("₹800 advance to work off").maxWidth).toBe(maxWidth);
   });
 });

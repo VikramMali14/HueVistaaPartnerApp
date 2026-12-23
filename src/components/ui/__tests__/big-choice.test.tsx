@@ -23,3 +23,15 @@ it.each([
 ])("%s on a screen %d wide, text at %d: %d", async (label, width, fontScale, size) => {
   expect(await letters(label, width, fontScale)).toBe(size);
 });
+
+// The largest text on a small phone: a word shrinks to its line, and is never broken into two.
+it.each([
+  ["Accepted", 1, true],
+  ["हाज़िर", 1, true],
+  ["Didn't arrive", 2, false],
+  ["Send a claim", 2, false],
+])("%s takes %d line(s), shrunk to fit: %s", async (label, lines, shrinks) => {
+  await render(<BigChoice icon="check" tone="success" label={label} onPress={() => undefined} />);
+  const { numberOfLines, adjustsFontSizeToFit } = screen.getByText(label).props as { numberOfLines: number; adjustsFontSizeToFit?: boolean };
+  expect([numberOfLines, Boolean(adjustsFontSizeToFit)]).toEqual([lines, shrinks]);
+});

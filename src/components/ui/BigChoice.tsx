@@ -44,6 +44,8 @@ export function BigChoice({ icon, label, tone, selected = false, onPress, disabl
   const look = LOOK[tone];
   const ink = colors[selected ? look.on : look.ink];
   const smaller = !useRoomy() && label.split(" ").some((word) => word.length >= LONG_WORD);
+  // One word shrinks to its line, whatever the phone's text size: it is never broken into two.
+  const oneWord = !label.includes(" ");
   return (
     <Pressable
       onPress={onPress}
@@ -55,7 +57,15 @@ export function BigChoice({ icon, label, tone, selected = false, onPress, disabl
       testID={testID}
     >
       <View style={styles.picture}>{busy ? <ActivityIndicator size="small" color={ink} /> : <Icon name={icon} size={26} color={ink} />}</View>
-      <Text variant="smallStrong" align="center" color={ink} maxFontSizeMultiplier={1.4} numberOfLines={2} style={smaller ? styles.smaller : undefined}>
+      <Text
+        variant="smallStrong"
+        align="center"
+        color={ink}
+        maxFontSizeMultiplier={1.4}
+        numberOfLines={oneWord ? 1 : 2}
+        adjustsFontSizeToFit={oneWord}
+        style={smaller ? styles.smaller : undefined}
+      >
         {label}
       </Text>
     </Pressable>
