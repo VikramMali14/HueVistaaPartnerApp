@@ -176,7 +176,9 @@ build stops if the finished app asks a phone for something the Data safety form 
   website.
 - Asking for certification, answering a customer's request for a quote, and the writing half of a
   painter's own books. They are on the painter website too.
-- Notifications: a staff member's price question, an ask for leave, a painter's claim.
+- Notifications: points from a customer's purchase, a voucher sent or refused, a staff member's ask, a
+  painter's claim. The server already sends them to a phone that registered (`POST /api/me/push-tokens`).
+  The app needs `expo-notifications` and a Firebase project for it, and the Data safety answers change.
 - Adding staff, and checking claims and painter sales, in the app. Both are on the website for now.
 - The board links (`huevistaa.com/r/…`) opening this app for painters. That needs the website's
   `assetlinks.json` to name this app too.
