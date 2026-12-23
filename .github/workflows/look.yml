@@ -97,13 +97,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: old-strict-26-a, apk: after, run: '51141758481', api: 26, image: google_apis, plan: strict, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: old-strict-26-b, apk: after, run: '51141758481', api: 26, image: google_apis, plan: strict, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: old-strict-30, apk: after, run: '51141758481', api: 30, image: google_apis, plan: strict, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: old-strict-34, apk: after, run: '51141758481', api: 34, image: google_apis, plan: strict, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: old-strict-36, apk: after, run: '51141758481', api: 36, image: google_apis, plan: strict, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: old-storm-26, apk: after, run: '51141758481', api: 26, image: google_apis, plan: storm, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: old-storm-34, apk: after, run: '51141758481', api: 34, image: google_apis, plan: storm, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: old-remade-26, apk: after, run: '51141758481', api: 26, image: google_apis, plan: remade, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: old-remade-33, apk: after, run: '51141758481', api: 33, image: google_apis, plan: remade, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: old-remade-36, apk: after, run: '51141758481', api: 36, image: google_apis, plan: remade, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
     env:
       ROW: ${{ matrix.name }}
       GH_TOKEN: ${{ github.token }}
@@ -157,18 +153,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: new-strict-26-a, apk: after, run: '', api: 26, image: google_apis, plan: strict, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: new-strict-26-b, apk: after, run: '', api: 26, image: google_apis, plan: strict, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: new-strict-30, apk: after, run: '', api: 30, image: google_apis, plan: strict, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: new-strict-34, apk: after, run: '', api: 34, image: google_apis, plan: strict, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: new-strict-36, apk: after, run: '', api: 36, image: google_apis, plan: strict, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: new-storm-26, apk: after, run: '', api: 26, image: google_apis, plan: storm, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: new-storm-34, apk: after, run: '', api: 34, image: google_apis, plan: storm, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: new-remade-26-a, apk: after, run: '', api: 26, image: google_apis, plan: remade, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: new-remade-26-b, apk: after, run: '', api: 26, image: google_apis, plan: remade, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: new-remade-30, apk: after, run: '', api: 30, image: google_apis, plan: remade, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: new-remade-33, apk: after, run: '', api: 33, image: google_apis, plan: remade, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: new-remade-36, apk: after, run: '', api: 36, image: google_apis, plan: remade, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
           - { name: store-36, apk: after, run: '', api: 36, image: google_apis, plan: store, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
           - { name: words-26, apk: after, run: '', api: 26, image: google_apis, plan: words, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: words-30, apk: after, run: '', api: 30, image: google_apis, plan: words, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
           - { name: words-36, apk: after, run: '', api: 36, image: google_apis, plan: words, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: doing-30, apk: after, run: '', api: 30, image: google_apis, plan: doing, buttons: 3, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
-          - { name: photos-36, apk: after, run: '', api: 36, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: rest-34, apk: after, run: '', api: 34, image: google_apis, plan: rest, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: photos-30, apk: after, run: '', api: 30, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
+          - { name: photos-26, apk: after, run: '', api: 26, image: google_apis, plan: photos, buttons: 0, hard: '-memory 4096 -cores 4 -camera-back emulated -camera-front emulated' }
     env:
       ROW: ${{ matrix.name }}
       GH_TOKEN: ${{ github.token }}

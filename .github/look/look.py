@@ -459,6 +459,59 @@ def storm(minutes, strict):
     print("##### TOTAL " + notes[-1], flush=True)
 
 
+def remade(minutes):
+    """Pages opened one after another while the phone's text size is changed, which makes the app's page anew with the
+    app alive; memory the app has given back is overwritten at once, so whatever still uses it stops the app there."""
+    import random
+    chance = random.Random(os.environ.get("ROW", "x"))
+    run("adb", "root")
+    time.sleep(3)
+    run("adb", "wait-for-device")
+    shell("settings put global hide_error_dialogs 1")
+    run("adb", "logcat", "-G", "8M")
+    step("start", lambda: start("remade", True))
+    shell(f"am force-stop {PKG}")
+    shell(f"setprop wrap.{PKG} LIBC_DEBUG_MALLOC_OPTIONS=fill_on_free")
+    print("##### CHECK: the setting is " + shell(f"getprop wrap.{PKG}").strip(), flush=True)
+    shell("rm -f /data/tombstones/*")
+    shell("logcat -b crash -c")
+    end = time.time() + minutes * 60
+    starts = opened = sizes = stops = on = 0
+    while time.time() < end and stops < 12:
+        starts += 1
+        shell(f"am force-stop {PKG}")
+        shell("logcat -b main -b system -c")
+        shell("settings put system font_scale 1.0")
+        shell(f"am start -W -n {PKG}/.MainActivity")
+        time.sleep(3.5)
+        pid, at = process(), "the start"
+        on += shell(f"grep -c libc_malloc_debug /proc/{pid}/maps").strip() not in ("", "0")
+        for path, name in chance.sample(LAUNCH, 7):
+            if crashed():
+                break
+            if chance.random() < 0.6:
+                size = chance.choice(["1.0", "1.15", "1.3"])
+                shell(f"settings put system font_scale {size}")
+                sizes += 1
+                at = f"text size {size}"
+                time.sleep(chance.choice([0.1, 0.5, 1.5]))
+                if crashed():
+                    break
+            shell(f"am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'huevistaapartner://{path}' {PKG}")
+            time.sleep(chance.uniform(0.4, 1.2))
+            opened += 1
+            at = f"{name} after {at}"[:200]
+        now = process()
+        if crashed() or now != pid:
+            stops += 1
+            time.sleep(1.5)
+            stopped(stops, f"{at}, start {starts}", pid, now)
+    shot("remade-last")
+    shell("settings put system font_scale 1.0")
+    notes.append(f"remade: the memory check was on in {on} of {starts} starts; {opened} pages opened, text size set {sizes} times, {stops} stops")
+    print("##### TOTAL " + notes[-1], flush=True)
+
+
 def small():
     """An old, short phone: 720 by 1280."""
     shell("wm size 720x1280")
@@ -1329,6 +1382,9 @@ def main(plan):
         step("texted", lambda: texted("en-code", False))
         return report()
     server("launch=1&books=0&photo=1&listed=1&certified=1&empty=0&store=0")
+    if plan == "remade":
+        remade(12)
+        return report()
     if plan in ("storm", "strict"):
         storm(17, plan == "strict")
         return report()
