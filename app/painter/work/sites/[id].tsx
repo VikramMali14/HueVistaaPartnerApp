@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
-import { useState, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { useRef, useState, type ReactNode } from "react";
+import { StyleSheet, View, type TextInput } from "react-native";
 
 import { messageFor } from "@/api/errors";
 import { workApi, type SiteBook, type SiteMoneyCategory, type SiteMoneyMode } from "@/api/endpoints/work";
@@ -151,6 +151,7 @@ function WriteMoney({ siteId }: { siteId: string }) {
   const [note, setNote] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const amountField = useRef<TextInput>(null);
   const { busy, run } = useSubmit();
 
   const choose = (next: Way) => {
@@ -174,6 +175,7 @@ function WriteMoney({ siteId }: { siteId: string }) {
     const paise = readRupees(amount);
     if (paise === null) {
       setProblem(t("work.sites.needAmount"));
+      amountField.current?.focus();
       return;
     }
     void run(async () => {
@@ -202,6 +204,7 @@ function WriteMoney({ siteId }: { siteId: string }) {
       {way ? (
         <>
           <TextField
+            ref={amountField}
             label={t("work.sites.amount")}
             prefix="₹"
             large

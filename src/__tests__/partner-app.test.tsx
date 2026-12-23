@@ -7,7 +7,7 @@
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
-import { AppState, Keyboard } from "react-native";
+import { AppState, Keyboard, TextInput } from "react-native";
 
 import type {
   AttendanceCorrection,
@@ -28,6 +28,14 @@ import { queryClient } from "@/api/query-client";
 import type { AuthResponse, UserProfile } from "@/api/types";
 import { setLanguage } from "@/i18n";
 import { addDays, dayFromToday, shortDay } from "@/features/shop/words";
+
+/** The fields given the cursor since the last look, by their test ids. */
+const focused = () => {
+  const { focus } = (TextInput as unknown as { prototype: { focus: jest.Mock } }).prototype;
+  const fields = focus.mock.contexts.map((field) => (field as { props: { testID?: string } }).props.testID);
+  focus.mockClear();
+  return fields;
+};
 
 const mockSecure: Record<string, string> = {};
 jest.mock("expo-secure-store", () => ({
@@ -371,6 +379,21 @@ describe("signing in", () => {
     await waitFor(() => expect(screen).toHavePathname("/shop"));
     expect(mockAuth.shopEmailCode).toHaveBeenCalledWith({ challengeToken: "challenge-1", code: "654321" });
     expect(mockSecure["hvp.device"]).toBe("device-1");
+  });
+
+  it("asks nobody with an email that can't be one, and puts the cursor in it each time", async () => {
+    renderRouter("./app", { initialUrl: "/email" });
+    await waitFor(() => expect(screen.getByTestId("email-input")).toBeTruthy());
+    fireEvent.changeText(screen.getByTestId("email-input"), "ramesh@");
+    fireEvent.changeText(screen.getByTestId("password-input"), "secret123");
+    focused();
+    fireEvent.press(screen.getByTestId("email-submit"));
+    expect(screen.getByText("Enter a valid email address.")).toBeTruthy();
+    expect(focused()).toEqual(["email-input"]);
+    // The same words again, with the field out of view by now: the cursor brings it back.
+    fireEvent.press(screen.getByTestId("email-submit"));
+    expect(focused()).toEqual(["email-input"]);
+    expect(mockAuth.login).not.toHaveBeenCalled();
   });
 
   it("sends the trusted phone's token with every sign-in after", async () => {

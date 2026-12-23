@@ -75,7 +75,8 @@ In `src/components/`:
   else, like the button that comes up once a PIN code is found. They can come up behind the keyboard, or
   far above a button pinned to the bottom, and then the button would seem to do nothing. The page looks
   again when its layout changes, and stays where it is once it has been moved by hand, or once another
-  field is being typed in that would go out of view.
+  field is being typed in that would go out of view. A field that turns a press down before anything is
+  sent also gets the cursor: pressed again, it would say the same words, and nothing would move.
 - **What fails in an open `Sheet` is said in the sheet**, in a danger `Banner` over its button. The short
   messages of `useToast()` come at the top of the page, under a sheet and its shade: use them once the
   sheet has gone.

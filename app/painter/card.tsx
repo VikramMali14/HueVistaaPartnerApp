@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import { Linking, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Linking, View, type TextInput } from "react-native";
 
 import { authApi } from "@/api/endpoints/auth";
 import { painterApi, type PainterProfile } from "@/api/endpoints/painter";
@@ -79,6 +79,8 @@ function CardForm({ profile }: { profile: PainterProfile }) {
   const [photoProblem, setPhotoProblem] = useState<string | null>(null);
   const [cameraOff, setCameraOff] = useState(false);
   const [sending, setSending] = useState<"camera" | "phone" | null>(null);
+  const nameField = useRef<TextInput>(null);
+  const addressField = useRef<TextInput>(null);
   const saving = useSubmit();
 
   const nameChanged = name.trim() !== savedName;
@@ -144,7 +146,11 @@ function CardForm({ profile }: { profile: PainterProfile }) {
 
   const save = () => {
     setTried(true);
-    if (nameWrong || addressWrong) return;
+    if (nameWrong || addressWrong) {
+      // The button is pinned far below them: the first one to put right comes into view, ready to be typed in.
+      (nameWrong ? nameField : addressField).current?.focus();
+      return;
+    }
     void saving.run(async () => {
       setError(null);
       setNameRefused(null);
@@ -207,6 +213,7 @@ function CardForm({ profile }: { profile: PainterProfile }) {
       </View>
 
       <TextField
+        ref={nameField}
         label={t("painter.card.name")}
         placeholder={t("painter.card.namePlaceholder")}
         icon="user"
@@ -224,6 +231,7 @@ function CardForm({ profile }: { profile: PainterProfile }) {
       />
 
       <TextField
+        ref={addressField}
         label={t("painter.card.address")}
         placeholder={t("painter.card.addressPlaceholder")}
         hint={t("painter.card.addressHint")}

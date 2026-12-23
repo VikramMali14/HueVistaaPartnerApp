@@ -1,5 +1,6 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import type { TextInput } from "react-native";
 
 import { authApi } from "@/api/endpoints/auth";
 import { fieldErrorOr } from "@/api/errors";
@@ -22,6 +23,7 @@ export default function EditName() {
   const [tried, setTried] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErr, setFieldErr] = useState<string | null>(null);
+  const field = useRef<TextInput>(null);
   const { busy, run } = useSubmit();
   const blocked = useGuard(() => true);
   if (blocked) return blocked;
@@ -36,7 +38,10 @@ export default function EditName() {
 
   const save = () => {
     setTried(true);
-    if (key) return;
+    if (key) {
+      field.current?.focus();
+      return;
+    }
     if (unchanged) {
       leave();
       return;
@@ -49,9 +54,9 @@ export default function EditName() {
         toast.show(t("editName.saved"), "success");
         leave();
       } catch (err) {
-        const { field, message } = fieldErrorOr(err, "name");
-        if (field) setFieldErr(field);
-        else setError(message);
+        const refused = fieldErrorOr(err, "name");
+        if (refused.field) setFieldErr(refused.field);
+        else setError(refused.message);
       }
     });
   };
@@ -65,6 +70,7 @@ export default function EditName() {
       footer={<Button label={t("common.save")} onPress={save} loading={busy} />}
     >
       <TextField
+        ref={field}
         label={t("fields.name")}
         icon="user"
         value={name}

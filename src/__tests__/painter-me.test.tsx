@@ -7,13 +7,21 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "expo-image";
 import { fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import * as WebBrowser from "expo-web-browser";
-import { Linking } from "react-native";
+import { Linking, TextInput } from "react-native";
 
 import type { OwnReviews, PainterProfile } from "@/api/endpoints/painter";
 import { ApiError } from "@/api/errors";
 import { queryClient } from "@/api/query-client";
 import type { UserProfile } from "@/api/types";
 import * as env from "@/config/env";
+
+/** The fields given the cursor since the last look, by their test ids. */
+const focused = () => {
+  const { focus } = (TextInput as unknown as { prototype: { focus: jest.Mock } }).prototype;
+  const fields = focus.mock.contexts.map((field) => (field as { props: { testID?: string } }).props.testID);
+  focus.mockClear();
+  return fields;
+};
 
 const mockSecure: Record<string, string> = {};
 jest.mock("expo-secure-store", () => ({
@@ -239,9 +247,18 @@ describe("My card", () => {
     await waitFor(() => expect(screen.getByTestId("card-name")).toBeTruthy());
     fireEvent.changeText(screen.getByTestId("card-name"), "R");
     fireEvent.changeText(screen.getByTestId("card-address"), "Aj");
+    focused();
     fireEvent.press(screen.getByTestId("card-save"));
     expect(screen.getByText("Your name needs at least two letters.")).toBeTruthy();
     expect(screen.getByText("Write your area and town.")).toBeTruthy();
+    // The button is pinned far below the fields, and nothing new is said the second time: the first one
+    // to put right gets the cursor, which brings it into view.
+    expect(focused()).toEqual(["card-name"]);
+    fireEvent.press(screen.getByTestId("card-save"));
+    expect(focused()).toEqual(["card-name"]);
+    fireEvent.changeText(screen.getByTestId("card-name"), "Ramesh");
+    fireEvent.press(screen.getByTestId("card-save"));
+    expect(focused()).toEqual(["card-address"]);
     expect(mockAuth.updateProfile).not.toHaveBeenCalled();
     expect(mockPainter.updateProfile).not.toHaveBeenCalled();
   });

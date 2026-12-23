@@ -23,6 +23,7 @@ export default function EmailSignIn() {
   const router = useRouter();
   const finish = useFinishSignIn();
   const { busy, run } = useSubmit();
+  const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -33,6 +34,8 @@ export default function EmailSignIn() {
     const invalid = validateEmail(email);
     if (invalid) {
       setEmailError(t(invalid));
+      // In view, and ready to be put right, however often the button is pressed.
+      emailRef.current?.focus();
       return;
     }
     if (!password) return;
@@ -63,6 +66,7 @@ export default function EmailSignIn() {
       footerMore={<Button variant="ghost" label={t("auth.email.useMobile")} onPress={() => router.replace("/phone")} testID="email-use-mobile" />}
     >
       <TextField
+        ref={emailRef}
         label={t("fields.email")}
         value={email}
         onChangeText={(next) => {

@@ -8,7 +8,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import { openBrowserAsync } from "expo-web-browser";
-import { Linking } from "react-native";
+import { Linking, TextInput } from "react-native";
 
 import type { CommissionKhata, CrewRegister, CrewWages, Estimate, EstimateList, PainterCommission, SiteBook, SiteList } from "@/api/endpoints/work";
 import { ApiError } from "@/api/errors";
@@ -16,6 +16,14 @@ import { queryClient } from "@/api/query-client";
 import type { UserProfile } from "@/api/types";
 import { todayInIndia } from "@/features/work/words";
 import { addDays, formatDay } from "@/lib/dates";
+
+/** The fields given the cursor since the last look, by their test ids. */
+const focused = () => {
+  const { focus } = (TextInput as unknown as { prototype: { focus: jest.Mock } }).prototype;
+  const fields = focus.mock.contexts.map((field) => (field as { props: { testID?: string } }).props.testID);
+  focus.mockClear();
+  return fields;
+};
 
 const mockSecure: Record<string, string> = {};
 jest.mock("expo-secure-store", () => ({
@@ -331,8 +339,10 @@ describe("P17–P18 · Sites", () => {
     // In or out first; then the amount, without which nothing is sent.
     expect(screen.queryByTestId("site-amount")).toBeNull();
     fireEvent.press(screen.getByTestId("site-in"));
+    focused();
     fireEvent.press(screen.getByTestId("site-save"));
     await waitFor(() => expect(screen.getByText("Write the amount.")).toBeTruthy());
+    expect(focused()).toEqual(["site-amount"]);
     expect(mockWork.addSiteMoney).not.toHaveBeenCalled();
 
     fireEvent.press(screen.getByTestId("category-PART"));
