@@ -415,6 +415,50 @@ def over_and_over(minutes):
     print("##### " + notes[-1], flush=True)
 
 
+def storm(minutes, strict):
+    """The app started from nothing, then three of its pages: over and over. With `strict`, memory the app has given
+    back is overwritten at once, so whatever still uses it stops the app there and then, not one day by bad luck."""
+    import random
+    run("adb", "root")
+    time.sleep(3)
+    run("adb", "wait-for-device")
+    shell("settings put global hide_error_dialogs 1")
+    run("adb", "logcat", "-G", "8M")
+    step("start", lambda: start("storm", True))
+    if strict:
+        shell(f"setprop wrap.{PKG} LIBC_DEBUG_MALLOC_OPTIONS=fill_on_free")
+    shell("rm -f /data/tombstones/*")
+    shell("logcat -b crash -c")
+    end = time.time() + minutes * 60
+    starts = opened = stops = 0
+    watched = None
+    while time.time() < end and stops < 25:
+        starts += 1
+        shell(f"am force-stop {PKG}")
+        shell("logcat -b main -b system -c")
+        shell(f"am start -W -n {PKG}/.MainActivity")
+        time.sleep(2.2 if strict else 1.2)
+        pid, at = process(), "the start"
+        if watched is None:
+            watched = shell("logcat -d | grep -i 'malloc debug enabled' | tail -1").strip()
+            print(f"##### CHECK: strict={strict}, the phone says: {watched[:200] or 'nothing'}", flush=True)
+        if not crashed():
+            for path, name in random.sample(LAUNCH, 3):
+                shell(f"am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'huevistaapartner://{path}' {PKG}")
+                time.sleep(random.uniform(0.3, 1.0))
+                opened += 1
+                at = name
+                if crashed():
+                    break
+        if crashed():
+            stops += 1
+            time.sleep(1.5)
+            stopped(stops, f"{at}, start {starts}", pid, process())
+    shot("storm-last")
+    notes.append(f"strict={strict} ({'on' if watched else 'NOT on'}): {starts} starts, {opened} pages opened, {stops} stops")
+    print("##### TOTAL " + notes[-1], flush=True)
+
+
 def small():
     """An old, short phone: 720 by 1280."""
     shell("wm size 720x1280")
@@ -1285,8 +1329,8 @@ def main(plan):
         step("texted", lambda: texted("en-code", False))
         return report()
     server("launch=1&books=0&photo=1&listed=1&certified=1&empty=0&store=0")
-    if plan == "again":
-        again(14)
+    if plan in ("storm", "strict"):
+        storm(17, plan == "strict")
         return report()
     if plan == "first":
         over_and_over(20)
@@ -1362,7 +1406,10 @@ def main(plan):
 
 def report():
     # Each crash from its first line, which says whose it was.
-    crash = "\n".join(part[:900] for part in re.split(r"FATAL EXCEPTION|\*\*\* \*\*\* \*\*\*", shell("logcat -d -b crash"))[1:][:3])
+    whole = shell("logcat -d -b crash")
+    if crashed():
+        print("##### CRASHES\n" + whole[-30000:], flush=True)
+    crash = "\n".join(part.strip()[:900] for part in re.split(r"FATAL EXCEPTION|(?:\*\*\* ){10,}\*\*\*", whole)[1:][:4] if part.strip())
     js = shell("logcat -d -s ReactNativeJS:* AndroidRuntime:E | tail -30")
     with open("notes.json", "w") as f:
         json.dump({"notes": notes, "crash": crash[:2600], "js": js[-1800:]}, f, ensure_ascii=False)
