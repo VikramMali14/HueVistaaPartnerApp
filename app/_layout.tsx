@@ -35,7 +35,10 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   );
 }
 
-/** Never hold the splash longer than this; app/index.tsx then says "Still connecting…". */
+/**
+ * Never hold the splash longer than this, whatever hasn't come by then. No session: app/index.tsx says
+ * "Still connecting…". No fonts: the phone's own letters. No answer about the language: the phone's.
+ */
 const SPLASH_MAX_MS = 8_000;
 
 export default function RootLayout() {
@@ -49,8 +52,11 @@ export default function RootLayout() {
 
   // The language is read from the phone before anything is drawn, so no screen shows in the wrong one.
   const [languageReady, setLanguageReady] = useState(false);
+  const [waitedTooLong, setWaitedTooLong] = useState(false);
   useEffect(() => {
     void loadLanguage().finally(() => setLanguageReady(true));
+    const timer = setTimeout(() => setWaitedTooLong(true), SPLASH_MAX_MS);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => connectQueryClientToApp(), []);
@@ -61,7 +67,7 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <SessionProvider>
             <ToastProvider>
-              <Root ready={(fontsLoaded || Boolean(fontError)) && languageReady} />
+              <Root ready={(fontsLoaded || Boolean(fontError)) && languageReady} waitedTooLong={waitedTooLong} />
             </ToastProvider>
           </SessionProvider>
         </QueryClientProvider>
@@ -70,26 +76,20 @@ export default function RootLayout() {
   );
 }
 
-function Root({ ready }: { ready: boolean }) {
+function Root({ ready, waitedTooLong }: { ready: boolean; waitedTooLong: boolean }) {
   const { state } = useSession();
   const { colors, scheme } = useTheme();
-  const [waitedTooLong, setWaitedTooLong] = useState(false);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setWaitedTooLong(true), SPLASH_MAX_MS);
-    return () => clearTimeout(timer);
-  }, []);
 
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(colors.bg);
   }, [colors.bg]);
 
-  const canShow = ready && (state.status !== "loading" || waitedTooLong);
+  const canShow = waitedTooLong || (ready && state.status !== "loading");
   useEffect(() => {
     if (canShow) void SplashScreen.hideAsync();
   }, [canShow]);
 
-  if (!ready) return null;
+  if (!ready && !waitedTooLong) return null;
 
   return (
     <>

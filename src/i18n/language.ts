@@ -28,6 +28,8 @@ export function phoneLanguage(): Language {
 
 /** At start-up, before anything is drawn: the stored choice, else the phone's language. */
 export async function loadLanguage(): Promise<void> {
+  // The phone's at once: it stands if the phone never says what was chosen (app/_layout.tsx waits only so long).
+  setLanguage(phoneLanguage());
   let stored: string | null = null;
   try {
     stored = await AsyncStorage.getItem(STORAGE_KEY);
