@@ -78,14 +78,14 @@ describe("what the server says, to somebody reading Hindi", () => {
   });
 
   it("keeps its numbers", () => {
-    expect(serverHindi("Incorrect code. 4 attempts left.")).toBe("कोड गलत है। 4 बार और कोशिश कर सकते हैं।");
+    expect(serverHindi("Incorrect code. 4 attempts left.")).toBe("कोड ग़लत है। 4 बार और कोशिश कर सकते हैं।");
     expect(serverHindi("Not enough points (40 left, 500 needed). Scan more boards to earn them.")).toBe("पॉइंट्स कम हैं: आपके पास 40 हैं, और 500 चाहिए।");
   });
 
   it("leaves one it doesn't know as it came, and every one as it came in English", () => {
     setLanguage("hi");
     expect(fromServer("Referral points are paused today.")).toBe("Referral points are paused today.");
-    expect(messageFor(new ApiError("http", 400, "Incorrect code. 4 attempts left."))).toBe("कोड गलत है। 4 बार और कोशिश कर सकते हैं।");
+    expect(messageFor(new ApiError("http", 400, "Incorrect code. 4 attempts left."))).toBe("कोड ग़लत है। 4 बार और कोशिश कर सकते हैं।");
     expect(messageFor(new ApiError("http", 429, ""))).toBe(t("errors.tooMany"));
     setLanguage("en");
     expect(messageFor(new ApiError("http", 400, "Incorrect code. 4 attempts left."))).toBe("Incorrect code. 4 attempts left.");

@@ -6,11 +6,11 @@
  */
 const SAID: readonly (readonly [RegExp, string])[] = [
   // A code that was texted or emailed.
-  [/^Incorrect code\. 0 attempts left\.$/, "कोड गलत है। अब नया कोड मँगाएँ।"],
-  [/^Incorrect code\. 1 attempt left\.$/, "कोड गलत है। अब सिर्फ़ एक मौक़ा और है।"],
-  [/^Incorrect code\. (\d+) attempts left\.$/, "कोड गलत है। $1 बार और कोशिश कर सकते हैं।"],
-  [/^Too many incorrect attempts\. (?:Ask for|Request) a new code\.$/, "कई बार गलत कोड डाला गया। नया कोड मँगाएँ।"],
-  [/^Too many incorrect attempts — sign in again to get a new (?:code|one)\.$/, "कई बार गलत कोड डाला गया। नए कोड के लिए फिर से साइन इन करें।"],
+  [/^Incorrect code\. 0 attempts left\.$/, "कोड ग़लत है। अब नया कोड मँगाएँ।"],
+  [/^Incorrect code\. 1 attempt left\.$/, "कोड ग़लत है। अब सिर्फ़ एक मौक़ा और है।"],
+  [/^Incorrect code\. (\d+) attempts left\.$/, "कोड ग़लत है। $1 बार और कोशिश कर सकते हैं।"],
+  [/^Too many incorrect attempts\. (?:Ask for|Request) a new code\.$/, "कई बार ग़लत कोड डाला गया। नया कोड मँगाएँ।"],
+  [/^Too many incorrect attempts — sign in again to get a new (?:code|one)\.$/, "कई बार ग़लत कोड डाला गया। नए कोड के लिए फिर से साइन इन करें।"],
   [/^That code has expired\. (?:Ask for|Request) a new one\.$/, "इस कोड का समय ख़त्म हो गया। नया कोड मँगाएँ।"],
   [/^This code has expired — sign in again to get a new one\.$/, "इस कोड का समय ख़त्म हो गया। नए कोड के लिए फिर से साइन इन करें।"],
   [/^This sign-in has expired — please sign in again\.$/, "साइन इन का समय ख़त्म हो गया। फिर से साइन इन करें।"],
@@ -31,7 +31,7 @@ const SAID: readonly (readonly [RegExp, string])[] = [
 
   // Signing in, and asking for something too often.
   [/^Signing in with a mobile number isn't available\.$/, "अभी मोबाइल नंबर से साइन इन नहीं हो सकता। ईमेल से साइन इन करें।"],
-  [/^Too many failed attempts\. Try again in about (\d+) minutes?\.$/, "कई बार गलत पासवर्ड डाला गया। लगभग $1 मिनट बाद फिर से कोशिश करें।"],
+  [/^Too many failed attempts\. Try again in about (\d+) minutes?\.$/, "कई बार ग़लत पासवर्ड डाला गया। लगभग $1 मिनट बाद फिर से कोशिश करें।"],
   [/^Too many attempts from your network\. Please wait a while and try again\.$/, "आपके इंटरनेट से बहुत ज़्यादा कोशिशें हो गईं। थोड़ी देर रुकें और फिर से कोशिश करें।"],
   [/^Too many of these from your account\. Please wait a while and try again\.$/, "आपके अकाउंट से बहुत ज़्यादा कोशिशें हो गईं। थोड़ी देर रुकें और फिर से कोशिश करें।"],
   [/^That account is closed\. Please sign up again\.$/, "यह अकाउंट बंद हो चुका है। नया अकाउंट बनाएँ।"],
