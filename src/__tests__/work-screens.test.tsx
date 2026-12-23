@@ -5,7 +5,8 @@
  * talked out, a reminder sent. Only the network and the secure store are faked.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
+import { router } from "expo-router";
+import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import { openBrowserAsync } from "expo-web-browser";
 import { Linking } from "react-native";
 
@@ -263,6 +264,17 @@ describe("P14 · Team", () => {
     const wages = await waitFor(() => screen.getByTestId("team-wages"));
     expect(within(wages).getByText("₹6,000 to pay")).toBeTruthy();
     expect(within(wages).getByText("₹600 advance to work off")).toBeTruthy();
+  });
+
+  it("counts one day as one, for a person and for a job", async () => {
+    mockWork.wages.mockResolvedValue({ ...WAGES, members: [{ ...WAGES.members[0]!, paidDays: 1 }, { ...WAGES.members[1]!, paidDays: 0.5 }] });
+    mockWork.site.mockResolvedValue({ ...SITE, teamDays: 1 });
+    renderRouter("./app", { initialUrl: "/painter/work/team" });
+    const wages = await waitFor(() => screen.getByTestId("team-wages"));
+    expect(within(wages).getByText("1 day")).toBeTruthy();
+    expect(within(wages).getByText("0.5 days")).toBeTruthy();
+    act(() => router.push("/painter/work/sites/s1"));
+    await waitFor(() => expect(screen.getByText("1 team day")).toBeTruthy());
   });
 
   it("sends a painter with no team to the website to add one", async () => {

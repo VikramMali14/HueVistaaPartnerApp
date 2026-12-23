@@ -249,16 +249,21 @@ function TodayRegister({
   );
 }
 
+/** "1 painter claim to check", "4 painter claims to check". */
+function counted(what: "painterClaims" | "staffSales" | "materialLists" | "paymentsNotReceived" | "duesAsked" | "godown", n: number): string {
+  return n === 1 ? t(`shop.today.${what}One`) : t(`shop.today.${what}`, { n });
+}
+
 /** What waits on the shop's website — the work the app doesn't do yet. Only what is waiting. */
 function OnWebsite({ alert }: { alert: ShopAlert }) {
   const { space } = useTheme();
   const rows: { id: string; icon: IconName; title: string; url: string }[] = [];
-  if (alert.painterClaimsWaiting > 0) rows.push({ id: "claims", icon: "check-square", title: t("shop.today.painterClaims", { n: alert.painterClaimsWaiting }), url: webPages.shopApprovals });
-  if (alert.staffSalesWaiting > 0) rows.push({ id: "staff-sales", icon: "edit", title: t("shop.today.staffSales", { n: alert.staffSalesWaiting }), url: webPages.shopApprovals });
-  if (alert.materialListsWaiting > 0) rows.push({ id: "material", icon: "list", title: t("shop.today.materialLists", { n: alert.materialListsWaiting }), url: webPages.shopCommission });
-  if (alert.paymentsNotReceived > 0) rows.push({ id: "payments", icon: "alert-circle", title: t("shop.today.paymentsNotReceived", { n: alert.paymentsNotReceived }), url: webPages.shopCommission });
-  if (alert.duesAsked > 0) rows.push({ id: "dues", icon: "rupee", title: t("shop.today.duesAsked", { n: alert.duesAsked }), url: webPages.shopCommission });
-  if (alert.godownEntries > 0) rows.push({ id: "godown", icon: "package", title: t("shop.today.godown", { n: alert.godownEntries }), url: webPages.shopGodown });
+  if (alert.painterClaimsWaiting > 0) rows.push({ id: "claims", icon: "check-square", title: counted("painterClaims", alert.painterClaimsWaiting), url: webPages.shopApprovals });
+  if (alert.staffSalesWaiting > 0) rows.push({ id: "staff-sales", icon: "edit", title: counted("staffSales", alert.staffSalesWaiting), url: webPages.shopApprovals });
+  if (alert.materialListsWaiting > 0) rows.push({ id: "material", icon: "list", title: counted("materialLists", alert.materialListsWaiting), url: webPages.shopCommission });
+  if (alert.paymentsNotReceived > 0) rows.push({ id: "payments", icon: "alert-circle", title: counted("paymentsNotReceived", alert.paymentsNotReceived), url: webPages.shopCommission });
+  if (alert.duesAsked > 0) rows.push({ id: "dues", icon: "rupee", title: counted("duesAsked", alert.duesAsked), url: webPages.shopCommission });
+  if (alert.godownEntries > 0) rows.push({ id: "godown", icon: "package", title: counted("godown", alert.godownEntries), url: webPages.shopGodown });
   if (rows.length === 0) return null;
   return (
     <View style={{ gap: space.xs }} testID="on-website">

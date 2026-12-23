@@ -87,7 +87,7 @@ function Opened({ book, refetch }: { book: SiteBook; refetch: () => Promise<unkn
       refreshing={pull.refreshing}
     >
       <View style={styles.section}>
-        <SectionHeader title={t("work.sites.moneyTitle")} lead={t("work.sites.teamDays", { n: book.teamDays })} />
+        <SectionHeader title={t("work.sites.moneyTitle")} lead={book.teamDays === 1 ? t("work.sites.teamDayOne") : t("work.sites.teamDays", { n: book.teamDays })} />
         <Card testID="site-money" style={styles.facts}>
           {agreed != null ? <Fact label={t("work.sites.agreed")} value={formatRupees(agreed)} /> : null}
           <Fact label={t("work.sites.received")} value={formatRupees(money?.receivedPaise ?? 0)} tone="success" />

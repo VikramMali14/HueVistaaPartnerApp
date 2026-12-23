@@ -598,6 +598,18 @@ describe("a shop's Today", () => {
     await waitFor(() => expect(screen.getByTestId("leave-l1")).toBeTruthy());
   });
 
+  it("counts one as one in what waits on the website", async () => {
+    mockShop.alerts.mockResolvedValue({
+      total: 6,
+      shops: [alertFor({ painterClaimsWaiting: 1, staffSalesWaiting: 1, materialListsWaiting: 1, paymentsNotReceived: 1, duesAsked: 1, godownEntries: 1 })],
+    });
+    renderRouter("./app", { initialUrl: "/shop" });
+    await waitFor(() => expect(screen.getByText("1 painter claim to check")).toBeTruthy());
+    for (const said of ["1 painter sale to check", "1 material list sent by a painter", "1 payment a painter says didn't arrive", "1 painter asked about what they're owed", "1 godown entry by your staff"]) {
+      expect(screen.getByText(said)).toBeTruthy();
+    }
+  });
+
   it("says plainly when nothing is waiting, and who is in today", async () => {
     renderRouter("./app", { initialUrl: "/shop" });
     await waitFor(() => expect(screen.getByTestId("needs-nothing")).toBeTruthy());

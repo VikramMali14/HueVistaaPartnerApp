@@ -162,7 +162,7 @@ export default function Team() {
                 key={row.memberId}
                 lead={<Avatar name={row.name} hue="team" size={40} />}
                 title={row.name}
-                detail={t("work.team.days", { n: row.paidDays })}
+                detail={row.paidDays === 1 ? t("work.team.dayOne") : t("work.team.days", { n: row.paidDays })}
                 value={
                   row.balancePaise > 0
                     ? t("work.team.due", { amount: formatRupees(row.balancePaise) })
