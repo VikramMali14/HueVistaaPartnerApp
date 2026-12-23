@@ -310,14 +310,16 @@ describe("signing in", () => {
     fireEvent.changeText(screen.getByTestId("phone-input"), "9811122233");
     fireEvent.press(screen.getByTestId("phone-send"));
     await waitFor(() => expect(screen.getByTestId("no-account")).toBeTruthy());
-    // No code was texted, so there is no page to type one into.
+    // No code was texted, so there is no page to type one into, and this one stops saying it will text one.
     expect(screen).toHavePathname("/phone");
+    expect(screen.queryByText(/text you a 6-digit code/)).toBeNull();
     await pressForWebsite("no-account-painter");
     expect(mockBrowser.openBrowserAsync).toHaveBeenCalledWith("https://painter.huevistaa.com/register", expect.anything());
 
     // Back from the website with an account: the number is still there, and the button sends it again.
     await waitFor(() => expect(screen.getByTestId("phone-came-back")).toBeTruthy());
     expect(screen.queryByTestId("no-account")).toBeNull();
+    expect(screen.getByText(/text you a 6-digit code/)).toBeTruthy();
     mockAuth.phoneStart.mockResolvedValue({ phone: "*******2233", expiresInSeconds: 600, resendAfterSeconds: 30 });
     fireEvent.press(screen.getByTestId("phone-send"));
     await waitFor(() => expect(screen).toHavePathname("/code"));

@@ -67,7 +67,7 @@ export default function PhoneNumber() {
     <FormScreen
       icon="mobile"
       title={t("auth.phone.title")}
-      lead={t("auth.phone.lead")}
+      lead={noAccount ? undefined : t("auth.phone.lead")}
       footer={
         noAccount ? <JoinAsPainter onAway={leave} /> : <Button label={t("auth.phone.send")} onPress={send} disabled={!valid} loading={busy} testID="phone-send" />
       }
