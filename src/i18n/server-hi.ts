@@ -30,6 +30,7 @@ const SAID: readonly (readonly [RegExp, string])[] = [
   ],
 
   // Signing in, and asking for something too often.
+  [/^Signing in with a mobile number isn't available\.$/, "अभी मोबाइल नंबर से साइन इन नहीं हो सकता। ईमेल से साइन इन करें।"],
   [/^Too many failed attempts\. Try again in about (\d+) minutes?\.$/, "कई बार गलत पासवर्ड डाला गया। लगभग $1 मिनट बाद फिर से कोशिश करें।"],
   [/^Too many attempts from your network\. Please wait a while and try again\.$/, "आपके इंटरनेट से बहुत ज़्यादा कोशिशें हो गईं। थोड़ी देर रुकें और फिर से कोशिश करें।"],
   [/^Too many of these from your account\. Please wait a while and try again\.$/, "आपके अकाउंट से बहुत ज़्यादा कोशिशें हो गईं। थोड़ी देर रुकें और फिर से कोशिश करें।"],
@@ -96,6 +97,13 @@ const SAID: readonly (readonly [RegExp, string])[] = [
   [/^That isn't a PIN code\. A PIN has six digits, like (\d{6})\.$/, "पिन कोड में छह अंक होते हैं, जैसे $1।"],
   [/^Couldn't read that photo\.$/, "यह फ़ोटो पढ़ी नहीं जा सकी। कोई दूसरी फ़ोटो चुनें।"],
   [/^File size exceeds the maximum allowed limit of (\d+)MB\.$/, "यह फ़ोटो $1 MB से बड़ी है। छोटी फ़ोटो चुनें।"],
+
+  // The painter's own books, which the team opens painter by painter.
+  [/^This isn't available yet\.$/, "यह अभी चालू नहीं हुआ है।"],
+  [
+    /^Your team, estimates and site books aren't switched on for you yet\. HueVistaa is opening them to painters a few at a time\.$/,
+    "टीम, एस्टीमेट और साइट का हिसाब अभी आपके लिए चालू नहीं हुआ है। HueVistaa इसे धीरे-धीरे सभी पेंटरों के लिए चालू कर रहा है।",
+  ],
 
   // Deleting an account that still has a shop.
   [

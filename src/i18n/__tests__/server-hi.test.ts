@@ -25,6 +25,7 @@ const SAID = [
   "Too many codes have been requested from your network. Try again in an hour.",
   "Too many codes have been requested from your network today. Try again tomorrow.",
   "We can't send sign-in codes at the moment. Please sign in with your email, or try again later.",
+  "Signing in with a mobile number isn't available.",
   "Too many failed attempts. Try again in about 1 minute.",
   "Too many failed attempts. Try again in about 14 minutes.",
   "Too many attempts from your network. Please wait a while and try again.",
@@ -60,6 +61,8 @@ const SAID = [
   "That isn't a PIN code. A PIN has six digits, like 307026.",
   "Couldn't read that photo.",
   "File size exceeds the maximum allowed limit of 10MB.",
+  "This isn't available yet.",
+  "Your team, estimates and site books aren't switched on for you yet. HueVistaa is opening them to painters a few at a time.",
   "This account owns an organization, so it can't be deleted from here — its shop, staff, customer codes and payouts would be left without an owner. Contact support to transfer or close the organization first.",
   "One of your shops or your distributor account is still open, so this account can't be deleted from here — its staff, customer codes and payouts would be left without an owner. Contact support to transfer or close it first.",
 ];
