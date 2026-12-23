@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { Banner, Button, CodeInput, ColourScreen, PhoneField, Reply, Screen, Sheet, TextField } from "..";
@@ -15,6 +15,8 @@ const measured = views.measureInWindow;
 let stands: Record<string, [y: number, height: number]>;
 let room: number;
 let scrolled: number;
+/** The field being typed in: from the top of the page's room on the screen, and its height. */
+let typing: [y: number, height: number] | null;
 const TOP = 80;
 const at = (y: number, height: number) => ({ measureInWindow: (done: (...place: number[]) => void) => done(0, y, 320, height) });
 
@@ -22,6 +24,8 @@ beforeEach(() => {
   room = 300;
   scrolled = 0;
   stands = {};
+  typing = null;
+  jest.spyOn(TextInput.State, "currentlyFocusedInput").mockImplementation((() => (typing ? at(TOP + typing[0], typing[1]) : null)) as never);
   page.scrollTo.mockClear();
   page.getNativeScrollRef.mockImplementation(() => at(TOP, room));
   page.getInnerViewRef.mockImplementation(() => at(TOP - scrolled, 2000));
@@ -173,6 +177,50 @@ it("looks again when the page changes under it, until the page is moved by hand"
   fireEvent(scroller, "contentSizeChange", 320, 950);
   await still();
   expect(page.scrollTo).not.toHaveBeenCalled();
+});
+
+// "Save" failed, and the painter taps the next field down: its keyboard changes the page's height.
+it("lets go of a message that would take the field being typed in out of view", async () => {
+  stands.refusal = [40, 90];
+  show(<Screen scroll><Banner tone="danger" message="Couldn't save." testID="refusal" /></Screen>);
+  await still();
+  expect(page.scrollTo).not.toHaveBeenCalled();
+
+  // Android has brought the field into view over its keyboard, and the message has gone up out of it.
+  scrolled = 400;
+  room = 200;
+  typing = [120, 56];
+  const scroller = screen.UNSAFE_getByType(ScrollView);
+  fireEvent(scroller, "layout");
+  await still();
+  // The keyboard goes: the page stays where the painter left it.
+  room = 300;
+  typing = null;
+  fireEvent(scroller, "layout");
+  await still();
+  expect(page.scrollTo).not.toHaveBeenCalled();
+});
+
+it("shows the message and the field being typed in when there is room for both", async () => {
+  stands.refusal = [150, 90];
+  show(<Screen scroll><Banner tone="danger" message="Email or password is wrong." testID="refusal" /></Screen>);
+  await still();
+  expect(page.scrollTo).not.toHaveBeenCalled();
+
+  // The password, right over the message, is tapped again.
+  room = 200;
+  typing = [80, 56];
+  fireEvent(screen.UNSAFE_getByType(ScrollView), "layout");
+  await still();
+  wentTo(150 + 90 + 12 - 200);
+});
+
+it("answers a press even when a field was being typed in: the message comes first", async () => {
+  typing = [180, 56];
+  stands.refusal = [340, 90];
+  show(<Screen scroll><Banner tone="danger" message="Email or password is wrong." testID="refusal" /></Screen>);
+  await still();
+  wentTo(340 + 90 + 12 - 300);
 });
 
 it("forgets a message that has gone", async () => {

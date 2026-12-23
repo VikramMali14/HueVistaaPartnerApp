@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, type RefObject } from "react";
-import { View, type HostInstance, type ScrollView, type ViewProps } from "react-native";
+import { TextInput, View, type HostInstance, type ScrollView, type ViewProps } from "react-native";
 
 import { useReducedMotion } from "./use-reduced-motion";
 
@@ -33,7 +33,8 @@ const STILL = 120;
  * are how much of the ScrollView lies under the phone's own bars, or the app's.
  *
  * As long as the answer is there, the page looks again whenever its layout changes: the keyboard goes and
- * the picture comes back. Once it has been moved by hand it stays where it was put.
+ * the picture comes back. Once it has been moved by hand it stays where it was put. So it does once another
+ * field is typed in that the answer would push out of view: opening the keyboard changes the layout too.
  */
 export function useReplies(page: RefObject<ScrollView | null>, { top = 0, bottom = 0 }: { top?: number; bottom?: number } = {}) {
   const reduced = useReducedMotion();
@@ -44,27 +45,31 @@ export function useReplies(page: RefObject<ScrollView | null>, { top = 0, bottom
 
   const answer = useRef<Answer | null>(null);
   const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
-  /** Two fields refused at once: the page goes to the first. */
+  /** An answer came and hasn't been looked for yet. Two fields refused at once: the page goes to the first. */
   const taken = useRef(false);
   useEffect(() => () => clearTimeout(waiting.current), []);
+
+  const forget = useCallback(() => {
+    answer.current = null;
+    taken.current = false;
+  }, []);
 
   const look = useCallback(() => {
     clearTimeout(waiting.current);
     if (!answer.current) return;
     waiting.current = setTimeout(() => {
       const shown = answer.current;
+      // The first look answers the press. After it, what is being typed comes first. (A browser can't say what that is.)
+      const typedIn = taken.current ? null : TextInput.State.currentlyFocusedInput?.();
       taken.current = false;
       if (!shown) return;
-      void placeFor(page.current, shown, now.current).then((y) => {
-        if (y !== null && answer.current === shown) page.current?.scrollTo({ y, animated: !now.current.reduced });
+      void placeFor(page.current, shown, typedIn, now.current).then((place) => {
+        if (!place || answer.current !== shown) return;
+        if (place.hides) forget();
+        else page.current?.scrollTo({ y: place.y, animated: !now.current.reduced });
       });
     }, STILL);
-  }, [page]);
-
-  const forget = useCallback(() => {
-    answer.current = null;
-    taken.current = false;
-  }, []);
+  }, [page, forget]);
 
   const bring = useCallback<Bring>(
     (next) => {
@@ -115,9 +120,19 @@ const placeOf = (view: HostInstance | View | null | undefined) =>
 /** React Native's own types leave this one out. */
 const contentOf = (page: ScrollView | null) => (page as { getInnerViewRef?: () => HostInstance | null } | null)?.getInnerViewRef?.();
 
-/** How far down to scroll the page for the answer to be in view, or null when it is already. */
-async function placeFor(page: ScrollView | null, { whole, least }: Answer, { top, bottom }: { top: number; bottom: number }): Promise<number | null> {
-  const [room, content, all, part] = await Promise.all([page?.getNativeScrollRef(), contentOf(page), whole.current, least.current ?? whole.current].map(placeOf));
+/**
+ * How far down to scroll the page for the answer to be in view, and whether that hides the field typed in.
+ * Null when the answer is in view already.
+ */
+async function placeFor(
+  page: ScrollView | null,
+  { whole, least }: Answer,
+  typedIn: HostInstance | null | undefined,
+  { top, bottom }: { top: number; bottom: number },
+): Promise<{ y: number; hides: boolean } | null> {
+  const [room, content, all, part, field] = await Promise.all(
+    [page?.getNativeScrollRef(), contentOf(page), whole.current, least.current ?? whole.current, typedIn].map(placeOf),
+  );
   if (!room || !content || !all || !part || room.foot <= room.top) return null;
   const from = room.top + top;
   const to = room.foot - bottom;
@@ -126,5 +141,8 @@ async function placeFor(page: ScrollView | null, { whole, least }: Answer, { top
   // Up to where it starts; or down until its foot shows, though never past where it starts.
   const starts = part.top - AIR - from;
   const by = all.foot > to ? Math.min(all.foot + AIR - to, starts) : fits ? all.top - AIR - from : starts;
-  return Math.max(Math.round(room.top - content.top + by), 0);
+  return {
+    y: Math.max(Math.round(room.top - content.top + by), 0),
+    hides: Boolean(field && (field.top - by < from || field.foot - by > to)),
+  };
 }
