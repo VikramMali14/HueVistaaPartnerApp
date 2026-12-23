@@ -112,6 +112,8 @@ export const painterEn = {
       painterNamed: "{name} (painter)",
       shopNamed: "{name} (shop)",
       personAtShop: "{person}, {name} (shop)",
+      atSaleToYou: "You already have this board's {points}. They were added to your account on {date}, when the room was bought with your number.",
+      atSaleToOther: "{who} already has this board's {points}. They were added to their account on {date}, when the room was bought. A board gives its points only once.",
       takenByYou: "You scanned this board on {date} and got its {points}.",
       takenByOther: "{who} scanned this board first, on {date}, so its {points} went to them. A board gives its points only once.",
       until: "Scan it by",
