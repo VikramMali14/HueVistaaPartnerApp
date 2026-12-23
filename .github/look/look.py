@@ -1216,6 +1216,111 @@ def behind():
     big()
 
 
+def held(tag):
+    """The opening screen is still there: what the app and the phone are doing."""
+    pid = process()
+    out = [f"##### HELD {tag}, process {pid}"]
+    out.append(shell("ps -A -o PID,STAT,ETIME,TIME,NAME | grep -E 'partner|timeout|dex2oat|uiautomator'"))
+    out.append(shell("top -b -n 1 -m 14 | cut -c1-150"))
+    out.append(shell("dumpsys activity activities | grep -E 'ResumedActivity|Hist  *#|state=|nowVisible|reportedDrawn' | head -24"))
+    out.append(shell("dumpsys window windows | grep -E 'Window #|mDrawState|mCurrentFocus' | head -40"))
+    log = shell("logcat -d -v time", timeout=60).splitlines()
+    mine = [x[:260] for x in log if (pid and f"({pid.rjust(5)})" in x) or re.search(r"ActivityManager|ActivityTaskManager|ActivityTaskSup|StartingSurface|Zygote|lowmemorykiller|AndroidRuntime|InstallScout|PackageManager\(|SplashScreen", x)]
+    out.append("\n".join(mine[-260:]))
+    if pid:
+        out.append(shell(f"debuggerd -b {pid}", timeout=60)[:60000])
+        shell(f"kill -3 {pid}")
+        time.sleep(4)
+        newest = shell("ls -t /data/anr | head -1").strip()
+        whole = shell(f"cat /data/anr/{newest}", timeout=60)
+        # Each thread's name and what it waits for.
+        out.append(whole[:90000])
+    print("\n".join(out), flush=True)
+
+
+def opening():
+    """How long the opening screen stays after an install, on a phone busy with other things."""
+    import random
+
+    middle()
+    run("adb", "root")
+    time.sleep(3)
+    run("adb", "wait-for-device")
+    run("adb", "logcat", "-G", "8M")
+    chance = random.Random(os.environ.get("ROW", "x"))
+    loops = "for i in 1 2 3 4 5 6; do (timeout 25 sh -c 'while :; do :; done' >/dev/null 2>&1 &); done"
+    took = {}
+    n = helds = 0
+    end = time.time() + 20 * 60
+
+    def welcome(tag):
+        try:
+            there(tid("welcome-email"), 60)
+        except RuntimeError as e:
+            shot(f"FAILED-{tag}")
+            notes.append(f"{tag}: {e}")
+
+    def one(kind, asks, tag):
+        nonlocal helds
+        if kind == "signed-in":
+            # As it was: a sign-in on a busy phone, then the app wiped and opened again.
+            go("email", settle=1.5)
+            tap(tid("email-input"))
+            shell(loops)
+            shell("input text ramesh@example.com")
+            time.sleep(0.8)
+            shell("input keyevent 66")
+            time.sleep(0.8)
+            shell("input text correcthorse")
+            time.sleep(0.8)
+            tap(tid("email-submit"), wait=0)
+            there(tid("painter-scan"), 60)
+        elif kind == "late":
+            shell(loops)
+            time.sleep(chance.uniform(12, 25))
+        shell("logcat -c")
+        if kind == "busy":
+            shell(loops)
+        shell(f"pm clear {PKG}")
+        t = time.time()
+        shell(f"am start -n {PKG}/.MainActivity", timeout=90)
+        shown = ""
+        told = False
+        while time.time() - t < 200:
+            m = re.search(r"Displayed com\.gridstore\.huevistaa\.partner/\S+ (?:for user \d+: )?\+(\w+)", shell("logcat -d -s ActivityTaskManager:I ActivityManager:I", timeout=60))
+            if m:
+                shown = m.group(1)
+                break
+            if time.time() - t > 40 and not told:
+                told = True
+                helds += 1
+                shot(f"HELD-{tag}")
+                held(tag)
+            if asks:
+                shell("rm -f /sdcard/look.xml; uiautomator dump /sdcard/look.xml", timeout=25)
+            time.sleep(0.7)
+        took.setdefault(kind + (" asked" if asks else ""), []).append(shown or "NEVER")
+        if told:
+            notes.append(f"{tag}: held; {'came after ' + shown if shown else 'never came in 200 s'}")
+        if not shown:
+            shell("input keyevent 3")
+            time.sleep(2)
+            shell(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
+            time.sleep(8)
+            shot(f"HELD-{tag}-opened-again")
+            notes.append(f"{tag}: opened again from the launcher: " + ("the welcome page" if box(tree(), tid("welcome-email")) else "still not there"))
+
+    while time.time() < end and helds < 4:
+        kind = ("signed-in", "late", "busy", "signed-in", "late", "busy", "calm")[n % 7]
+        n += 1
+        asks = n % 2 == 1
+        tag = f"{kind}{'-asked' if asks else ''}-{n}"
+        welcome(f"{tag}-before")
+        step(tag, lambda: one(kind, asks, tag))
+    notes.append(f"TOOK {n} starts; " + "; ".join(f"{k}: {' '.join(v)}" for k, v in sorted(took.items())))
+    big()
+
+
 def replies(some):
     sizes = {
         "a": (("1.0", "narrow", narrow, ("en",)), ("1.3", "least", narrow, ("hi",))),
@@ -2004,6 +2109,9 @@ def main(plan):
         return report()
     if plan == "behind":
         behind()
+        return report()
+    if plan == "opening":
+        opening()
         return report()
     if plan in ("repliesa", "repliesb"):
         replies(plan[-1])
