@@ -198,9 +198,9 @@ function CardForm({ profile }: { profile: PainterProfile }) {
           <PictureButton icon="camera" label={t("painter.card.take")} onPress={() => void pick("camera")} busy={sending === "camera"} disabled={sending === "phone"} testID="card-take-photo" />
           <PictureButton icon="image" label={t("painter.card.choose")} onPress={() => void pick("phone")} busy={sending === "phone"} disabled={sending === "camera"} testID="card-choose-photo" />
         </PictureButtons>
-        {photoProblem ? <Banner tone="warning" message={photoProblem} testID="card-photo-problem" /> : null}
+        {photoProblem ? <Banner reply tone="warning" message={photoProblem} testID="card-photo-problem" /> : null}
         {cameraOff ? (
-          <Banner tone="warning" icon="camera" message={t("painter.card.cameraOff")} testID="card-camera-off">
+          <Banner reply tone="warning" icon="camera" message={t("painter.card.cameraOff")} testID="card-camera-off">
             <Button label={t("painter.scan.openSettings")} variant="ghost" size="sm" block={false} onPress={() => void Linking.openSettings()} testID="card-open-settings" />
           </Banner>
         ) : null}

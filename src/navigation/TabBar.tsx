@@ -6,7 +6,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-na
 import { Icon, type IconName, Text, useReducedMotion } from "@/components/ui";
 import { getLanguage } from "@/i18n";
 import { buzz } from "@/lib/haptics";
-import { fonts, hairline, lift, useTheme } from "@/theme";
+import { fonts, hairline, lift, scanRise, useTheme } from "@/theme";
 
 /** A tab's picture: filled when it is the one open, its outline (when it has one) when it isn't. */
 export type TabIcon = IconName | { on: IconName; off: IconName };
@@ -14,8 +14,6 @@ export type TabIcon = IconName | { on: IconName; off: IconName };
 /** The bar's own height, above the phone's bottom inset. */
 export const TAB_BAR_HEIGHT = 68;
 
-/** How far the round button in the middle stands up out of the bar. */
-const RISE = 24;
 const ROUND = 64;
 
 /**
@@ -34,7 +32,7 @@ export function TabBar({
   primary,
 }: BottomTabBarProps & { icons: Record<string, TabIcon>; primary?: string }) {
   const { colors, scheme } = useTheme();
-  const rise = primary ? RISE : 0;
+  const rise = primary ? scanRise : 0;
   return (
     // The strip the round button rises into is part of the bar (Android gives a touch only to what
     // is inside its parent), pulled up over the page, and lets the page's own touches through.
@@ -155,7 +153,7 @@ const styles = StyleSheet.create({
   bar: { flex: 1, flexDirection: "row" },
   item: { flex: 1, alignItems: "center", justifyContent: "center", gap: 2, height: TAB_BAR_HEIGHT },
   // Reaches up through the strip above the bar, so the whole of the round button can be pressed.
-  itemPrimary: { marginTop: -RISE, height: TAB_BAR_HEIGHT + RISE, justifyContent: "flex-end", paddingBottom: 7, gap: 1 },
+  itemPrimary: { marginTop: -scanRise, height: TAB_BAR_HEIGHT + scanRise, justifyContent: "flex-end", paddingBottom: 7, gap: 1 },
   round: { width: ROUND, height: ROUND, borderRadius: ROUND / 2, alignItems: "center", justifyContent: "center", borderWidth: 4 },
   iconWrap: { width: 58, height: 34, alignItems: "center", justifyContent: "center" },
   pill: { position: "absolute", width: 58, height: 34, borderRadius: 17 },

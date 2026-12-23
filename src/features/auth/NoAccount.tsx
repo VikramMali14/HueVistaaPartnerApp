@@ -4,7 +4,7 @@ import { openWebPage, webPages } from "@/lib/open-web";
 
 /** No shop and no painter behind a mobile number. Accounts are made on the websites. */
 export function NoAccountNotice() {
-  return <Banner tone="warning" message={t("auth.noAccount.message")} testID="no-account" />;
+  return <Banner reply tone="warning" message={t("auth.noAccount.message")} testID="no-account" />;
 }
 
 interface WayProps {

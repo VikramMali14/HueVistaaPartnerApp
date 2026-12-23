@@ -4,6 +4,7 @@ import { Animated, Keyboard, Pressable, StyleSheet, TextInput, View } from "reac
 import { useTheme } from "@/theme";
 
 import { noRing } from "./no-ring";
+import { useReply } from "./Reply";
 import { Text } from "./Text";
 import { useReducedMotion } from "./use-reduced-motion";
 
@@ -58,6 +59,7 @@ export const CodeInput = forwardRef<CodeInputHandle, CodeInputProps>(function Co
   const input = useRef<TextInput>(null);
   const [offset] = useState(() => new Animated.Value(0));
   const [focused, setFocused] = useState(false);
+  const reply = useReply(error);
 
   useImperativeHandle(ref, () => ({
     focus: () => openKeyboard(input.current),
@@ -87,9 +89,9 @@ export const CodeInput = forwardRef<CodeInputHandle, CodeInputProps>(function Co
   const active = Math.min(value.length, length - 1);
 
   return (
-    <View style={styles.wrap}>
+    <View ref={reply.whole} style={styles.wrap}>
       <Text variant="fieldLabel">{label}</Text>
-      <Pressable onPress={() => openKeyboard(input.current)} accessible={false}>
+      <Pressable ref={reply.least} onPress={() => openKeyboard(input.current)} accessible={false}>
         <Animated.View
           style={[styles.row, { transform: [{ translateX: offset }] }]}
           // The field over them holds the same digits, and says them.

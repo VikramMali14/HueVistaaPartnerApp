@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from "react";
+import { useRef, type ReactNode, type RefObject } from "react";
 import {
   RefreshControl,
   ScrollView,
@@ -12,6 +12,7 @@ import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 import { hairline, useTheme } from "@/theme";
 
 import { KeyboardRoom } from "./KeyboardRoom";
+import { ReplyPage, useReplies } from "./Reply";
 import { SignalBar, useSignal } from "./SignalBar";
 
 export interface ScreenProps {
@@ -42,7 +43,7 @@ export interface ScreenProps {
   onRoom?: (height: number) => void;
   /** How far down the page has scrolled, and a hold on it to scroll it from outside. */
   onOffset?: (y: number) => void;
-  scroller?: Ref<ScrollView>;
+  scroller?: RefObject<ScrollView | null>;
 }
 
 /** The page: warm background, safe areas, optional scroll, keyboard avoidance. */
@@ -64,15 +65,23 @@ export function Screen({
 }: ScreenProps) {
   const { colors, space } = useTheme();
   const signal = useSignal();
+  const own = useRef<ScrollView>(null);
+  const page = scroller ?? own;
+  const replies = useReplies(page);
   const gutter = padded ? { paddingHorizontal: space.gutter } : null;
 
   const body = scroll ? (
     <ScrollView
-      ref={scroller}
+      ref={page}
       contentContainerStyle={[styles.scrollContent, gutter, contentStyle]}
       keyboardShouldPersistTaps="handled"
       scrollEnabled={scrollEnabled}
-      onLayout={onRoom ? (e) => onRoom(e.nativeEvent.layout.height) : undefined}
+      onLayout={(e) => {
+        onRoom?.(e.nativeEvent.layout.height);
+        replies.look();
+      }}
+      onContentSizeChange={replies.look}
+      onScrollBeginDrag={replies.forget}
       onScroll={onOffset ? (e) => onOffset(e.nativeEvent.contentOffset.y) : undefined}
       refreshControl={
         onRefresh ? (
@@ -80,7 +89,7 @@ export function Screen({
         ) : undefined
       }
     >
-      {children}
+      <ReplyPage value={replies.bring}>{children}</ReplyPage>
     </ScrollView>
   ) : (
     <View style={[styles.fill, gutter, contentStyle]}>{children}</View>

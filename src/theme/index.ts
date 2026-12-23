@@ -63,6 +63,9 @@ export const lift = {
 /** Minimum touch target, whatever the visible size. */
 export const minTouch = 48;
 
+/** How far the painter's round Scan button stands up out of the bottom bar, over the foot of the page. */
+export const scanRise = 24;
+
 export interface Theme {
   scheme: "light" | "dark";
   colors: Palette;

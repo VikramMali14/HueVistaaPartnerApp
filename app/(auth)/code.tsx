@@ -173,12 +173,12 @@ function CodeForPhone({ phone, resendAfter }: { phone: string; resendAfter: numb
 
       {noAccount ? <NoAccountNotice /> : null}
       {refused ? (
-        <Banner tone="warning" message={refusalMessage(refused)} testID="code-refused">
+        <Banner reply tone="warning" message={refusalMessage(refused)} testID="code-refused">
           <Button variant="ghost" block={false} label={t("auth.code.otherNumber")} onPress={() => router.replace("/phone")} />
         </Banner>
       ) : null}
       {elsewhere ? (
-        <Banner tone="warning" message={t("auth.code.unconfirmedElsewhere")} testID="code-elsewhere">
+        <Banner reply tone="warning" message={t("auth.code.unconfirmedElsewhere")} testID="code-elsewhere">
           <Button variant="secondary" block={false} label={t("auth.code.useEmail")} onPress={() => router.replace("/email")} disabled={verifying.busy} />
           <Button
             variant="ghost"

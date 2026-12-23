@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { useTheme, type Palette } from "@/theme";
 
 import { Icon, type IconName } from "./Icon";
+import { useReply } from "./Reply";
 import { Text } from "./Text";
 
 export type BannerTone = "info" | "success" | "warning" | "danger";
@@ -23,15 +24,19 @@ export interface BannerProps {
   icon?: IconName;
   /** An action under the message — usually a ghost Button. */
   children?: ReactNode;
+  /** It answers what was just pressed or typed, so the page brings it into view. A failure always does. */
+  reply?: boolean;
   testID?: string;
 }
 
 /** A message across a screen: a form's failure, a notice, a warning, on a wash of its colour. */
-export function Banner({ tone = "info", title, message, icon, children, testID }: BannerProps) {
+export function Banner({ tone = "info", title, message, icon, children, reply = tone === "danger", testID }: BannerProps) {
   const { colors, radius } = useTheme();
   const { icon: usual, ink, fill } = look[tone];
+  const { whole } = useReply(reply && (message ?? title));
   return (
     <View
+      ref={whole}
       testID={testID}
       accessibilityRole={tone === "danger" ? "alert" : "summary"}
       accessibilityLiveRegion="polite"

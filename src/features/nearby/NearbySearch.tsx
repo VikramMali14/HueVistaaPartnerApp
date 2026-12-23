@@ -265,7 +265,7 @@ export function NearbySearch({ kind, back = false }: { kind: NearbyKind; back?: 
             testID="nearby-pin-search"
           />
         </View>
-        {pinProblem ? <Banner tone="warning" message={pinProblem} testID="nearby-pin-problem" /> : null}
+        {pinProblem ? <Banner reply tone="warning" message={pinProblem} testID="nearby-pin-problem" /> : null}
         {workAreas.isError && !workAreas.data ? (
           <ErrorState message={t("nearby.statesFailed")} onRetry={() => void workAreas.refetch()} />
         ) : null}

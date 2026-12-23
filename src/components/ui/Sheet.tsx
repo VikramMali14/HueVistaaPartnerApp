@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -6,6 +6,7 @@ import { t } from "@/i18n";
 import { hairline, motion, useTheme } from "@/theme";
 
 import { useKeyboardTop } from "./KeyboardRoom";
+import { ReplyPage, useReplies } from "./Reply";
 import { Text } from "./Text";
 import { useReducedMotion } from "./use-reduced-motion";
 
@@ -30,6 +31,8 @@ export function Sheet({ visible, onClose, title, children, testID }: SheetProps)
   const keyboard = useKeyboardTop();
   const [height, setHeight] = useState(0);
   const up = keyboard !== null && height > keyboard;
+  const page = useRef<ScrollView>(null);
+  const replies = useReplies(page);
 
   useEffect(() => {
     if (!visible) return;
@@ -73,8 +76,12 @@ export function Sheet({ visible, onClose, title, children, testID }: SheetProps)
         >
           <View style={[styles.grabber, { backgroundColor: colors.ruleStrong }]} />
           <ScrollView
+            ref={page}
             bounces={false}
             keyboardShouldPersistTaps="handled"
+            onLayout={replies.look}
+            onContentSizeChange={replies.look}
+            onScrollBeginDrag={replies.forget}
             contentContainerStyle={{ paddingHorizontal: space.gutter, paddingTop: space.md, gap: space.md }}
           >
             {title ? (
@@ -82,7 +89,7 @@ export function Sheet({ visible, onClose, title, children, testID }: SheetProps)
                 {title}
               </Text>
             ) : null}
-            {children}
+            <ReplyPage value={replies.bring}>{children}</ReplyPage>
           </ScrollView>
         </Animated.View>
       </View>

@@ -70,6 +70,11 @@ In `src/components/`:
   the fields no longer fit over the keyboard, the picture and the second button make room for them;
   on a very short phone so does the line under the title. With the largest text on a small phone the
   picture isn't there at all, and the second button stands under the fields.
+- **`Reply`**: what answers something pressed or typed brings itself into view. A field's error does, a
+  failure's `Banner` does, any other `Banner` with `reply` does, and `Reply` itself goes round anything
+  else, like the button that comes up once a PIN code is found. They can come up behind the keyboard, or
+  far above a button pinned to the bottom, and then the button would seem to do nothing. The page looks
+  again when its layout changes, and stays where it is once it has been moved by hand.
 - **`KeyboardRoom`**: what every page is laid in, so that its foot stays above the keyboard. A sheet
   with a field in it stands on the keyboard by itself.
 - **`SignalBar`**: "No internet right now", at the top of every page. A page never waits in grey

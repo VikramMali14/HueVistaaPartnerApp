@@ -176,7 +176,7 @@ export default function UploadBoard() {
 
       {stage.kind === "none" ? (
         <View style={{ gap: space.xs }} testID="upload-none">
-          <Banner tone="warning" message={t("painter.upload.none", { name: stage.file.name })} />
+          <Banner reply tone="warning" message={t("painter.upload.none", { name: stage.file.name })} />
           <Text variant="small" tone="mute">
             {t("painter.upload.noneHint")}
           </Text>

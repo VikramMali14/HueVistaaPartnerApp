@@ -18,6 +18,7 @@ import {
   IconTile,
   ListGroup,
   ListRow,
+  Reply,
   SectionHeader,
   Skeleton,
   Switch,
@@ -261,7 +262,7 @@ function Listing({ profile, onRefresh }: { profile: PainterProfile; onRefresh: (
             testID="nearby-pincode"
           />
           {pinProblem ? (
-            <Banner tone="warning" message={pinProblem} testID="nearby-pin-problem" />
+            <Banner reply tone="warning" message={pinProblem} testID="nearby-pin-problem" />
           ) : (
             <View style={[styles.row, { gap: space.xs }]}>
               {found || settled ? <Icon name={found ? "map-pin" : "check-circle"} size={22} color={found ? colors.accentText : colors.successText} /> : null}
@@ -276,7 +277,7 @@ function Listing({ profile, onRefresh }: { profile: PainterProfile; onRefresh: (
             </View>
           )}
           {found ? (
-            <View style={{ gap: space.sm }}>
+            <Reply said={found.pincode} style={{ gap: space.sm }}>
               <Text variant="body" tone="soft" testID="nearby-pending-save">
                 {t("painter.nearby.pendingPlace")}
               </Text>
@@ -287,7 +288,7 @@ function Listing({ profile, onRefresh }: { profile: PainterProfile; onRefresh: (
                 loading={sending === "pin"}
                 testID="nearby-save"
               />
-            </View>
+            </Reply>
           ) : null}
           {located && !savedPincode && !typedNew ? (
             <Text variant="small" tone="soft" testID="nearby-add-pin">

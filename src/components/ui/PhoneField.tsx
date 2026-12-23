@@ -6,6 +6,7 @@ import { formatMobileForDisplay, isIndianMobile, mobileDigits } from "@/lib/vali
 import { fonts, hairline, useTheme } from "@/theme";
 
 import { noRing } from "./no-ring";
+import { useReply } from "./Reply";
 import { Text } from "./Text";
 
 export interface PhoneFieldProps
@@ -42,12 +43,14 @@ export const PhoneField = forwardRef<TextInput, PhoneFieldProps>(function PhoneF
   // The keyboard's own key was pressed with digits missing: it says so, until the next digit.
   const [unfinished, setUnfinished] = useState(false);
   const error = given ?? (unfinished ? t("validation.mobile") : null);
+  const reply = useReply(error);
   const borderColor = error ? colors.dangerText : focused ? colors.accentText : colors.ruleStrong;
 
   return (
-    <View style={styles.wrap}>
+    <View ref={reply.whole} style={styles.wrap}>
       <Text variant="fieldLabel">{label}</Text>
       <View
+        ref={reply.least}
         style={[
           styles.box,
           { backgroundColor: colors.surface, borderColor, borderRadius: radius.sm, opacity: editable ? 1 : 0.55 },

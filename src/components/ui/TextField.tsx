@@ -6,6 +6,7 @@ import { fonts, minTouch, useTheme } from "@/theme";
 
 import { Icon, type IconName } from "./Icon";
 import { noRing } from "./no-ring";
+import { useReply } from "./Reply";
 import { Text } from "./Text";
 
 export interface TextFieldProps extends Omit<TextInputProps, "style"> {
@@ -34,14 +35,16 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
   const { colors, radius } = useTheme();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const reply = useReply(error);
   const borderColor = error ? colors.dangerText : focused ? colors.accentText : colors.ruleStrong;
   // A revealable field is a password field: hidden until "Show", whatever the caller passed.
   const hidden = (revealable || Boolean(secureTextEntry)) && !revealed;
 
   return (
-    <View style={styles.wrap}>
+    <View ref={reply.whole} style={styles.wrap}>
       <Text variant="fieldLabel">{label}</Text>
       <View
+        ref={reply.least}
         style={[
           styles.box,
           { backgroundColor: colors.surface, borderColor, borderRadius: radius.sm, opacity: editable ? 1 : 0.55 },

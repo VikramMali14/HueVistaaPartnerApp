@@ -1,16 +1,17 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useIsFocused, type Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { hairline, useTheme, type Hue } from "@/theme";
+import { hairline, scanRise, useTheme, type Hue } from "@/theme";
 
 import { BackButton } from "./BackButton";
 import { Icon, type IconName } from "./Icon";
 import { KeyboardRoom } from "./KeyboardRoom";
+import { ReplyPage, useReplies } from "./Reply";
 import { SignalBar, useSignal } from "./SignalBar";
 import { StatusStrip } from "./StatusStrip";
 import { Text } from "./Text";
@@ -88,6 +89,9 @@ export function ColourScreen({
   // The bar about the connection, when there is one, is what runs up behind the status bar.
   const under = signal ? 0 : insets.top;
   const [block, setBlock] = useState(0);
+  const page = useRef<ScrollView>(null);
+  const foot = tab || footer ? 0 : insets.bottom;
+  const replies = useReplies(page, { top: under, bottom: tab ? scanRise : foot });
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.bg }]} testID={testID}>
@@ -95,9 +99,13 @@ export function ColourScreen({
       <KeyboardRoom style={styles.fill}>
         {signal ? <SignalBar signal={signal} under={insets.top} /> : null}
         <ScrollView
+          ref={page}
           style={styles.fill}
-          contentContainerStyle={[styles.scroll, { paddingBottom: (tab || footer ? 0 : insets.bottom) + space.xl }]}
+          contentContainerStyle={[styles.scroll, { paddingBottom: foot + space.xl }]}
           keyboardShouldPersistTaps="handled"
+          onLayout={replies.look}
+          onContentSizeChange={replies.look}
+          onScrollBeginDrag={replies.forget}
           refreshControl={
             onRefresh ? (
               <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={h.blockOn} colors={[colors.accent]} progressViewOffset={under} />
@@ -156,12 +164,14 @@ export function ColourScreen({
               contentStyle,
             ]}
           >
-            {overlap ? (
-              <Animated.View entering={reduced ? undefined : FadeInDown.duration(360)} style={{ marginTop: -LAID }}>
-                {overlap}
-              </Animated.View>
-            ) : null}
-            {children}
+            <ReplyPage value={replies.bring}>
+              {overlap ? (
+                <Animated.View entering={reduced ? undefined : FadeInDown.duration(360)} style={{ marginTop: -LAID }}>
+                  {overlap}
+                </Animated.View>
+              ) : null}
+              {children}
+            </ReplyPage>
           </View>
         </ScrollView>
         {signal ? null : <StatusStrip colors={h.block} block={block} />}
