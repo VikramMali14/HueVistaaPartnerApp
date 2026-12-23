@@ -555,6 +555,25 @@ describe("P6 · Claim a board", () => {
     expect(screen.getByText("You")).toBeTruthy();
   });
 
+  // A room bought with a certified painter's number paid that painter as the customer paid: its
+  // board says whose the points are, not that somebody scanned it, and offers nothing.
+  it.each([
+    [false, /^Suresh Verma \(painter\) already has this board's 100 points\. They were added to their account on .+, when the room was bought\. A board gives its points only once\.$/],
+    [true, /^You already have this board's 100 points\. They were added to your account on .+, when the room was bought with your number\.$/],
+  ])("says who got the points when the room was bought with a painter's number (theirs: %s)", async (yours, words) => {
+    mockRewards.scan.mockResolvedValue(board({
+      claimable: false,
+      painterClaimed: true,
+      retailerClaimed: false,
+      paidAtSale: true,
+      reason: "The server's own English sentence.",
+      claimedBy: { role: "PAINTER", name: "Suresh Verma", person: null, points: 100, claimedAt: ist(-DAY), yours },
+    }));
+    renderRouter("./app", { initialUrl: `/painter/claim/${TOKEN}` });
+    await waitFor(() => expect(screen.getByTestId("claim-reason")).toHaveTextContent(words));
+    expect(screen.queryByTestId("claim-go")).toBeNull();
+  });
+
   it("says nobody has scanned a free board yet", async () => {
     mockRewards.scan.mockResolvedValue(board({ retailerClaimed: false }));
     renderRouter("./app", { initialUrl: `/painter/claim/${TOKEN}` });

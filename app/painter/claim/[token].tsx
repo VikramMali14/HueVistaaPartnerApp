@@ -238,6 +238,12 @@ function takenText(board: RewardScan): string {
   const by = board.claimedBy;
   if (by?.claimedAt) {
     const date = formatServerDate(by.claimedAt);
+    // Nobody scanned this one: the painter whose number the room was bought with had its points then.
+    if (board.paidAtSale) {
+      return by.yours
+        ? t("painter.claim.atSaleToYou", { date, points: points(by.points) })
+        : t("painter.claim.atSaleToOther", { who: claimant(by), date, points: points(by.points) });
+    }
     return by.yours
       ? t("painter.claim.takenByYou", { date, points: points(by.points) })
       : t("painter.claim.takenByOther", { who: claimant(by), date, points: points(by.points) });
