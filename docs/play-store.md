@@ -246,7 +246,15 @@ they do (a plan, a certified year). Should Google object, take out **Open the sh
 2. Try the test APK on a real phone: GitHub → Actions → **Android APK** → the newest run →
    `huevistaa-partner-apk`. It is a zip with the APK in it. Sign in as a painter, scan a board, swap
    points for a voucher, change the language, take a photo for the card, and delete a test account.
-3. Make the Expo project, once. It writes the project's id into `app.json`; commit that.
+3. On your computer, with Node 22 and the newest code, open a terminal in the app's folder and install
+   its packages. The next two commands can't read the app's settings without them.
+
+   ```bash
+   npm ci
+   ```
+
+   Make the Expo project, once. It asks you to sign in to Expo (a free account will do), and writes the
+   project's id into `app.json`; commit that.
 
    ```bash
    npx eas-cli@latest init
