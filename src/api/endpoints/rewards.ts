@@ -97,10 +97,16 @@ export interface RewardScan {
   painterClaimed: boolean;
   /** Who scanned the board first and took its points; null while nobody has. Absent from an older backend. */
   claimedBy?: RewardClaimedBy | null;
+  /**
+   * The room was bought with a certified painter's number, and that painter got the board's points
+   * then: no scan gives any. `claimedBy` is that painter — null once the sale was refunded. Absent
+   * from an older server.
+   */
+  paidAtSale?: boolean;
   expiresAt?: string | null;
 }
 
-/** Who took a board: named to everybody who scans it after them. */
+/** Who took a board, or got its points when the room was bought: named to everybody who scans it after. */
 export interface RewardClaimedBy {
   role: "PAINTER" | "RETAILER";
   /** The painter's name, or the shop's. Null when there is none to give. */
@@ -110,7 +116,7 @@ export interface RewardClaimedBy {
   /** What the board paid them. */
   points: number;
   claimedAt?: string | null;
-  /** This painter took it themselves. */
+  /** It is this painter. */
   yours: boolean;
 }
 
