@@ -26,6 +26,8 @@ export interface PictureButtonProps {
 export function PictureButton({ icon, label, onPress, hue = "points", color, busy = false, disabled = false, testID }: PictureButtonProps) {
   const { colors, hues, radius } = useTheme();
   const h = hues[hue];
+  // One word shrinks to its line; it is never broken into two.
+  const oneWord = !label.includes(" ");
   return (
     <PressableScale
       onPress={onPress}
@@ -36,7 +38,7 @@ export function PictureButton({ icon, label, onPress, hue = "points", color, bus
       testID={testID}
     >
       <View style={styles.picture}>{busy ? <ActivityIndicator color={h.ink} /> : <Icon name={icon} size={28} color={color ?? h.ink} />}</View>
-      <Text variant="smallStrong" align="center">
+      <Text variant="smallStrong" align="center" numberOfLines={oneWord ? 1 : undefined} adjustsFontSizeToFit={oneWord}>
         {label}
       </Text>
     </PressableScale>
