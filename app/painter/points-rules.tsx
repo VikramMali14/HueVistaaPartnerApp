@@ -26,7 +26,7 @@ export default function PointsRules() {
       <ListGroup title={t("painter.rules.earn")}>
         <ListRow icon="scan" hue="points" title={t("painter.rules.board")} tag={<Worth n={BOARD_POINTS} />} testID="rules-board" />
         <ListRow icon="room" hue="customers" title={t("painter.rules.room")} detail={t("painter.rules.certifiedOnly")} tag={<Worth n={ROOM_REFERRAL_POINTS} />} />
-        <ListRow icon="paint" hue="estimates" title={t("painter.rules.book")} detail={t("painter.rules.bookHow")} tag={<Worth n={BOOK_REFERRAL_POINTS} />} />
+        <ListRow icon="paint" hue="estimates" title={t("painter.rules.book")} detail={t("painter.rules.certifiedOnly")} tag={<Worth n={BOOK_REFERRAL_POINTS} />} />
       </ListGroup>
 
       {vouchers.length > 0 ? (
@@ -43,6 +43,7 @@ export default function PointsRules() {
           <View style={{ gap: space.lg }} testID="points-rules">
             <Rule icon="scan" hue="points" title={t("painter.rules.firstTitle")} body={t("painter.rules.firstBody", { days: BOARD_DAYS })} />
             <Rule icon="cash" hue="customers" title={t("painter.rules.boughtTitle")} body={t("painter.rules.boughtBody")} />
+            <Rule icon="phone" hue="team" title={t("painter.rules.numberTitle")} body={t("painter.rules.numberBody")} />
             <Rule icon="voucher" hue="rewards" title={t("painter.rules.sentTitle")} body={t("painter.rules.sentBody")} />
             <Rule icon="expired" hue="sites" title={t("painter.rules.lastTitle", { days })} body={t("painter.rules.lastBody")} />
             <Rule icon="slash" hue="shops" title={t("painter.rules.saleTitle")} body={t("painter.rules.saleBody")} />

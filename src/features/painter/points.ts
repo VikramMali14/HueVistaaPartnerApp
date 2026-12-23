@@ -109,7 +109,7 @@ export function shareOf(item: Pick<RewardItem, "pointsCost" | "pointsShort">): n
   return item.pointsCost > 0 ? Math.max(0, Math.min(1, (item.pointsCost - item.pointsShort) / item.pointsCost)) : 1;
 }
 
-/** The picture and colour beside a line of the statement: a board scanned, a voucher, points that ran out. */
+/** The picture and colour beside a line of the statement: a board scanned, a room bought with the painter's number, a voucher. */
 export function movementLook(row: Pick<PointsActivity, "type" | "points">): { icon: IconName; hue: Hue } {
   switch (row.type) {
     case "PROJECT_QR_EARNED":
@@ -118,6 +118,10 @@ export function movementLook(row: Pick<PointsActivity, "type" | "points">): { ic
       return { icon: "voucher", hue: "rewards" };
     case "PAINTER_REWARD_REFUNDED":
       return { icon: "history", hue: "customers" };
+    case "ROOM_REFERRAL_EARNED":
+      return { icon: "room", hue: "customers" };
+    case "PAINTER_REFERRAL_EARNED":
+      return { icon: "paint", hue: "estimates" };
     case "EXPIRED":
       return { icon: "expired", hue: "plain" };
     default:

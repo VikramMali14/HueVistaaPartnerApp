@@ -22,9 +22,10 @@ import { useTheme } from "@/theme";
  *
  * What the board is worth to this painter (it reserves nothing), and Claim. A board pays
  * once — to whoever scans it first, a painter or the shop — so a board somebody already took
- * says who, when and for how many points, in the painter's language ("Scanned by"). Any other
- * reason it can't pay is the server's own sentence — expired, not a bought room, not
- * finished. Claimed: `Landed`.
+ * says who, when and for how many points, in the painter's language ("Scanned by"). A room bought
+ * with a certified painter's number has paid that painter already, so its board says whom the
+ * points went to. Any other reason it can't pay is the server's own sentence — expired, not a
+ * bought room, not finished. Claimed: `Landed`.
  *
  * Claiming has no request key: asked twice, the second is refused with the words used when
  * another painter won. So a claim that got no answer is never simply asked again — the
@@ -188,6 +189,7 @@ export default function ClaimBoard() {
 
   const taken = Boolean(board.claimedBy) || board.painterClaimed || board.retailerClaimed;
   const byShop = board.claimedBy ? board.claimedBy.role === "RETAILER" : board.retailerClaimed;
+  const yours = Boolean(board.claimedBy?.yours);
   return (
     <ColourScreen
       hue="plain"
@@ -205,9 +207,9 @@ export default function ClaimBoard() {
               <IconTile icon={byShop ? "shop" : "brush"} hue={byShop ? "shops" : "points"} size={52} solid />
               <View style={styles.fill}>
                 <Text variant="small" tone="mute">
-                  {t("painter.claim.scannedBy")}
+                  {t(board.paidAtSale ? "painter.claim.pointsWentTo" : "painter.claim.scannedBy")}
                 </Text>
-                <Text variant="painterStrong">{scannedBy(board)}</Text>
+                <Text variant="painterStrong">{board.paidAtSale && yours ? t("painter.claim.toYou") : scannedBy(board)}</Text>
               </View>
             </View>
           </Card>
@@ -215,9 +217,9 @@ export default function ClaimBoard() {
         <Text variant="painterBody" tone="soft" testID="claim-reason">
           {takenText(board)}
         </Text>
-        {taken && !board.claimedBy?.yours ? (
+        {taken && !yours ? (
           <Text variant="small" tone="mute">
-            {t("painter.claim.tip")}
+            {t(board.paidAtSale ? "painter.claim.tipNumber" : "painter.claim.tip")}
           </Text>
         ) : null}
       </View>

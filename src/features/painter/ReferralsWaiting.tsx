@@ -8,9 +8,9 @@ import { points, referralLine, waitingReferrals } from "./points";
 import { useReferrals } from "./use-painter";
 
 /**
- * Points earned with the painter's number and not taken yet. Nobody tells them otherwise: the QR is on
- * the customer's screen, and the painter may not have been there. Nothing at all when none wait, or
- * when they couldn't be read.
+ * Points earned with the painter's number and still to be taken. What a customer buys with it is paid
+ * for as the customer pays; a Colour Combination Book sold before the server did that has a link
+ * instead, good for 30 days. Nothing at all when none wait, or when they couldn't be read.
  */
 export function ReferralsWaiting() {
   const router = useRouter();

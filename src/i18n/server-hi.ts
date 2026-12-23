@@ -55,6 +55,7 @@ const SAID: readonly (readonly [RegExp, string])[] = [
     "यह कमरा ख़रीदा नहीं गया, दुकान के प्लान में मिला था, इसलिए इसके बोर्ड पर पॉइंट्स नहीं हैं।",
   ],
   [/^This room wasn't bought, so its board carries no points\.$/, "यह कमरा ख़रीदा नहीं गया था, इसलिए इसके बोर्ड पर पॉइंट्स नहीं हैं।"],
+  [/^This code opens your review of the finished room\. There is nothing on it to claim\.$/, "इस कोड से आप पूरे हुए कमरे का रिव्यू लिख सकते हैं। इस पर लेने के लिए पॉइंट्स नहीं हैं।"],
   [/^This room's payment was refunded, so its board carries no points\.$/, "इस कमरे के पैसे वापस हो गए थे, इसलिए इसके बोर्ड पर पॉइंट्स नहीं हैं।"],
   [
     /^This room came free with a shop's redeem code rather than being bought by the customer, so its board carries no points\.$/,

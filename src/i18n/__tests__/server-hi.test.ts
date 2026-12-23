@@ -43,6 +43,7 @@ const SAID = [
   "This room came free with a shop's redeem code rather than being bought by the customer, so its board carries no points.",
   "This board is more than 90 days old, so its reward has closed.",
   "This is your own room, so its board doesn't pay a painter's points to you.",
+  "This code opens your review of the finished room. There is nothing on it to claim.",
   "This job isn't finished yet: no colour board has been handed over from this room. Scan the board once it has been downloaded.",
   "Board rewards aren't switched on yet. Nothing has been used up — scan again once they are.",
   "Somebody scanned this board a moment before you, so its points have gone to them. A board gives its points once — to the first shop or painter who scans it.",

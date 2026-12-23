@@ -11,9 +11,9 @@ own sign-in is a customer's, with a shop the team added to it, goes straight int
 
 | Tab | What it's for |
 | --- | --- |
-| **Home** | The points, and Scan. Then only what there is to say: points about to run out, points a customer's purchase earned, the painter's own work, the next voucher, and whether customers can see them. |
+| **Home** | The points, and Scan. Then only what there is to say: points about to run out, the painter's own work, the next voucher, and whether customers can see them. |
 | **Rewards** | The cash vouchers, each priced against the balance. My vouchers, the points history, and the points rules. |
-| **Scan** | The board's QR by camera, as a PDF, or typed. Also the QR on the phone of a customer who has just bought with the painter's number. |
+| **Scan** | The board's QR by camera, as a PDF, or typed. |
 | **Customers** | One switch: customers nearby can see you, or they can't. The PIN code, and the card a customer sees. Only HueVistaa Certified painters are shown. |
 | **Me** | The card (photo, name, address), mobile, reviews, the language, help, sign out, and Delete my account. |
 
@@ -117,7 +117,7 @@ whoever signs in next may be someone else.
 | The register | `GET /api/organizations/{orgId}/attendance?date=`, `PUT …/attendance/{staffId}/{date}`, `POST …/attendance/day/{date}`, `PUT …/attendance/settings` |
 | Leave | `GET …/attendance/leave`, `POST …/attendance/leave/{id}/answer` |
 | Prices | `GET /api/organizations/{orgId}/price-list`, `GET …/price-requests`, `POST …/price-requests/{id}/answer` |
-| The painter | Points and vouchers: `/api/painter/points`, `/api/painter/rewards`, `/api/painter/redemptions`. A board: `/api/rewards/{token}`. A customer's referral: `/api/painter/referrals`, `/api/referrals/{token}`. The card and being found: `/api/painters/me/**`, `/api/nearby/**`. Their own books: `/api/painter/crew/**`, `…/estimates/**`, `…/sites/**`, `…/commission/**` |
+| The painter | Points and vouchers: `/api/painter/points`, `/api/painter/rewards`, `/api/painter/redemptions`. A board: `/api/rewards/{token}`. What customers bought with the painter's number: `/api/painter/referrals`, and `/api/referrals/{token}` for a book sold before such points were paid with the sale. The card and being found: `/api/painters/me/**`, `/api/nearby/**`. Their own books: `/api/painter/crew/**`, `…/estimates/**`, `…/sites/**`, `…/commission/**` |
 
 ## How it is laid out
 

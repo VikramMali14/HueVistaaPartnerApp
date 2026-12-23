@@ -18,9 +18,10 @@ import { useSubmit } from "@/lib/use-submit";
 import { useTheme } from "@/theme";
 
 /**
- * Referral points: a customer bought the Colour Combination Book with this painter's number. Opened
- * by scanning the QR on the customer's screen, or from the points still waiting on Home and on the
- * points page. Web reference: HueVistaFrontEnd app/rf/[token] (the painter website has none).
+ * Referral points still to be taken: a customer bought the Colour Combination Book with this painter's
+ * number before the server paid such points with the sale itself. Opened from the points waiting on
+ * Home and on the points page, or by scanning the link's QR. Web reference: HueVistaFrontEnd
+ * app/rf/[token] (the painter website has none).
  *
  * What it pays and who bought, and Take. Like a board's, the claim has no request key, so one that
  * got no answer isn't asked again: the referral is read, and one that is now taken was taken by this

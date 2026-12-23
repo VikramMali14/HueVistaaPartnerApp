@@ -137,7 +137,10 @@ export interface RewardClaim {
  */
 export interface Referral {
   id: string;
-  /** SHADE_BOOK: the Colour Combination Book, whose points are taken with its link · ROOM: paid by itself when the customer paid. */
+  /**
+   * SHADE_BOOK: the Colour Combination Book · ROOM: a room. Both are paid as the customer pays, and so
+   * CLAIMED from the start; a book sold before the server did that has a link to take its points with.
+   */
   product: "SHADE_BOOK" | "ROOM" | (string & {});
   /** Whose number it was. */
   referrerKind: "PAINTER" | "SHOP" | (string & {});

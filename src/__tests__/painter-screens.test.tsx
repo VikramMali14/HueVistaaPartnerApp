@@ -541,6 +541,9 @@ describe("P2 · Points", () => {
     // What isn't on offer isn't promised.
     expect(screen.queryByText("Brush set")).toBeNull();
     expect(screen.getByText("Points last 365 days")).toBeTruthy();
+    // Points a customer's purchase earns are paid with the purchase: nothing sends a painter to scan for them.
+    expect(screen.getByText("Points for your number come by themselves")).toBeTruthy();
+    expect(screen.queryByText(/customer's screen/)).toBeNull();
     expect(screen.getByText(/^They can't be bought, sold or given to someone else\./)).toBeTruthy();
     jest.mocked(WebBrowser.openBrowserAsync).mockClear();
     fireEvent.press(screen.getByTestId("rules-terms"));
@@ -817,6 +820,28 @@ describe("P6 · Claim a board", () => {
     }));
     renderRouter("./app", { initialUrl: `/painter/claim/${TOKEN}` });
     await waitFor(() => expect(screen.getByTestId("claim-reason")).toHaveTextContent(words));
+    expect(screen.queryByTestId("claim-go")).toBeNull();
+    // Nobody scanned it, and scanning sooner would have changed nothing.
+    expect(screen.getByText("Points went to")).toBeTruthy();
+    expect(screen.getByText(yours ? "You" : "Suresh Verma (painter)")).toBeTruthy();
+    expect(screen.queryByText("Scanned by")).toBeNull();
+    expect(screen.queryByText(/^Next time, scan the board/)).toBeNull();
+    expect(Boolean(screen.queryByText(/^If you're HueVistaa Certified, give customers your number\./))).toBe(!yours);
+  });
+
+  it("names nobody once that room's money went back: the server says why", async () => {
+    mockRewards.scan.mockResolvedValue(board({
+      claimable: false,
+      painterClaimed: false,
+      retailerClaimed: false,
+      paidAtSale: true,
+      claimedBy: null,
+      reason: "This room's payment was refunded, so its board carries no points.",
+    }));
+    renderRouter("./app", { initialUrl: `/painter/claim/${TOKEN}` });
+    await waitFor(() => expect(screen.getByTestId("claim-reason")).toHaveTextContent("This room's payment was refunded, so its board carries no points."));
+    expect(screen.queryByText("Points went to")).toBeNull();
+    expect(screen.queryByText("Scanned by")).toBeNull();
     expect(screen.queryByTestId("claim-go")).toBeNull();
   });
 

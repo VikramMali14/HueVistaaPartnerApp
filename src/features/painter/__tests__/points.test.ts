@@ -65,7 +65,7 @@ describe("points", () => {
   it("says what each movement was for in the painter's language, and a new kind as the server words it", () => {
     const kinds = ["PROJECT_QR_EARNED", "SPENT_ON_PAINTER_REWARD", "PAINTER_REWARD_REFUNDED", "PAINTER_REFERRAL_EARNED", "PAINTER_REFERRAL_REVERSED", "ROOM_REFERRAL_EARNED", "ROOM_REFERRAL_REVERSED", "EXPIRED"];
     expect(kinds.map((type) => movementLabel({ type, label: "The server's words" }))).toEqual([
-      "Board scanned", "Redeemed", "Redemption refunded", "Combination Book referral", "Referral refunded", "Room referral", "Room referral refunded", "Expired",
+      "Board scanned", "Redeemed", "Redemption refunded", "Combination Book bought with your number", "Combination Book refunded to the customer", "Room bought with your number", "Room refunded to the customer", "Expired",
     ]);
     expect(movementLabel({ type: "FESTIVAL_BONUS", label: "Festival bonus" })).toBe("Festival bonus");
     setLanguage("hi");
@@ -167,6 +167,10 @@ describe("rewards", () => {
     expect(movementLook({ type: "SPENT_ON_PAINTER_REWARD", points: -500 }).icon).toBe("voucher");
     expect(movementLook({ type: "PAINTER_REWARD_REFUNDED", points: 500 }).icon).toBe("history");
     expect(movementLook({ type: "EXPIRED", points: -20 }).icon).toBe("expired");
+    // These come by themselves, so their line is where a painter learns what they are for.
+    expect(movementLook({ type: "ROOM_REFERRAL_EARNED", points: 100 }).icon).toBe("room");
+    expect(movementLook({ type: "PAINTER_REFERRAL_EARNED", points: 50 }).icon).toBe("paint");
+    expect(movementLook({ type: "ROOM_REFERRAL_REVERSED", points: -100 }).icon).toBe("minus");
     expect(movementLook({ type: "SOMETHING_NEW", points: 20 }).icon).toBe("points");
     expect(movementLook({ type: "SOMETHING_NEW", points: -20 }).icon).toBe("minus");
   });

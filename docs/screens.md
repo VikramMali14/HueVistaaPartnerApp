@@ -153,7 +153,8 @@ The points, with the shade card fanned behind them. Then, each only when there i
 1. **Scan a finished board**, and "Got the board as a PDF?".
 2. Points about to run out.
 3. **Points waiting for you**: a customer bought the Colour Combination Book with this painter's
-   number, and the points haven't been taken (`GET /api/painter/referrals`).
+   number before the server paid such points with the sale, and its link still pays
+   (`GET /api/painter/referrals`). What is bought now is in the points already.
 4. **Your work**: a tile for each book the painter has, saying how it stands today.
 5. **Your next voucher**.
 6. **Customers near you**: certified or not, shown or not.
@@ -167,8 +168,9 @@ The points, with the shade card fanned behind them. Then, each only when there i
   opened with the app from WhatsApp or Files goes straight there.
 - **Type the code** (P8, `type-code.tsx`) takes the code or the whole link.
 - **A board** (P6, `claim/[token].tsx`): what it is worth, then **Take 100 points**. One that pays
-  nothing says who scanned it first and when, or why not.
-- **A customer's referral QR** (`referral/[token].tsx`): who bought the Colour Combination Book with
+  nothing says who scanned it first and when, or why not. A room bought with a certified painter's
+  number has paid that painter already (`paidAtSale`): its board says whom the points went to.
+- **A referral link from before** (`referral/[token].tsx`): who bought the Colour Combination Book with
   this painter's number, and **Take 50 points**.
 - Both claims have no request key. One that got no answer is never simply asked again: the server is
   read, and says whether it landed.
