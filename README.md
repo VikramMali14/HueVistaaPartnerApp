@@ -143,6 +143,10 @@ plugins/                  two settings for the Android project. A text keeps its
                           later: take it out with the upgrade to React Native 0.88, which does it itself.
                           And the app, its photo buttons with it, goes on working after the phone's text
                           size is changed: take it out once Expo does it itself (the file says how to tell)
+patches/                  one fix inside a library, put in by `npm install` (patch-package). As the app starts,
+                          two threads set up react-native-screens at the same moment, and the app can stop there
+                          or at a page opened later. Version 4.28.0 of the library has the same fix: delete the
+                          file with the upgrade to Expo SDK 58
 docs/store/               the listing's icon, feature graphic and screenshots
 ```
 
@@ -177,3 +181,5 @@ build stops if the finished app asks a phone for something the Data safety form 
 - The board links (`huevistaa.com/r/…`) opening this app for painters. That needs the website's
   `assetlinks.json` to name this app too.
 - Crash reports and over-the-air updates, once the app has an EAS project.
+- Expo SDK 58 (React Native 0.88) once version 1.0.0 is out and quiet. It has the fixes in `patches/`
+  and `plugins/with-measured-text.js` itself.
