@@ -2,7 +2,7 @@ import type { Href } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { BackButton, IconTile, Screen, Text, useKeyboardTop, type IconName } from "@/components/ui";
+import { BackButton, IconTile, Screen, Text, useKeyboardTop, useTight, type IconName } from "@/components/ui";
 import { useTheme, type Hue } from "@/theme";
 
 export interface FormScreenProps {
@@ -31,10 +31,14 @@ export interface FormScreenProps {
  * fit over it, the picture and the second way on make room; on a phone shorter still, so does the
  * lead, and the title moves up beside the arrow. A password box behind the button is one nobody
  * knows to look for.
+ *
+ * With the largest text on a small phone there is little room before any keyboard: no picture then,
+ * and the second way on stands under the fields.
  */
 export function FormScreen({ title, lead, icon, hue = "points", children, after, footer, footerMore, back = true, backFallback }: FormScreenProps) {
   const { space } = useTheme();
   const { given, onRoom, onForm } = useRoomForFields();
+  const cramped = useTight();
   const crowded = given > 0;
   const tight = given > 1;
   return (
@@ -45,7 +49,7 @@ export function FormScreen({ title, lead, icon, hue = "points", children, after,
         footer || footerMore ? (
           <>
             {footer}
-            {crowded ? null : footerMore}
+            {crowded || cramped ? null : footerMore}
           </>
         ) : undefined
       }
@@ -54,7 +58,7 @@ export function FormScreen({ title, lead, icon, hue = "points", children, after,
         <View style={tight ? [styles.line, { gap: space.sm, marginBottom: space.xs }] : null}>
           {back ? <BackButton fallback={backFallback} /> : tight ? null : <View style={{ height: space.xl }} />}
           <View style={tight ? styles.beside : { gap: space.xs, marginTop: crowded ? space.xs : space.lg, marginBottom: crowded ? space.md : space.xl }}>
-            {icon && !crowded ? (
+            {icon && !crowded && !cramped ? (
               <View style={{ marginBottom: space.xs }} testID="form-picture">
                 <IconTile icon={icon} hue={hue} size={60} solid />
               </View>
@@ -68,6 +72,7 @@ export function FormScreen({ title, lead, icon, hue = "points", children, after,
         <View style={{ gap: tight ? space.sm : space.lg }}>{children}</View>
       </View>
       {after ? <View style={{ marginTop: space.lg }}>{after}</View> : null}
+      {cramped && footerMore ? <View style={{ marginTop: space.lg }}>{footerMore}</View> : null}
     </Screen>
   );
 }

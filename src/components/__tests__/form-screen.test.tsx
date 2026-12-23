@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { DeviceEventEmitter, ScrollView, View } from "react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { DeviceEventEmitter, Dimensions, ScrollView, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { FormScreen } from "../FormScreen";
@@ -33,6 +33,24 @@ const keyboard = (up: boolean) =>
     const at = { screenX: 0, screenY: up ? 546 : 851, width: 393, height: up ? 305 : 0 };
     DeviceEventEmitter.emit(up ? "keyboardDidShow" : "keyboardDidHide", { duration: 0, easing: "keyboard", startCoordinates: at, endCoordinates: at });
   });
+
+const phone = Dimensions.get("window");
+afterEach(() => Dimensions.set({ window: phone }));
+
+// With the largest text on a small phone the first field began under the button: nothing on the page
+// showed where to type.
+it("with very little room is its fields first: no picture, and the second way on under them", async () => {
+  const page = () => within(screen.UNSAFE_getByType(ScrollView));
+  show();
+  expect(page().queryByText("Sign in with mobile number")).toBeNull();
+  await act(async () => Dimensions.set({ window: { ...phone, width: 320, fontScale: 1.3 } }));
+  expect(screen.queryByTestId("form-picture")).toBeNull();
+  expect(page().getByText("Sign in with mobile number")).toBeOnTheScreen();
+  expect(screen.getAllByText("Sign in with mobile number")).toHaveLength(1);
+  // The main button keeps its place at the bottom.
+  expect(page().queryByText("Sign in")).toBeNull();
+  expect(screen.getByText("Sign in")).toBeOnTheScreen();
+});
 
 describe("a form over the keyboard", () => {
   it("has its picture and its second way on while there is room", async () => {
