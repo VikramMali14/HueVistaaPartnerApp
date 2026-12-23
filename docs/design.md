@@ -68,7 +68,8 @@ In `src/components/`:
   scrolled, a strip of the block (**`StatusStrip`**) stays behind the clock, so nothing runs under it.
 - **`FormScreen`**: a picture, a title, the fields, and the button pinned where a thumb reaches. When
   the fields no longer fit over the keyboard, the picture and the second button make room for them;
-  on a very short phone so does the line under the title.
+  on a very short phone so does the line under the title. With the largest text on a small phone the
+  picture isn't there at all, and the second button stands under the fields.
 - **`KeyboardRoom`**: what every page is laid in, so that its foot stays above the keyboard. A sheet
   with a field in it stands on the keyboard by itself.
 - **`SignalBar`**: "No internet right now", at the top of every page. A page never waits in grey
@@ -82,6 +83,8 @@ In `src/components/`:
   between its groups (`useTight`).
 - **`Ticket`**: a voucher drawn as one, with a torn edge and what it is worth on the stub.
 - **`PictureButton`**, **`BigChoice`**: two or three ways to do a thing, side by side, each a picture.
+  Three picture buttons stand under each other on a small phone set to large text (`useTight`), and any
+  button's label may take a third line there: a word is never broken, and a label never ends in "…".
 - **`FanDeck`**: the painter's shade card, fanned open. On the first page and on Home, and nowhere
   else.
 - **`PointsFigure`**, **`PaintSplash`** (`src/features/painter`): the balance, and the coin landing in
