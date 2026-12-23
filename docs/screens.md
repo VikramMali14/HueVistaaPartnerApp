@@ -23,7 +23,9 @@
 - **Check your email:** a shop's emailed code. Confirming it keeps this phone trusted for 30 days.
 - **Opening the app again:** whoever is signed in goes straight to their side, on what the phone
   remembers of them, and the server's answer follows. Nobody waits at the splash for a weak signal, or
-  is signed out by one: only the server saying that the sign-in is over does that.
+  is signed out by one: only the server saying that the sign-in is over does that. The splash goes after
+  eight seconds, whatever hasn't come by then. On a phone whose secure storage won't open, the first page
+  comes up and they sign in again.
 
 ## The shop — `app/shop/`
 
