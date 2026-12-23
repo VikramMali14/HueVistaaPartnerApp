@@ -2279,6 +2279,78 @@ def spoilt():
         notes.append(f"KEYS, {how}: " + "; ".join(said))
 
 
+EVERY = [
+    ("painter", "home"), ("painter/rewards", "rewards"), ("painter/scan", "scan"), ("painter/nearby", "customers"), ("painter/profile", "me"),
+    ("painter/points", "points"), ("painter/vouchers", "vouchers"), ("painter/voucher/r1", "voucher"), ("painter/reward/VOUCHER_500", "reward"),
+    ("painter/points-rules", "rules"), ("painter/type-code", "type-code"), ("painter/upload-board", "upload"), ("painter/card", "card"), ("painter/reviews", "reviews"),
+    ("edit-name", "name"), ("mobile-number", "number"), ("delete-account", "delete"),
+    ("painter/work/estimates", "estimates"), ("painter/work/estimates/e2", "estimate"), ("painter/work/team", "team"), ("painter/work/sites", "sites"), ("painter/work/sites/s1", "site"), ("painter/work/shops", "shops"), ("painter/work/shops/k1", "khata"),
+]
+
+
+def nodes_of(xml):
+    out = []
+    for m in re.finditer(r"<node [^>]*>", xml):
+        n = m.group(0)
+        out.append({k: v for k, v in re.findall(r'([-\w]+)="([^"]*)"', n)})
+    return out
+
+
+def who(n):
+    return n.get("resource-id") or n.get("text") or n.get("content-desc") or n.get("class", "").split(".")[-1]
+
+
+def where():
+    """Does every part of a page have a place, as a screen reader and Google's robot are told it?"""
+    run("adb", "root")
+    time.sleep(3)
+    run("adb", "wait-for-device")
+    server("launch=0&books=1")
+    for size, how, density in (("middle", middle, 2.0), ("small", small, 2.0), ("narrow", narrow, 2.25), ("big", big, 2.75)):
+        def one():
+            how()
+            shell(f"pm clear {PKG}")
+            time.sleep(2.5)
+            shell(f"am start -W -n {PKG}/.MainActivity", timeout=90)
+            there(tid("welcome-email"), 60)
+            for wait in (0, 2, 5):
+                time.sleep(wait)
+                nodes = nodes_of(tree())
+                none = [f"{i}:{who(n)[:30]}" for i, n in enumerate(nodes) if n.get("bounds") == "[0,0][0,0]"]
+                notes.append(f"{size} +{wait} s: {len(nodes)} parts, without a place: {none}")
+            print(f"##### PARTS {size}", flush=True)
+            for i, n in enumerate(nodes):
+                print(f"{i:3} {n.get('bounds'):24} {n.get('class', '').split('.')[-1]:18} {'press' if n.get('clickable') == 'true' else '     '} {n.get('resource-id', '')[:26]:26} {(n.get('text') or n.get('content-desc') or '')[:50]}")
+            # A finger where the button is drawn: under the one for the mobile number.
+            mobile = box(tree(), tid("welcome-mobile"))
+            if mobile and mobile[3]:
+                x, y = (mobile[0] + mobile[2]) // 2, int(mobile[3] + 31 * density)
+                shell(f"input tap {x} {y}")
+                try:
+                    there(tid("email-input"), 10)
+                    notes.append(f"{size}: a finger at {x},{y} opens the email page")
+                except RuntimeError:
+                    notes.append(f"{size}: a finger at {x},{y} opens NOTHING")
+                    shot(f"NOTHING-{size}")
+            else:
+                notes.append(f"{size}: the button for the mobile number has no place either: {mobile}")
+
+        step(size, one)
+    middle()
+    step("in", lambda: (go("email", settle=2), tap(tid("email-input")), shell("input text ramesh@example.com"), time.sleep(0.8), shell("input keyevent 66"), time.sleep(0.8), shell("input text correcthorse"), time.sleep(0.8), tap(tid("email-submit"), wait=0), there(tid("painter-scan"), 60)))
+    bad = []
+    for path, name in EVERY:
+        def page():
+            go(path, settle=2.6)
+            nodes = nodes_of(tree())
+            none = [f"{i}/{len(nodes)}:{who(n)[:30]}" for i, n in enumerate(nodes) if n.get("bounds") == "[0,0][0,0]"]
+            mute = [n.get("bounds") for n in nodes if n.get("clickable") == "true" and not n.get("text") and not n.get("content-desc") and n.get("package") == PKG]
+            if none or mute:
+                bad.append(f"{name}: {('no place ' + ' '.join(none)) if none else ''}{(' no words ' + ' '.join(mute[:6])) if mute else ''}")
+        step(name, page)
+    notes.append(f"EVERY PAGE, {len(EVERY)} of them: " + ("; ".join(bad) or "each part has a place, and whatever is pressed has words"))
+
+
 def main(plan):
     if plan == "number":
         number()
@@ -2325,6 +2397,9 @@ def main(plan):
         return report()
     if plan == "behind":
         behind()
+        return report()
+    if plan == "where":
+        where()
         return report()
     if plan in ("press", "press-keys"):
         server("launch=0&books=1")
