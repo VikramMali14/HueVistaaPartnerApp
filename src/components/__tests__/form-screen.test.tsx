@@ -107,6 +107,36 @@ describe("a form over the keyboard", () => {
     expect(screen.getByTestId("form-picture")).toBeOnTheScreen();
   });
 
+  // Android brings the field into view while the form still has its picture and its lead. Once they had gone, "Type the
+  // code" lay above the screen on a small phone, and only the picture under it was left to see.
+  it("doesn't rest below its own fields, at what follows them", async () => {
+    const scrollTo = (ScrollView as unknown as { prototype: { scrollTo: jest.Mock } }).prototype.scrollTo;
+    const at = (y: number) => fireEvent(screen.UNSAFE_getByType(ScrollView), "scroll", { nativeEvent: { contentOffset: { x: 0, y } } });
+    show();
+    form(480);
+    room(456);
+    await keyboard(true);
+    room(237);
+    at(290);
+    form(350);
+    await act(async () => new Promise((done) => setTimeout(done, 120)));
+    scrollTo.mockClear();
+    // All of it fits now: from its top.
+    form(200);
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
+
+    // Taller than its room, it ends where the room does.
+    at(290);
+    form(300);
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 63, animated: false });
+
+    // Somebody at its first field stays there.
+    at(20);
+    scrollTo.mockClear();
+    form(310);
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
   it("makes room for a message that comes while the keyboard is up", async () => {
     show();
     form(480);

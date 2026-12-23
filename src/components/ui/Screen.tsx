@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import {
   RefreshControl,
   ScrollView,
@@ -40,6 +40,9 @@ export interface ScreenProps {
   scrollEnabled?: boolean;
   /** How tall the scrolling part is, each time that changes: with the keyboard up it is far shorter. */
   onRoom?: (height: number) => void;
+  /** How far down the page has scrolled, and a hold on it to scroll it from outside. */
+  onOffset?: (y: number) => void;
+  scroller?: Ref<ScrollView>;
 }
 
 /** The page: warm background, safe areas, optional scroll, keyboard avoidance. */
@@ -56,6 +59,8 @@ export function Screen({
   refreshing = false,
   scrollEnabled = true,
   onRoom,
+  onOffset,
+  scroller,
 }: ScreenProps) {
   const { colors, space } = useTheme();
   const signal = useSignal();
@@ -63,10 +68,12 @@ export function Screen({
 
   const body = scroll ? (
     <ScrollView
+      ref={scroller}
       contentContainerStyle={[styles.scrollContent, gutter, contentStyle]}
       keyboardShouldPersistTaps="handled"
       scrollEnabled={scrollEnabled}
       onLayout={onRoom ? (e) => onRoom(e.nativeEvent.layout.height) : undefined}
+      onScroll={onOffset ? (e) => onOffset(e.nativeEvent.contentOffset.y) : undefined}
       refreshControl={
         onRefresh ? (
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.fgMute} colors={[colors.accent]} />

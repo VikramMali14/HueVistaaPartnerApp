@@ -1,6 +1,6 @@
 import type { Href } from "expo-router";
-import { useEffect, useState, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { StyleSheet, View, type ScrollView } from "react-native";
 
 import { BackButton, IconTile, Screen, Text, useKeyboardTop, useTight, type IconName } from "@/components/ui";
 import { useTheme, type Hue } from "@/theme";
@@ -37,14 +37,17 @@ export interface FormScreenProps {
  */
 export function FormScreen({ title, lead, icon, hue = "points", children, after, footer, footerMore, back = true, backFallback }: FormScreenProps) {
   const { space } = useTheme();
-  const { given, onRoom, onForm } = useRoomForFields();
   const cramped = useTight();
+  const below = Boolean(after) || (cramped && Boolean(footerMore));
+  const { given, onRoom, onForm, onOffset, scroller } = useRoomForFields(below);
   const crowded = given > 0;
   const tight = given > 1;
   return (
     <Screen
       scroll
       onRoom={onRoom}
+      onOffset={onOffset}
+      scroller={scroller}
       footer={
         footer || footerMore ? (
           <>
@@ -81,8 +84,11 @@ export function FormScreen({ title, lead, icon, hue = "points", children, after,
  * How much of the page has made room for the fields while the keyboard is up: nothing (0), the picture
  * and the second way on (1), the lead too (2). What has gone stays gone until the keyboard does: the
  * smaller form fits again, and the page would jump to and fro.
+ *
+ * Android scrolls to the field while all of that is still over it. Afterwards the page would rest lower
+ * than its own fields, at what is `below` them, so it goes back up to where the form ends, or to its top.
  */
-function useRoomForFields() {
+function useRoomForFields(below: boolean) {
   const keyboard = useKeyboardTop() !== null;
   const [room, onRoom] = useState(0);
   const [form, onForm] = useState(0);
@@ -95,7 +101,18 @@ function useRoomForFields() {
     const measured = setTimeout(() => setGiven(2), 80);
     return () => clearTimeout(measured);
   }, [short, given, room, form]);
-  return { given, onRoom, onForm };
+
+  const scroller = useRef<ScrollView>(null);
+  const offset = useRef(0);
+  const onOffset = useCallback((y: number) => {
+    offset.current = y;
+  }, []);
+  useEffect(() => {
+    if (!below || given === 0) return;
+    const lowest = Math.max(form - room, 0);
+    if (lowest === 0 || offset.current > lowest) scroller.current?.scrollTo({ y: lowest, animated: false });
+  }, [below, given, form, room]);
+  return { given, onRoom, onForm, onOffset, scroller };
 }
 
 const styles = StyleSheet.create({
