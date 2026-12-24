@@ -1,8 +1,8 @@
-import type { ListingUpdate, PainterProfile, TradeProfileUpdate } from "@/api/endpoints/painter";
+import type { ListingUpdate, PainterProfile } from "@/api/endpoints/painter";
 
 /**
- * P5 and P12's rules, with the backend's own (PainterService) and the painter website's
- * (listing-screen.tsx, profile-screen.tsx).
+ * The rules of the painter's card and of being found (P5), as the backend (PainterService) and the
+ * painter website (listing-screen.tsx) have them.
  */
 
 /**
@@ -41,52 +41,11 @@ export function listingBody(listed: boolean, pending: PendingLocation): ListingU
   return body;
 }
 
-/** The backend's limits on a trade profile (UpdatePainterProfileRequest). */
-export const AREAS = { maxItems: 20, maxLength: 80 } as const;
-export const SPECIALTIES = { maxItems: 12, maxLength: 40 } as const;
+/** The address on the card, as the server takes it (PainterService#address). */
+export const ADDRESS_MAX = 300;
 
-/** Spaces tidied, and blank refused: what an added area or specialty is stored as. */
-export function tidy(item: string): string {
-  return item.replace(/\s+/g, " ").trim();
-}
-
-/**
- * Add an item to a list as the backend would keep it: tidied, not blank, not a repeat (in
- * any case), within the length and count. Returns the list unchanged with why, if not.
- */
-export function addItem(list: readonly string[], raw: string, limits: { maxItems: number; maxLength: number }): { list: string[]; problem: "tooLong" | "tooMany" | null } {
-  const item = tidy(raw);
-  if (!item) return { list: [...list], problem: null };
-  if (item.length > limits.maxLength) return { list: [...list], problem: "tooLong" };
-  if (list.some((x) => x.toLowerCase() === item.toLowerCase())) return { list: [...list], problem: null };
-  if (list.length >= limits.maxItems) return { list: [...list], problem: "tooMany" };
-  return { list: [...list, item], problem: null };
-}
-
-/** "800" → 800, "" → null, anything else (decimals, letters, a minus) → undefined. */
-export function wholeNumber(text: string): number | null | undefined {
-  const value = text.trim();
-  if (!value) return null;
-  if (!/^\d{1,7}$/.test(value)) return undefined;
-  return Number(value);
-}
-
-/**
- * P12's save. Every key is sent, as the website does: an emptied number goes as null (to
- * clear it), an emptied list as []. `phone` never goes — the server doesn't store one this
- * way, and refuses any number not confirmed by text (S4 is where a mobile changes).
- */
-export function tradeBody(fields: { areas: string[]; specialties: string[]; years: number | null; dayRate: number | null }): TradeProfileUpdate {
-  return {
-    serviceAreas: fields.areas.map(tidy).filter(Boolean),
-    specialties: fields.specialties.map(tidy).filter(Boolean),
-    yearsExperience: fields.years,
-    dayRateInr: fields.dayRate,
-  };
-}
-
-/** "₹800", "₹1,250" — a rupee amount the server keeps in rupees (not paise). */
-export function rupees(value: number | null | undefined): string {
-  if (value == null || !Number.isFinite(value)) return "—";
-  return `₹${Math.round(value).toLocaleString("en-IN")}`;
+/** An address too short to go by, as the server refuses it. Emptied is fine: that takes it off the card. */
+export function addressProblem(address: string): boolean {
+  const kept = address.replace(/\s+/g, " ").trim();
+  return kept.length > 0 && kept.length < 3;
 }

@@ -1,35 +1,17 @@
-import Feather from "@expo/vector-icons/Feather";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { messageFor } from "@/api/errors";
-import { shopApi, type AttendanceStatus, type Place, type RegisterDay, type StaffDay } from "@/api/endpoints/shop";
+import { isSwitchedOff, messageFor } from "@/api/errors";
+import { shopApi, type AttendanceStatus, type RegisterDay, type StaffDay } from "@/api/endpoints/shop";
 import { keys } from "@/api/query-keys";
-import {
-  Avatar,
-  Button,
-  Card,
-  Chip,
-  EmptyState,
-  ErrorState,
-  IconButton,
-  ListGroup,
-  ListRow,
-  Pill,
-  type PillTone,
-  PressableScale,
-  Screen,
-  Skeleton,
-  Switch,
-  Text,
-  useToast,
-} from "@/components/ui";
+import { Avatar, Button, Card, Chip, EmptyState, ErrorState, Icon, IconButton, ListGroup, ListRow, Pill, type PillTone, PressableScale, Screen, Skeleton, Switch, Text, useToast } from "@/components/ui";
 import { MarkSheet } from "@/features/shop/MarkSheet";
 import { PlacesCard } from "@/features/shop/PlacesCard";
 import { useShop } from "@/features/shop/ShopContext";
 import { ShopGate } from "@/features/shop/ShopGate";
 import { ShopHeader } from "@/features/shop/ShopHeader";
+import { SwitchedOff } from "@/features/shop/SwitchedOff";
 import { TrendsCard } from "@/features/shop/TrendsCard";
 import { useRegister } from "@/features/shop/use-shop";
 import {
@@ -84,8 +66,10 @@ export default function ShopStaff() {
   const today = dayFromToday(0);
   const [date, setDate] = useState(today);
   const register = useRegister(shop?.id, date);
+  const off = !register.data && isSwitchedOff(register.error);
   const pull = usePullToRefresh(() => register.refetch());
   const [open, setOpen] = useState<StaffDay | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const put = (next: RegisterDay) => {
@@ -109,6 +93,7 @@ export default function ShopStaff() {
   const mark = async (status: AttendanceStatus | null) => {
     if (!shop || !open) return;
     setBusy(open.staffId);
+    setProblem(null);
     try {
       const day = await shopApi.mark(shop.id, open.staffId, date, status);
       buzz.success();
@@ -116,7 +101,7 @@ export default function ShopStaff() {
       setOpen(null);
     } catch (err) {
       buzz.warning();
-      toast.show(messageFor(err, t("shop.register.markFailed")), "error");
+      setProblem(messageFor(err, t("shop.register.markFailed")));
     } finally {
       setBusy(null);
     }
@@ -146,7 +131,7 @@ export default function ShopStaff() {
 
   return (
     <Screen scroll edges={["top"]} onRefresh={pull.onRefresh} refreshing={pull.refreshing} contentStyle={{ gap: space.lg, paddingBottom: space.xxl }}>
-      <ShopHeader eyebrow={date === today ? t("shop.register.today") : dayLabel(date)} title={t("shop.register.title")} right={switcher} />
+      <ShopHeader eyebrow={date === today ? t("shop.register.today") : dayLabel(date)} title={t("shop.register.title")} right={off ? undefined : switcher} />
       <ShopGate>
         {(current) => {
           if (register.isPending) {
@@ -157,6 +142,7 @@ export default function ShopStaff() {
               </View>
             );
           }
+          if (off) return <SwitchedOff part="staff" />;
           if (!register.data) {
             return <ErrorState error={register.error} message={t("shop.register.loadFailed")} onRetry={() => void register.refetch()} />;
           }
@@ -184,16 +170,21 @@ export default function ShopStaff() {
                     <Button icon="check-circle" label={t("shop.register.markAll")} loading={busy === "all"} disabled={busy !== null} onPress={() => void markAll()} testID="mark-all" />
                   ) : null}
                   {data.staff.map((day) => (
-                    <StaffRow key={day.staffId} day={day} onPress={() => setOpen(day)} />
+                    <StaffRow
+                      key={day.staffId}
+                      day={day}
+                      onPress={() => {
+                        setProblem(null);
+                        setOpen(day);
+                      }}
+                    />
                   ))}
                 </View>
               )}
               {canDo(data, "TRENDS") && data.staff.length > 0 ? <TrendsCard orgId={current.id} /> : null}
               {data.attendanceMethod !== "MACHINE" ? (
                 <PlacesCard
-                  orgId={current.id}
                   places={data.places}
-                  onSaved={(places: Place[]) => put({ ...data, places })}
                   staff={data.staff.map((d) => ({ staffId: d.staffId, staffName: d.staffName }))}
                   features={data.features}
                 />
@@ -223,7 +214,7 @@ export default function ShopStaff() {
                   testID="website-month"
                 />
                 <ListRow
-                  icon="credit-card"
+                  icon="cash"
                   title={t("shop.register.salaryLink")}
                   detail={canDo(data, "EXPORTS") ? t("shop.register.toKeepExcel") : t("shop.register.toKeep")}
                   onPress={() => void openWebPage(webPages.shopSalary)}
@@ -235,7 +226,7 @@ export default function ShopStaff() {
           );
         }}
       </ShopGate>
-      <MarkSheet day={open} busy={busy !== null} onMark={(status) => void mark(status)} onClose={() => setOpen(null)} />
+      <MarkSheet day={open} busy={busy !== null} error={problem} onMark={(status) => void mark(status)} onClose={() => setOpen(null)} />
     </Screen>
   );
 }
@@ -383,7 +374,8 @@ function StaffRow({ day, onPress }: { day: StaffDay; onPress: () => void }) {
       <Avatar name={day.staffName} size={40} />
       <View style={{ flex: 1, gap: 4 }}>
         <View style={styles.line}>
-          <Text variant="bodyStrong" style={{ flex: 1 }} numberOfLines={1}>
+          {/* The status goes under a name it has no room beside. */}
+          <Text variant="bodyStrong" style={styles.who} numberOfLines={2}>
             {day.staffName}
           </Text>
           {day.status ? (
@@ -409,7 +401,7 @@ function StaffRow({ day, onPress }: { day: StaffDay; onPress: () => void }) {
         ))}
         {held ? (
           <View style={styles.note} testID={`overtime-held-${day.staffId}`}>
-            <Feather name="pause-circle" size={13} color={colors.fgMute} />
+            <Icon name="pause" size={13} color={colors.fgMute} />
             <Text variant="small" tone="soft" style={{ flex: 1 }}>
               {t("shop.register.overtimeHeld")}
             </Text>
@@ -422,7 +414,7 @@ function StaffRow({ day, onPress }: { day: StaffDay; onPress: () => void }) {
         ) : null}
         {day.staffNote?.trim() ? (
           <View style={styles.note}>
-            <Feather name="message-square" size={13} color={colors.fgMute} />
+            <Icon name="message" size={13} color={colors.fgMute} />
             <Text variant="small" tone="soft" style={{ flex: 1 }} numberOfLines={2}>
               {t("shop.register.note", { note: day.staffNote.trim() })}
             </Text>
@@ -430,7 +422,7 @@ function StaffRow({ day, onPress }: { day: StaffDay; onPress: () => void }) {
         ) : null}
         {outWhere && day.outNote?.trim() ? (
           <View style={styles.note}>
-            <Feather name="message-square" size={13} color={colors.fgMute} />
+            <Icon name="message" size={13} color={colors.fgMute} />
             <Text variant="small" tone="soft" style={{ flex: 1 }} numberOfLines={2}>
               {t("shop.register.outNote", { note: day.outNote.trim() })}
             </Text>
@@ -444,7 +436,8 @@ function StaffRow({ day, onPress }: { day: StaffDay; onPress: () => void }) {
 const styles = StyleSheet.create({
   switcher: { flexDirection: "row", gap: 4 },
   row: { flexDirection: "row", alignItems: "flex-start", padding: 14, borderWidth: hairline },
-  line: { flexDirection: "row", alignItems: "center", gap: 8 },
+  line: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8, rowGap: 4 },
+  who: { flexGrow: 1, flexShrink: 1 },
   note: { flexDirection: "row", alignItems: "center", gap: 6 },
   chips: { flexDirection: "row", flexWrap: "wrap" },
 });

@@ -1,4 +1,4 @@
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { t } from "@/i18n";
 import { useTheme } from "@/theme";
@@ -48,9 +48,14 @@ export function ConfirmSheet({
       {consequences?.length ? (
         <View style={{ gap: space.xs }}>
           {consequences.map((line) => (
-            <Text key={line} variant="body">
-              {`\u2022  ${line}`}
-            </Text>
+            <View key={line} style={styles.line}>
+              <Text variant="body" importantForAccessibility="no">
+                {"\u2022"}
+              </Text>
+              <Text variant="body" style={styles.words}>
+                {line}
+              </Text>
+            </View>
           ))}
         </View>
       ) : null}
@@ -68,3 +73,8 @@ export function ConfirmSheet({
     </Sheet>
   );
 }
+
+const styles = StyleSheet.create({
+  line: { flexDirection: "row", gap: 8 },
+  words: { flex: 1 },
+});

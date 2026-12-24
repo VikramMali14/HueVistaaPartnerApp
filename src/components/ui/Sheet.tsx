@@ -1,10 +1,12 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { t } from "@/i18n";
 import { hairline, motion, useTheme } from "@/theme";
 
+import { useKeyboardTop } from "./KeyboardRoom";
+import { ReplyPage, useReplies } from "./Reply";
 import { Text } from "./Text";
 import { useReducedMotion } from "./use-reduced-motion";
 
@@ -18,13 +20,19 @@ export interface SheetProps {
 
 /**
  * A bottom sheet: the page dims, the panel rises with a grabber. Tapping outside or the
- * phone's back button closes it. Tall content scrolls inside, up to 85% of the screen.
+ * phone's back button closes it. Tall content scrolls inside, up to 85% of the screen. With a
+ * field in it, it stands on the keyboard.
  */
 export function Sheet({ visible, onClose, title, children, testID }: SheetProps) {
   const { colors, radius, space } = useTheme();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const [shown] = useState(() => new Animated.Value(0));
+  const keyboard = useKeyboardTop();
+  const [height, setHeight] = useState(0);
+  const up = keyboard !== null && height > keyboard;
+  const page = useRef<ScrollView>(null);
+  const replies = useReplies(page);
 
   useEffect(() => {
     if (!visible) return;
@@ -41,8 +49,8 @@ export function Sheet({ visible, onClose, title, children, testID }: SheetProps)
       statusBarTranslucent
       navigationBarTranslucent
     >
-      <View style={styles.fill} testID={testID}>
-        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,.5)", opacity: shown }]}>
+      <View style={styles.fill} onLayout={(e) => setHeight(e.nativeEvent.layout.height)} testID={testID}>
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim, opacity: shown }]}>
           <Pressable
             style={styles.fill}
             onPress={onClose}
@@ -56,26 +64,32 @@ export function Sheet({ visible, onClose, title, children, testID }: SheetProps)
             styles.panel,
             {
               backgroundColor: colors.surface,
-              borderColor: colors.ruleStrong,
+              borderColor: colors.rule,
               borderTopLeftRadius: radius.lg,
               borderTopRightRadius: radius.lg,
-              paddingBottom: insets.bottom + space.md,
+              bottom: up ? height - keyboard : 0,
+              maxHeight: up ? keyboard - insets.top - space.xs : "85%",
+              paddingBottom: (up ? 0 : insets.bottom) + space.md,
               transform: [{ translateY: shown.interpolate({ inputRange: [0, 1], outputRange: [320, 0] }) }],
             },
           ]}
         >
           <View style={[styles.grabber, { backgroundColor: colors.ruleStrong }]} />
           <ScrollView
+            ref={page}
             bounces={false}
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ paddingHorizontal: space.gutter, paddingTop: space.sm, gap: space.md }}
+            onLayout={replies.look}
+            onContentSizeChange={replies.look}
+            onScrollBeginDrag={replies.letGo}
+            contentContainerStyle={{ paddingHorizontal: space.gutter, paddingTop: space.md, gap: space.md }}
           >
             {title ? (
               <Text variant="title2" accessibilityRole="header">
                 {title}
               </Text>
             ) : null}
-            {children}
+            <ReplyPage value={replies.parts}>{children}</ReplyPage>
           </ScrollView>
         </Animated.View>
       </View>
@@ -89,10 +103,8 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 0,
     right: 0,
-    bottom: 0,
-    maxHeight: "85%",
     borderWidth: hairline,
     borderBottomWidth: 0,
   },
-  grabber: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, marginTop: 10 },
+  grabber: { alignSelf: "center", width: 44, height: 5, borderRadius: 3, marginTop: 10 },
 });

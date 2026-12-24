@@ -1,7 +1,7 @@
 import { isApiError, messageFor } from "@/api/errors";
 import { NotPartnerError } from "@/auth/session";
 import type { Side } from "@/auth/sides";
-import { t } from "@/i18n";
+import { fromServer, t } from "@/i18n";
 
 /**
  * The texted code was right, but an existing account holds the number unconfirmed (409). Nothing
@@ -9,6 +9,11 @@ import { t } from "@/i18n";
  */
 export function isPhoneOnUnconfirmedAccount(err: unknown): boolean {
   return isApiError(err) && err.code === "PHONE_ON_UNCONFIRMED_ACCOUNT";
+}
+
+/** Signing in with a mobile number no account holds (404). Nothing was texted, and nothing opened. */
+export function isPhoneNotRegistered(err: unknown): boolean {
+  return isApiError(err) && err.code === "PHONE_NOT_REGISTERED";
 }
 
 /**
@@ -36,13 +41,14 @@ export function authErrorMessage(err: unknown): string {
   if (isPhoneOnUnconfirmedAccount(err)) return t("auth.code.unconfirmedElsewhere");
   if (isApiError(err) && err.kind === "http" && err.status >= 400 && err.status < 500) {
     const firstField = err.fieldErrors ? Object.values(err.fieldErrors)[0] : undefined;
-    if (firstField) return firstField;
-    if (err.message) return err.message;
+    if (firstField) return fromServer(firstField);
+    if (err.message) return fromServer(err.message);
   }
   return messageFor(err);
 }
 
 /** The server's message for one field, if it sent one. */
 export function fieldError(err: unknown, field: string): string | null {
-  return isApiError(err) ? (err.fieldErrors?.[field] ?? null) : null;
+  const said = isApiError(err) ? err.fieldErrors?.[field] : undefined;
+  return said ? fromServer(said) : null;
 }

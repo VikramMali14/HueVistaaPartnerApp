@@ -107,9 +107,9 @@ describe("what TeamVistaa's register adds, in words", () => {
     expect(placePeopleLabel(["s1", "s2", "s3"], names)).toBe("Only Suresh and 2 others");
     expect(placePeopleLabel(["gone"], names)).toBe("Only someone who has left");
 
-    expect(siteDaysLabel({ startsOn: "2026-11-20", endsOn: "2026-12-05", openToday: true })).toBe("20 Nov – 5 Dec");
-    expect(siteDaysLabel({ startsOn: "2026-12-07", endsOn: "2026-12-07" })).toBe("7 Dec");
-    expect(siteDaysLabel({ startsOn: "2026-10-01", endsOn: "2026-10-10", openToday: false })).toBe("1 Oct – 10 Oct · not today");
+    expect(siteDaysLabel({ startsOn: "2026-11-20", endsOn: "2026-12-05", openToday: true })).toBe("20\u00a0Nov – 5\u00a0Dec");
+    expect(siteDaysLabel({ startsOn: "2026-12-07", endsOn: "2026-12-07" })).toBe("7\u00a0Dec");
+    expect(siteDaysLabel({ startsOn: "2026-10-01", endsOn: "2026-10-10", openToday: false })).toBe("1\u00a0Oct – 10\u00a0Oct · not today");
     expect(siteDaysLabel({})).toBeNull();
   });
 });

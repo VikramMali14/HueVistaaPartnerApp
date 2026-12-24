@@ -1,23 +1,20 @@
-import Feather from "@expo/vector-icons/Feather";
 import { useRouter } from "expo-router";
-import type { ComponentProps } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import type { ShopAlert, StaffDay, Waiting } from "@/api/endpoints/shop";
 import { useSession } from "@/auth/session";
-import { Card, ListGroup, ListRow, Pill, type PillTone, PressableScale, Screen, Skeleton, Text, useReducedMotion } from "@/components/ui";
+import { Card, ErrorState, Icon, type IconName, ListGroup, ListRow, Pill, type PillTone, PressableScale, Screen, Skeleton, Text, useReducedMotion } from "@/components/ui";
 import { useShop } from "@/features/shop/ShopContext";
 import { ShopGate } from "@/features/shop/ShopGate";
 import { ShopHeader } from "@/features/shop/ShopHeader";
+import { SwitchedOff } from "@/features/shop/SwitchedOff";
 import { useRegister, useShopAlerts } from "@/features/shop/use-shop";
 import { dayFromToday, greeting, longDayLabel, statusLabel } from "@/features/shop/words";
 import { t, type MessageKey } from "@/i18n";
 import { openWebPage, webPages } from "@/lib/open-web";
 import { usePullToRefresh } from "@/lib/use-pull-to-refresh";
 import { hairline, useTheme } from "@/theme";
-
-type Icon = ComponentProps<typeof Feather>["name"];
 
 /** The first word of a name — "Good morning, Ramesh" reads warmer than the whole of it. */
 function firstName(name: string | null | undefined): string | null {
@@ -27,20 +24,21 @@ function firstName(name: string | null | undefined): string | null {
 
 /** "Suresh: Apex 10 L" — who is waiting, and for what. */
 function newestLine(w: Waiting | null | undefined): string | null {
-  if (!w?.by && !w?.item) return null;
-  return t("shop.today.newest", { by: w.by ?? "", item: w.item ?? "" });
+  if (!w?.by || !w.item) return w?.by ?? w?.item ?? null;
+  return t("shop.today.newest", { by: w.by, item: w.item });
 }
 
 /**
  * Today, for a shop's owner. What needs them first — price questions and asks for leave, which they
  * answer here — then who is in today, then what waits on the website (claims to check, the godown,
- * painters' payments). Nothing waiting is said plainly: a calm screen is good news.
+ * painters' payments). Nothing waiting is said plainly: a calm screen is good news. A shop whose
+ * staff and price list the HueVistaa team hasn't switched on is told so, and what will be here.
  */
 export default function ShopToday() {
   const router = useRouter();
   const { space } = useTheme();
   const { profile } = useSession();
-  const { shop, alert } = useShop();
+  const { shop, alert, off } = useShop();
   const alerts = useShopAlerts();
   const today = dayFromToday(0);
   const register = useRegister(shop?.id, today);
@@ -55,37 +53,41 @@ export default function ShopToday() {
     <Screen scroll edges={["top"]} onRefresh={pull.onRefresh} refreshing={pull.refreshing} contentStyle={{ gap: space.xl, paddingBottom: space.xxl }}>
       <ShopHeader eyebrow={longDayLabel(today)} title={hello} />
       <ShopGate>
-        {() => (
-          <>
-            <Animated.View entering={enter(0)} style={{ gap: space.sm }}>
-              <Text variant="label" tone="mute" accessibilityRole="header" style={{ paddingHorizontal: space.xxs }}>
-                {t("shop.today.needsYou")}
-              </Text>
-              {alert ? (
-                <NeedsYou alert={alert} onOpen={(tab) => router.navigate({ pathname: "/shop/asks", params: { tab } })} />
-              ) : alerts.isPending ? (
-                <Skeleton height={64} radius={16} />
-              ) : (
-                <StaffOff />
-              )}
-            </Animated.View>
-
-            <Animated.View entering={enter(1)}>
-              <TodayRegister
-                loading={register.isPending}
-                staff={register.data?.staff ?? null}
-                counts={register.data?.counts ?? {}}
-                onOpen={() => router.navigate("/shop/staff")}
-              />
-            </Animated.View>
-
-            {alert ? (
-              <Animated.View entering={enter(2)}>
-                <OnWebsite alert={alert} />
+        {() =>
+          off ? (
+            <SwitchedOff part="today" />
+          ) : (
+            <>
+              <Animated.View entering={enter(0)} style={{ gap: space.sm }}>
+                <Text variant="label" tone="mute" accessibilityRole="header" style={{ paddingHorizontal: space.xxs }}>
+                  {t("shop.today.needsYou")}
+                </Text>
+                {alert ? (
+                  <NeedsYou alert={alert} onOpen={(tab) => router.navigate({ pathname: "/shop/asks", params: { tab } })} />
+                ) : alerts.isPending ? (
+                  <Skeleton height={64} radius={16} />
+                ) : (
+                  <ErrorState error={alerts.error} onRetry={() => void alerts.refetch()} />
+                )}
               </Animated.View>
-            ) : null}
-          </>
-        )}
+
+              <Animated.View entering={enter(1)}>
+                <TodayRegister
+                  loading={register.isPending}
+                  staff={register.data?.staff ?? null}
+                  counts={register.data?.counts ?? {}}
+                  onOpen={() => router.navigate("/shop/staff")}
+                />
+              </Animated.View>
+
+              {alert ? (
+                <Animated.View entering={enter(2)}>
+                  <OnWebsite alert={alert} />
+                </Animated.View>
+              ) : null}
+            </>
+          )
+        }
       </ShopGate>
     </Screen>
   );
@@ -97,11 +99,11 @@ export default function ShopToday() {
  */
 function NeedsYou({ alert, onOpen }: { alert: ShopAlert; onOpen: (tab: "prices" | "leave" | "attendance") => void }) {
   const { colors, radius } = useTheme();
-  const items: { key: "prices" | "leave" | "attendance"; icon: Icon; title: string; line: string | null }[] = [];
+  const items: { key: "prices" | "leave" | "attendance"; icon: IconName; title: string; line: string | null }[] = [];
   if (alert.openRequests > 0) {
     items.push({
       key: "prices",
-      icon: "message-circle",
+      icon: "message",
       title: alert.openRequests === 1 ? t("shop.today.questionOne") : t("shop.today.questions", { n: alert.openRequests }),
       line: newestLine(alert.newestRequest),
     });
@@ -126,7 +128,7 @@ function NeedsYou({ alert, onOpen }: { alert: ShopAlert; onOpen: (tab: "prices" 
   if (items.length === 0) {
     return (
       <View style={[styles.clear, { backgroundColor: `${colors.success}1f`, borderColor: `${colors.success}55`, borderRadius: radius.md }]} testID="needs-nothing">
-        <Feather name="check-circle" size={20} color={colors.successText} />
+        <Icon name="check-circle" size={20} color={colors.successText} />
         <Text variant="body" style={{ flex: 1 }}>
           {t("shop.today.allClear")}
         </Text>
@@ -141,35 +143,22 @@ function NeedsYou({ alert, onOpen }: { alert: ShopAlert; onOpen: (tab: "prices" 
           onPress={() => onOpen(item.key)}
           accessibilityLabel={item.line ? `${item.title}. ${item.line}` : item.title}
           testID={`needs-${item.key}`}
-          style={[styles.need, { backgroundColor: `${colors.accent}1f`, borderColor: colors.ruleBrass, borderRadius: radius.md }]}
+          style={[styles.need, { backgroundColor: `${colors.accent}1f`, borderColor: colors.ruleAccent, borderRadius: radius.md }]}
         >
           <View style={[styles.needIcon, { backgroundColor: colors.accent }]}>
-            <Feather name={item.icon} size={18} color={colors.accentOn} />
+            <Icon name={item.icon} size={18} color={colors.accentOn} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text variant="bodyStrong">{item.title}</Text>
             {item.line ? (
-              <Text variant="small" tone="soft" numberOfLines={1}>
+              <Text variant="small" tone="soft" numberOfLines={2}>
                 {item.line}
               </Text>
             ) : null}
           </View>
-          <Feather name="chevron-right" size={20} color={colors.accentText} />
+          <Icon name="chevron-right" size={20} color={colors.accentText} />
         </PressableScale>
       ))}
-    </View>
-  );
-}
-
-/** A shop whose staff the HueVistaa team hasn't switched on: nothing can wait here yet. */
-function StaffOff() {
-  const { colors, radius } = useTheme();
-  return (
-    <View style={[styles.clear, { backgroundColor: colors.surface, borderColor: colors.rule, borderRadius: radius.md }]} testID="staff-off">
-      <Feather name="info" size={20} color={colors.fgMute} />
-      <Text variant="body" tone="soft" style={{ flex: 1 }}>
-        {t("shop.staffOff")}
-      </Text>
     </View>
   );
 }
@@ -254,22 +243,27 @@ function TodayRegister({
         <Text variant="bodyStrong" tone="accent" style={{ flex: 1 }}>
           {t("shop.today.openRegister")}
         </Text>
-        <Feather name="arrow-right" size={18} color={colors.accentText} />
+        <Icon name="arrow-right" size={18} color={colors.accentText} />
       </PressableScale>
     </Card>
   );
 }
 
+/** "1 painter claim to check", "4 painter claims to check". */
+function counted(what: "painterClaims" | "staffSales" | "materialLists" | "paymentsNotReceived" | "duesAsked" | "godown", n: number): string {
+  return n === 1 ? t(`shop.today.${what}One`) : t(`shop.today.${what}`, { n });
+}
+
 /** What waits on the shop's website — the work the app doesn't do yet. Only what is waiting. */
 function OnWebsite({ alert }: { alert: ShopAlert }) {
   const { space } = useTheme();
-  const rows: { id: string; icon: Icon; title: string; url: string }[] = [];
-  if (alert.painterClaimsWaiting > 0) rows.push({ id: "claims", icon: "check-square", title: t("shop.today.painterClaims", { n: alert.painterClaimsWaiting }), url: webPages.shopApprovals });
-  if (alert.staffSalesWaiting > 0) rows.push({ id: "staff-sales", icon: "edit-3", title: t("shop.today.staffSales", { n: alert.staffSalesWaiting }), url: webPages.shopApprovals });
-  if (alert.materialListsWaiting > 0) rows.push({ id: "material", icon: "list", title: t("shop.today.materialLists", { n: alert.materialListsWaiting }), url: webPages.shopCommission });
-  if (alert.paymentsNotReceived > 0) rows.push({ id: "payments", icon: "alert-circle", title: t("shop.today.paymentsNotReceived", { n: alert.paymentsNotReceived }), url: webPages.shopCommission });
-  if (alert.duesAsked > 0) rows.push({ id: "dues", icon: "dollar-sign", title: t("shop.today.duesAsked", { n: alert.duesAsked }), url: webPages.shopCommission });
-  if (alert.godownEntries > 0) rows.push({ id: "godown", icon: "package", title: t("shop.today.godown", { n: alert.godownEntries }), url: webPages.shopGodown });
+  const rows: { id: string; icon: IconName; title: string; url: string }[] = [];
+  if (alert.painterClaimsWaiting > 0) rows.push({ id: "claims", icon: "check-square", title: counted("painterClaims", alert.painterClaimsWaiting), url: webPages.shopApprovals });
+  if (alert.staffSalesWaiting > 0) rows.push({ id: "staff-sales", icon: "edit", title: counted("staffSales", alert.staffSalesWaiting), url: webPages.shopApprovals });
+  if (alert.materialListsWaiting > 0) rows.push({ id: "material", icon: "list", title: counted("materialLists", alert.materialListsWaiting), url: webPages.shopCommission });
+  if (alert.paymentsNotReceived > 0) rows.push({ id: "payments", icon: "alert-circle", title: counted("paymentsNotReceived", alert.paymentsNotReceived), url: webPages.shopCommission });
+  if (alert.duesAsked > 0) rows.push({ id: "dues", icon: "rupee", title: counted("duesAsked", alert.duesAsked), url: webPages.shopCommission });
+  if (alert.godownEntries > 0) rows.push({ id: "godown", icon: "package", title: counted("godown", alert.godownEntries), url: webPages.shopGodown });
   if (rows.length === 0) return null;
   return (
     <View style={{ gap: space.xs }} testID="on-website">
@@ -293,5 +287,5 @@ const styles = StyleSheet.create({
   pills: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   person: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 28 },
   dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1 },
-  open: { flexDirection: "row", alignItems: "center", paddingTop: 12, borderTopWidth: hairline },
+  open: { flexDirection: "row", alignItems: "center", minHeight: 48, marginBottom: -8, borderTopWidth: hairline },
 });

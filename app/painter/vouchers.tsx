@@ -2,8 +2,8 @@ import { useRouter } from "expo-router";
 import { View } from "react-native";
 
 import type { Redemption } from "@/api/endpoints/rewards";
-import { BackButton, Card, EmptyState, ErrorState, ListGroup, ListRow, Pill, Screen, Skeleton, Text } from "@/components/ui";
-import { points, redemptionStatus } from "@/features/painter/points";
+import { ColourScreen, EmptyState, ErrorState, Icon, ListGroup, ListRow, Pill, PressableScale, SectionHeader, Skeleton, Text, Ticket } from "@/components/ui";
+import { points, redemptionStatus, rewardTitle, voucherWorth } from "@/features/painter/points";
 import { useRedemptions } from "@/features/painter/use-painter";
 import { VoucherCode } from "@/features/painter/VoucherCode";
 import { t } from "@/i18n";
@@ -12,16 +12,16 @@ import { usePullToRefresh } from "@/lib/use-pull-to-refresh";
 import { useTheme } from "@/theme";
 
 /**
- * P10 · My vouchers. Spec: docs/05-screens-painter.md — P10. Web reference:
- * HueVistaaPainter app/(app)/(painter)/rewards/collect/collect-screen.tsx.
+ * P10 · My vouchers. Web reference: HueVistaaPainter
+ * app/(app)/(painter)/rewards/collect/collect-screen.tsx.
  *
- * What's on its way first, each with its code drawn large (it's what the team asks for),
- * then what's settled: delivered, or refunded with the team's reason and the points that
- * went back. Each opens P11. The server's REJECTED is "Refunded" here: the points came back.
+ * What's on its way first, each a ticket with its code (it's what the team asks for), then what's
+ * settled: delivered, or refunded with the team's reason and the points that went back. Each opens
+ * P11. The server's REJECTED is "Refunded" here: the points came back.
  */
 export default function Vouchers() {
   const router = useRouter();
-  const { space } = useTheme();
+  const { hues, space } = useTheme();
   const redemptions = useRedemptions();
   const pull = usePullToRefresh(() => redemptions.refetch());
   const list = redemptions.data ?? [];
@@ -32,59 +32,69 @@ export default function Vouchers() {
   let body;
   if (redemptions.isPending) {
     body = (
-      <View style={{ gap: space.sm }} testID="vouchers-loading">
-        <Skeleton height={150} radius={16} />
-        <Skeleton height={64} radius={16} />
+      <View style={{ gap: space.md }} testID="vouchers-loading">
+        <Skeleton height={128} radius={20} />
+        <Skeleton height={64} radius={20} />
       </View>
     );
   } else if (redemptions.isError && !redemptions.data) {
     body = <ErrorState error={redemptions.error} onRetry={() => void redemptions.refetch()} />;
   } else if (list.length === 0) {
-    body = <EmptyState icon="gift" title={t("painter.vouchers.empty")} actionLabel={t("painter.vouchers.openCatalogue")} onAction={() => router.replace("/painter/rewards")} />;
+    body = (
+      <EmptyState icon="voucher" hue="rewards" title={t("painter.vouchers.emptyTitle")} body={t("painter.vouchers.empty")} actionLabel={t("painter.vouchers.openCatalogue")} onAction={() => router.replace("/painter/rewards")} />
+    );
   } else {
     body = (
       <>
         {pending.length > 0 ? (
           <View style={{ gap: space.sm }}>
-            <Text variant="title3" accessibilityRole="header">
-              {t("painter.vouchers.onTheirWay")}
-            </Text>
+            <SectionHeader title={t("painter.vouchers.onTheirWay")} />
             {pending.map((r) => (
-              <Card key={r.id} lit onPress={() => open(r)} accessibilityLabel={`${r.itemTitle}, ${redemptionStatus(r.status)}`}>
-                <View style={{ gap: space.sm }} testID={`voucher-${r.id}`}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-                    <Text variant="painterStrong" style={{ flex: 1 }}>
-                      {r.itemTitle}
+              <PressableScale key={r.id} pressedScale={0.985} onPress={() => open(r)} accessibilityLabel={`${rewardTitle(r.itemTitle)}, ${redemptionStatus(r.status)}`} testID={`voucher-${r.id}`}>
+                <Ticket
+                  stubWidth={104}
+                  stub={
+                    <>
+                      <Text variant="title2" color={hues.rewards.on} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>
+                        {voucherWorth(r.itemTitle) ?? ""}
+                      </Text>
+                      <Icon name="truck" size={26} color={hues.rewards.on} />
+                    </>
+                  }
+                >
+                  <Pill label={redemptionStatus(r.status)} tone="warning" icon="truck" />
+                  <View>
+                    <Text variant="smallStrong" tone="soft">
+                      {rewardTitle(r.itemTitle)}
                     </Text>
-                    <Pill label={redemptionStatus(r.status)} tone="warning" />
+                    <VoucherCode code={r.voucherCode} size="medium" />
                   </View>
-                  <VoucherCode code={r.voucherCode} size="medium" />
                   <Text variant="small" tone="mute">
-                    {t("painter.vouchers.redeemedOn", { date: formatServerDate(r.requestedAt) })} · {points(r.pointsSpent)}
+                    {t("painter.vouchers.redeemedOn", { date: formatServerDate(r.requestedAt) })}
                   </Text>
-                </View>
-              </Card>
+                </Ticket>
+              </PressableScale>
             ))}
           </View>
         ) : null}
         {settled.length > 0 ? (
           <View style={{ gap: space.sm }}>
-            <Text variant="title3" accessibilityRole="header">
-              {t("painter.vouchers.settled")}
-            </Text>
+            <SectionHeader title={t("painter.vouchers.settled")} />
             <ListGroup>
               {settled.map((r) => (
                 <ListRow
                   key={r.id}
-                  title={r.itemTitle}
-                  detail={
-                    r.status === "REJECTED"
-                      ? r.rejectionReason?.trim()
-                        ? t("painter.vouchers.refundedLine", { reason: r.rejectionReason.trim(), points: points(r.pointsSpent) })
-                        : t("painter.vouchers.refundedPlain", { points: points(r.pointsSpent) })
-                      : `${formatServerDate(r.handledAt ?? r.requestedAt)} · ${r.voucherCode}`
-                  }
-                  value={redemptionStatus(r.status)}
+                  icon={r.status === "FULFILLED" ? "check-circle" : "history"}
+                  hue={r.status === "FULFILLED" ? "customers" : "plain"}
+                  title={rewardTitle(r.itemTitle)}
+                  // In words, not a pill at the end of the row: a refund's reason needs the width.
+                  detail={[
+                    `${redemptionStatus(r.status)} · ${formatServerDate(r.handledAt ?? r.requestedAt)}`,
+                    r.status === "REJECTED" ? t("painter.vouchers.refundedPlain", { points: points(r.pointsSpent) }) : r.voucherCode,
+                    r.status === "REJECTED" ? r.rejectionReason?.trim() : null,
+                  ]
+                    .filter(Boolean)
+                    .join("\n")}
                   onPress={() => open(r)}
                   testID={`voucher-${r.id}`}
                 />
@@ -97,17 +107,8 @@ export default function Vouchers() {
   }
 
   return (
-    <Screen scroll onRefresh={pull.onRefresh} refreshing={pull.refreshing} contentStyle={{ gap: space.lg, paddingBottom: space.xl }}>
-      <BackButton fallback="/painter/rewards" />
-      <View style={{ gap: space.xxs }}>
-        <Text variant="label" tone="accent">
-          {t("painter.vouchers.eyebrow")}
-        </Text>
-        <Text variant="title1" accessibilityRole="header">
-          {t("painter.vouchers.title")}
-        </Text>
-      </View>
+    <ColourScreen hue="rewards" ghost="voucher" back="/painter/rewards" title={t("painter.vouchers.title")} lede={t("painter.vouchers.lead")} onRefresh={pull.onRefresh} refreshing={pull.refreshing}>
       {body}
-    </Screen>
+    </ColourScreen>
   );
 }

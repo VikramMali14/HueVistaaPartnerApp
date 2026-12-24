@@ -27,7 +27,7 @@ export function Stepper({ value, min = 0, max, onChange, label, describe, fewerL
   const set = (next: number) => onChange(Math.min(max, Math.max(min, next)));
   return (
     <View
-      style={[styles.box, { borderColor: colors.ruleStrong, borderRadius: radius.pill }]}
+      style={[styles.box, { borderColor: colors.ruleStrong, borderRadius: radius.pill, backgroundColor: colors.surface }]}
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={label ?? describe(value)}
@@ -38,7 +38,7 @@ export function Stepper({ value, min = 0, max, onChange, label, describe, fewerL
       testID={testID}
     >
       <IconButton icon="minus" label={fewerLabel} onPress={() => set(value - 1)} disabled={disabled || value <= min} testID={testID && `${testID}-less`} />
-      <Text variant="bodyStrong" style={styles.value}>
+      <Text variant="title3" style={styles.value}>
         {value}
       </Text>
       <IconButton icon="plus" label={moreLabel} onPress={() => set(value + 1)} disabled={disabled || value >= max} testID={testID && `${testID}-more`} />

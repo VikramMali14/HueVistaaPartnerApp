@@ -1,12 +1,12 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { View } from "react-native";
 
 import { painterApi } from "@/api/endpoints/painter";
 import { messageFor } from "@/api/errors";
 import { useSession } from "@/auth/session";
 import { homeFor, otherPartnerSides } from "@/auth/sides";
-import { Button, CodeInput, ListGroup, ListRow, Sheet, Text, useToast } from "@/components/ui";
+import { Button, CodeInput, ListGroup, ListRow, Sheet, Text, useToast, type CodeInputHandle } from "@/components/ui";
 import { t } from "@/i18n";
 import { useTheme } from "@/theme";
 
@@ -25,6 +25,7 @@ export function SwitchSides() {
   const [pending, setPending] = useState<{ challenge: string; hint: string; name: string } | null>(null);
   const [code, setCode] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
+  const codeRef = useRef<CodeInputHandle>(null);
 
   const sides = otherPartnerSides(profile);
   const canStartPainter =
@@ -59,6 +60,9 @@ export function SwitchSides() {
       router.replace(homeFor(signedIn));
     } catch (err) {
       setProblem(messageFor(err, t("sides.failed")));
+      setCode("");
+      codeRef.current?.shake();
+      codeRef.current?.focus();
     } finally {
       setBusy(null);
     }
@@ -79,17 +83,15 @@ export function SwitchSides() {
   };
 
   return (
-    <View style={{ gap: space.xs }} testID="switch-sides">
-      <Text variant="label" tone="mute" accessibilityRole="header" style={{ paddingHorizontal: space.xxs }}>
-        {t("sides.title")}
-      </Text>
-      <ListGroup>
+    <View testID="switch-sides">
+      <ListGroup title={t("sides.title")}>
         {sides.map((side) => {
           const name = side.kind === "PAINTER" ? t("sides.painter") : side.label;
           return (
             <ListRow
               key={side.id}
-              icon={side.kind === "PAINTER" ? "tool" : "shopping-bag"}
+              icon={side.kind === "PAINTER" ? "paint" : "shop"}
+              hue={side.kind === "PAINTER" ? "points" : "shops"}
               title={t("sides.switchTo", { name })}
               detail={side.kind === "PAINTER" ? t("sides.painterHint") : side.needsCode ? t("sides.shopHint") : undefined}
               busy={busy === side.id}
@@ -100,7 +102,8 @@ export function SwitchSides() {
         })}
         {canStartPainter ? (
           <ListRow
-            icon="tool"
+            icon="paint"
+            hue="points"
             title={t("sides.startPainter")}
             detail={t("sides.startPainterHint")}
             busy={busy === "painter"}
@@ -114,15 +117,17 @@ export function SwitchSides() {
         <View style={{ gap: space.md }}>
           <Text>{t("sides.codeLead", { hint: pending?.hint ?? "" })}</Text>
           <CodeInput
+            ref={codeRef}
             value={code}
             onChange={setCode}
             onComplete={(typed) => void confirm(typed)}
             label={t("sides.codeLabel")}
             error={problem}
+            editable={busy !== "code"}
             autoFocus
             testID="switch-code"
           />
-          <Button label={t("sides.confirm")} loading={busy === "code"} disabled={code.length < 6} onPress={() => void confirm(code)} />
+          <Button label={t("sides.confirm")} loading={busy === "code"} disabled={code.length < 6} onPress={() => void confirm(code)} testID="switch-confirm" />
         </View>
       </Sheet>
     </View>

@@ -1,14 +1,13 @@
-import Feather from "@expo/vector-icons/Feather";
 import { StyleSheet, View } from "react-native";
 
 import { useSession } from "@/auth/session";
-import { Avatar, ListGroup, ListRow, Screen, ScreenHeader, Text } from "@/components/ui";
+import { Avatar, Icon, ListGroup, ListRow, Screen, ScreenHeader, Text } from "@/components/ui";
 import { useShop } from "@/features/shop/ShopContext";
 import { SwitchSides } from "@/features/auth/SwitchSides";
 import { SettingsBody } from "@/features/settings/SettingsBody";
 import { t } from "@/i18n";
 import { openWebPage, webPages } from "@/lib/open-web";
-import { formatMobileForDisplay } from "@/lib/validation";
+import { displayPhone } from "@/lib/validation";
 import { hairline, useTheme } from "@/theme";
 
 /**
@@ -19,9 +18,9 @@ import { hairline, useTheme } from "@/theme";
 export default function ShopMe() {
   const { colors, space, radius } = useTheme();
   const { profile } = useSession();
-  const { shops } = useShop();
+  const { shops, off } = useShop();
   const name = profile?.namePending ? null : profile?.name;
-  const phone = profile?.phoneNumber ? `+91 ${formatMobileForDisplay(profile.phoneNumber)}` : null;
+  const phone = displayPhone(profile?.phoneNumber) || null;
 
   return (
     <Screen scroll edges={["top"]} contentStyle={{ gap: space.xl, paddingBottom: space.xxl }}>
@@ -56,7 +55,7 @@ export default function ShopMe() {
               style={[styles.shop, { backgroundColor: colors.surface, borderColor: colors.rule, borderRadius: radius.md }]}
             >
               <View style={[styles.shopIcon, { backgroundColor: `${colors.accent}29` }]}>
-                <Feather name="shopping-bag" size={18} color={colors.accentText} />
+                <Icon name="shop" size={18} color={colors.accentText} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text variant="bodyStrong">{shop.name}</Text>
@@ -78,7 +77,7 @@ export default function ShopMe() {
         <ListRow
           icon="external-link"
           title={t("shop.me.website")}
-          detail={t("shop.me.websiteHint")}
+          detail={off ? t("shop.me.websiteHintOff") : t("shop.me.websiteHint")}
           onPress={() => void openWebPage(webPages.shopDashboard)}
           testID="me-website"
         />

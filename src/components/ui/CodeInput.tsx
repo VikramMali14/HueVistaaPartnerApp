@@ -1,12 +1,16 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet, TextInput, View } from "react-native";
 
-import { fonts, hairline, useTheme } from "@/theme";
+import { useTheme } from "@/theme";
 
+import { noRing } from "./no-ring";
+import { openKeyboard } from "./open-keyboard";
+import { useReply } from "./Reply";
 import { Text } from "./Text";
 import { useReducedMotion } from "./use-reduced-motion";
 
 export interface CodeInputHandle {
+  /** Gives the boxes the keyboard, if it isn't theirs already. */
   focus(): void;
   clear(): void;
   /** A small horizontal shake — "that code isn't right". Skipped under Reduce motion. */
@@ -22,6 +26,7 @@ export interface CodeInputProps {
   length?: number;
   label: string;
   error?: string | null;
+  /** False while a code is being checked: nothing typed is taken, and the keyboard stays for the next try. */
   editable?: boolean;
   autoFocus?: boolean;
   testID?: string;
@@ -48,9 +53,10 @@ export const CodeInput = forwardRef<CodeInputHandle, CodeInputProps>(function Co
   const input = useRef<TextInput>(null);
   const [offset] = useState(() => new Animated.Value(0));
   const [focused, setFocused] = useState(false);
+  const reply = useReply(error, focused);
 
   useImperativeHandle(ref, () => ({
-    focus: () => input.current?.focus(),
+    focus: () => openKeyboard(input.current),
     clear: () => onChange(""),
     shake: () => {
       if (reduced) return;
@@ -59,14 +65,16 @@ export const CodeInput = forwardRef<CodeInputHandle, CodeInputProps>(function Co
     },
   }));
 
+  // The field asks for its keyboard as its page comes in (autoFocus, below). Asked for from here instead,
+  // phones up to Android 8 put it away again. In a sheet that can be too early: this makes sure of it.
   useEffect(() => {
-    if (autoFocus && editable) {
-      const id = setTimeout(() => input.current?.focus(), 250);
-      return () => clearTimeout(id);
-    }
-  }, [autoFocus, editable]);
+    if (!autoFocus) return;
+    const id = setTimeout(() => openKeyboard(input.current), 900);
+    return () => clearTimeout(id);
+  }, [autoFocus]);
 
   const change = (text: string) => {
+    if (!editable) return;
     const digits = alphanumeric ? alphanumeric.clean(text).slice(0, length) : text.replace(/\D/g, "").slice(0, length);
     onChange(digits);
     if (digits.length === length) onComplete?.(digits);
@@ -75,13 +83,18 @@ export const CodeInput = forwardRef<CodeInputHandle, CodeInputProps>(function Co
   const active = Math.min(value.length, length - 1);
 
   return (
-    <View style={styles.wrap}>
+    <View ref={reply.whole} style={styles.wrap}>
       <Text variant="fieldLabel">{label}</Text>
-      <Pressable onPress={() => input.current?.focus()} accessible={false}>
-        <Animated.View style={[styles.row, { transform: [{ translateX: offset }] }]}>
+      <Pressable ref={reply.least} onPress={() => openKeyboard(input.current)} accessible={false}>
+        <Animated.View
+          style={[styles.row, { transform: [{ translateX: offset }] }]}
+          // The field over them holds the same digits, and says them.
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
           {Array.from({ length }, (_, i) => {
             const isActive = focused && editable && i === active;
-            const borderColor = error ? colors.dangerText : isActive ? colors.fg : colors.ruleStrong;
+            const borderColor = error ? colors.dangerText : isActive ? colors.accentText : colors.ruleStrong;
             return (
               <View
                 key={i}
@@ -107,7 +120,10 @@ export const CodeInput = forwardRef<CodeInputHandle, CodeInputProps>(function Co
           testID={testID}
           value={value}
           onChangeText={change}
-          editable={editable}
+          autoFocus={autoFocus}
+          // Never `editable={false}`, nor `disabled` here, which does the same on Android: a phone takes the
+          // keyboard from a field that is switched off, and doesn't bring it back.
+          accessibilityState={{ busy: !editable }}
           {...(alphanumeric
             ? {
                 keyboardType: "default" as const,
@@ -130,11 +146,11 @@ export const CodeInput = forwardRef<CodeInputHandle, CodeInputProps>(function Co
           accessibilityHint={error ?? undefined}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          style={styles.hidden}
+          style={[styles.hidden, noRing]}
         />
       </Pressable>
       {error ? (
-        <Text style={styles.error} tone="danger" accessibilityLiveRegion="polite">
+        <Text variant="smallStrong" tone="danger" accessibilityLiveRegion="polite">
           {error}
         </Text>
       ) : null}
@@ -143,18 +159,18 @@ export const CodeInput = forwardRef<CodeInputHandle, CodeInputProps>(function Co
 });
 
 const styles = StyleSheet.create({
-  wrap: { gap: 8 },
+  wrap: { gap: 7 },
   row: { flexDirection: "row", gap: 8 },
   box: {
     flex: 1,
-    maxWidth: 56,
-    height: 58,
+    maxWidth: 58,
+    height: 62,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: hairline,
+    borderWidth: 1.5,
   },
-  digit: { fontSize: 24, lineHeight: 30 },
-  // Covers the boxes so a tap lands in it, but draws nothing.
-  hidden: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0, color: "transparent", fontSize: 1 },
-  error: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18 },
+  digit: { fontSize: 25, lineHeight: 36, letterSpacing: 0 },
+  // Covers the boxes so a tap lands in it, and nothing of it shows. Never opacity 0: a phone takes that
+  // for a field nobody can see, so it doesn't offer the texted code, and a screen reader misses it.
+  hidden: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.02, color: "transparent", fontSize: 1 },
 });

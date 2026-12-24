@@ -5,9 +5,9 @@ import { painterEn } from "./painter-en";
  * case, no exclamation marks — the HueVistaa voice. Hindi (hi.ts) has the same shape; a key it
  * lacks is a type error.
  *
- * The painter's words come from the HueVistaa app as they are (painter-en.ts). The shop's are
- * the website's own words for the same pages (HueVistaFrontEnd app/(app)/attendance, price-list,
- * staff), so an owner reads the same thing on the phone and the website.
+ * The painter's words are in painter-en.ts. The shop's are the website's own words for the same
+ * pages (HueVistaFrontEnd app/(app)/attendance, price-list, staff), so an owner reads the same
+ * thing on the phone and the website.
  */
 export const en = {
   common: {
@@ -47,7 +47,8 @@ export const en = {
     screenBroke: "Something went wrong on this screen. Anything you saved is safe — try again.",
   },
   offline: {
-    banner: "You're offline. Showing what was saved.",
+    banner: "No internet right now",
+    slow: "Slow internet. Still trying…",
   },
   time: {
     // Comma-separated, January first. Dates are written by hand, not through Intl (lib/dates.ts).
@@ -57,13 +58,14 @@ export const en = {
     weekdaysShort: "Sun,Mon,Tue,Wed,Thu,Fri,Sat",
     weekdaysLong: "Sunday,Monday,Tuesday,Wednesday,Thursday,Friday,Saturday",
     weekdaysNarrow: "M,T,W,T,F,S,S",
-    am: "am",
-    pm: "pm",
+    // Comma-separated: before 4 in the morning, morning, afternoon from 12, evening from 4, night from 8.
+    dayParts: "am,am,pm,pm,pm",
+    clock: "{time} {part}",
     hoursMinutes: "{h} h {m} min",
     minutes: "{m} min",
   },
   validation: {
-    mobile: "Enter a 10-digit mobile number, e.g. 98765 43210.",
+    mobile: "Enter a 10-digit mobile number, e.g. 98765\u00a043210.",
     email: "Enter a valid email address.",
     nameRequired: "Tell us your name.",
     nameShort: "Use at least two letters.",
@@ -105,19 +107,18 @@ export const en = {
   auth: {
     welcome: {
       tag: "Partner",
-      headlineStart: "Your shop or your trade, ",
-      headlineEm: "in one app",
-      headlineEnd: ".",
-      lead: "Sign in once. A shop sees its day; a painter sees their points, rewards and work.",
       shopTitle: "For paint shops",
-      shopBody: "Price questions, asks for leave, who's in today",
+      shopBody: "Once your staff are on HueVistaa: who's in today, price questions and asks for leave.",
       painterTitle: "For painters",
-      painterBody: "Points, rewards, scan a board, your work",
+      painterBody: "Scan finished boards for points and cash vouchers, and let customers near you find you.",
       mobile: "Continue with mobile number",
       email: "Sign in with email",
       notHere: "Work at a shop's counter? Use HueVistaa Staff. Choosing colours for your home? Use HueVistaa.",
       otherLanguage: "हिन्दी",
       otherLanguageLabel: "Switch to Hindi",
+      headline: "Your paint work, in one app",
+      joinPainter: "New here? Join as a painter",
+      joinPainterHint: "Make your account on our website, then sign in here",
     },
     phone: {
       title: "Your mobile number",
@@ -134,16 +135,20 @@ export const en = {
       verifying: "Checking…",
       lost: "We don't know which number this code is for. Enter your number again.",
       enterNumber: "Enter your number",
-      // shopSignupRequired: no shop and no painter behind the number. Nothing was opened.
-      noAccount: "No shop or painter account uses this number yet.",
-      startShop: "Start a free trial for your shop",
-      becomePainter: "Join HueVistaa as a painter",
       otherNumber: "Use another number",
       // 409 PHONE_ON_UNCONFIRMED_ACCOUNT: the code was right, but the number is on another account.
       unconfirmedElsewhere:
         "This number is already on a HueVistaa account that hasn't confirmed it yet. Sign in with that account's email and password, then confirm the number from your profile.",
       useEmail: "Sign in with email",
       notMine: "This isn't my account — continue",
+    },
+    // 404 PHONE_NOT_REGISTERED before a code is texted, or shopSignupRequired after it: nothing was opened.
+    noAccount: {
+      message: "No painter or shop account uses this number yet. Make one on our website, then sign in here.",
+      painter: "Join as a painter",
+      shop: "Open a free shop account",
+      // Under the website, for whoever comes back from it.
+      back: "Made your account? Press Send code to sign in.",
     },
     email: {
       title: "Sign in with email",
@@ -186,25 +191,22 @@ export const en = {
   account: {
     verified: "Verified",
     notVerified: "Not verified",
-    helpSupport: "Help and support",
     linkedNote: "This profile signs in through another account. Change sign-in details there.",
   },
   tabs: {
     // The painter's tabs, as the HueVistaa app names them.
     home: "Home",
-    points: "Points",
     scan: "Scan",
     rewards: "Rewards",
-    nearby: "Nearby",
     // The shop's tabs.
     today: "Today",
     staff: "Staff",
     asks: "Asks",
     prices: "Prices",
     me: "Me",
+    customers: "Customers",
   },
   settings: {
-    title: "Settings",
     language: "Language",
     languagePhone: "Phone's",
     english: "English",
@@ -216,6 +218,9 @@ export const en = {
     version: "Version {version}",
     signOutTitle: "Sign out of HueVistaa Partner?",
     signOutBody: "You'll need your mobile code or password to sign in again.",
+    account: "Your account",
+    about: "Help and legal",
+    deleteAccount: "Delete my account",
   },
   notPartner: {
     title: "This app is for shops and painters",
@@ -231,7 +236,6 @@ export const en = {
     shop: "Shop",
     loadFailed: "Couldn't load your shop.",
     noShop: "No shop is on this account yet. Set your shop up on the website.",
-    staffOff: "Staff and the price list aren't switched on for this shop yet. The HueVistaa team switches them on.",
     today: {
       needsYou: "Needs you",
       allClear: "Nothing waiting. Your staff are up to date.",
@@ -245,11 +249,17 @@ export const en = {
       onWebsite: "On the website",
       websiteHint: "These open on the shop's website, where you sign in with the same account.",
       staffSales: "{n} painter sales to check",
+      staffSalesOne: "1 painter sale to check",
       painterClaims: "{n} painter claims to check",
+      painterClaimsOne: "1 painter claim to check",
       materialLists: "{n} material lists sent by painters",
-      paymentsNotReceived: "{n} payments a painter says didn't arrive",
+      materialListsOne: "1 material list sent by a painter",
+      paymentsNotReceived: "{n} payments painters say didn't arrive",
+      paymentsNotReceivedOne: "1 payment a painter says didn't arrive",
       duesAsked: "{n} painters asked about what they're owed",
+      duesAskedOne: "1 painter asked about what they're owed",
       godown: "{n} godown entries by your staff",
+      godownOne: "1 godown entry by your staff",
       register: "Today's register",
       openRegister: "Open the register",
       noStaff: "No staff yet. Add them on the website under My staff, with their mobile numbers.",
@@ -284,15 +294,8 @@ export const en = {
       notSignedIn: "Hasn't signed in yet",
       places: "Where staff mark in from",
       noPlaces: "No places saved: where staff are isn't checked when they mark in.",
-      savePlace: "Save where I am now",
-      savePlaceTitle: "Save this place",
-      savePlaceBody: "Stand in the shop (or the godown) and save it: staff marking in from here are counted at the place.",
-      placeName: "Name",
-      placeShop: "Shop",
-      placeGodown: "Godown",
-      placeSaved: "Saved. Staff are checked against it from now on.",
-      placeFailed: "Couldn't save the place.",
-      placeNoFix: "Your phone couldn't say where it is. Turn location on, step outside if you can, and try again.",
+      savePlace: "Save or change a place",
+      savePlaceNote: "Opens the shop's website. Do it standing at the place, or pick it on the map there.",
       radius: "within {n} m",
       radiusKm: "within {n} km",
       kindPlace: "Shop or godown",
@@ -304,19 +307,6 @@ export const en = {
       onlyMany: "Only {name} and {n} others",
       someoneLeft: "someone who has left",
       notToday: "{days} · not today",
-      savePlaceBodyKinds:
-        "Stand where it is and save it: staff marking in there count as at work. A customer's site counts for the days you choose; an area is everything this far round you.",
-      placeWhat: "What is it?",
-      placeNameSite: "Mehta house, C-12",
-      placeNameArea: "Vaishali Nagar",
-      placeNameMissing: "Give it a name, like Mehta house or Vaishali Nagar.",
-      siteHowLong: "For how long",
-      siteToday: "Today only",
-      siteWeek: "1 week",
-      siteTwoWeeks: "2 weeks",
-      siteMonth: "1 month",
-      areaHowBig: "How far round you",
-      placeWho: "Who marks here",
       autoTitle: "Phones mark staff by themselves",
       autoNote:
         "In the HueVistaa Staff app, each person can let their phone mark them in at your places and out when they leave. Their phone asks them to allow location all the time.",
@@ -367,7 +357,7 @@ export const en = {
       lateInAll: "{time} late in all",
       nobody: "Nobody on your staff in these months.",
       loadFailed: "Couldn't load the late and absent days.",
-      more: "6 or 12 months, on the website",
+      more: "6 or 12 months, online",
       cellLateOne: "{month}: 1 day late",
       cellLate: "{month}: {n} days late",
       cellAbsent: "{month}: absent {n} of {days} days",
@@ -466,7 +456,6 @@ export const en = {
       godownNone: "None in godown",
       edit: "Change prices on the website",
       loadFailed: "Couldn't load the price list.",
-      switchedOff: "The price list isn't switched on for this shop.",
     },
     me: {
       title: "Me",
@@ -474,7 +463,41 @@ export const en = {
       shops: "Your shops",
       website: "Open the shop's website",
       websiteHint: "Salaries, claims, the godown book and editing prices",
+      websiteHintOff: "Painting rooms, points and your shop's details",
     },
+    off: {
+      todayTitle: "Your shop's day will show here",
+      todayBody: "Who is in, price questions and asks for leave. The HueVistaa team switches this on for your shop.",
+      staffTitle: "Attendance isn't switched on yet",
+      staffBody: "See who came, who is late and who is on leave. The HueVistaa team switches this on for your shop.",
+      asksTitle: "Your staff's asks will come here",
+      asksBody: "Price questions and asks for leave. The HueVistaa team switches this on for your shop.",
+      pricesTitle: "The price list isn't switched on yet",
+      pricesBody: "Your prices, ready to search at the counter. The HueVistaa team switches this on for your shop.",
+      ask: "Ask us to switch it on",
+    },
+  },
+  deleteAccount: {
+    title: "Delete my account",
+    lead: "You can't get it back. This is what goes:",
+    points: "Your points. They are not paid out.",
+    pointsN: "Your {points}. They are not paid out.",
+    vouchers: "Any voucher that hasn't reached you yet",
+    card: "Your name, photo, address and mobile number",
+    work: "Your team, attendance, wages, estimates and sites, if you keep them here",
+    home: "Your own home's rooms and photos, if you made any",
+    chats: "Your messages to the HueVistaa team",
+    kept: "Payment records are kept, because the law requires it.",
+    pending: "A voucher is still on its way to you. If you delete now, we can't send it.",
+    understand: "I understand this can't be undone",
+    confirm: "Delete my account",
+    done: "Your account has been deleted.",
+    shopLead: "A shop's account isn't deleted from the phone.",
+    shopBody: "Its staff, customer codes and payouts would be left without an owner. Write to us from your account's email: we close the shop with you, and then delete the account.",
+    linkedLead: "This profile belongs to another sign-in.",
+    linkedBody: "It is part of the account you first signed in with. Write to us and we'll delete it for you.",
+    write: "Write to HueVistaa",
+    more: "What is deleted, and what is kept",
   },
   ...painterEn,
 };

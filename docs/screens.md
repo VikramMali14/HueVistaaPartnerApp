@@ -2,24 +2,39 @@
 
 ## Signing in — `app/(auth)/`
 
-- **Welcome:** two cards (for paint shops, for painters), one way in, and the language switch.
-  Nobody picks a side here; the account they sign in to decides it.
-- **Your mobile number**, then **Enter the code** (`intent: "shop"`). Every outcome is handled:
+- **Welcome:** the shade card fanned open, what the app is for a painter and for a shop, one way in,
+  and the language switch. Nobody picks a side here; the account they sign in to decides it. A new
+  painter is sent to the painter website to make their account.
+- **Your mobile number**, then **Enter the code** (`intent: "shop"`, `purpose: "signin"`). Every
+  outcome is handled:
+  - a number no account holds is texted nothing. The first of the two pages says so, and its button
+    becomes **Join as a painter**, with **Open a free shop account** under it, both on the website
+    (`NoAccount.tsx`). Whoever comes back finds the number still there, and **Send code** again;
   - the account signs in and opens its side;
-  - a shop on a new phone is sent to **Check your email**;
-  - no shop or painter behind the number gets the shop's free trial and joining as a painter, on
-    the website;
-  - somebody at a shop's counter, a homeowner or an admin is told where they belong, with nothing
-    kept;
+  - a shop on a new phone is sent to **Check your email**, when the server asks for that code
+    (`SHOP_EMAIL_CODE_ENABLED`, off unless it is set);
+  - a homeowner's own account, with no shop or painter behind it, gets the same two ways on, after
+    the code;
+  - somebody at a shop's counter, an admin, or a homeowner who signs in with email is told where
+    they belong, with nothing kept;
   - a number held unconfirmed by another account gets **Sign in with email** or **This isn't my
     account — continue**.
 - **Sign in with email:** the same outcomes.
 - **Check your email:** a shop's emailed code. Confirming it keeps this phone trusted for 30 days.
+- **Opening the app again:** whoever is signed in goes straight to their side, on what the phone
+  remembers of them, and the server's answer follows. Nobody waits at the splash for a weak signal, or
+  is signed out by one: only the server saying that the sign-in is over does that. The splash goes after
+  eight seconds, whatever hasn't come by then. On a phone whose secure storage won't open, the first page
+  comes up and they sign in again.
 
 ## The shop — `app/shop/`
 
 Behind a RETAILER-only guard. The shop on screen is chosen once, and every tab follows it
 (`ShopContext`). An owner of one shop never sees the switch.
+
+**Not switched on yet.** The register, the asks and the price list come from TeamVistaa, which the
+HueVistaa team switches on. Until then each of the four tabs says what will be there and who switches
+it on, with a way to ask (`SwitchedOff`), instead of an error with Try again.
 
 ### Today · `(tabs)/index.tsx`
 
@@ -60,17 +75,12 @@ Behind a RETAILER-only guard. The shop on screen is chosen once, and every tab f
     marked in on stays theirs.
 - The shop's holiday on the day, by name, and — where staff mark in on the fingerprint machine —
   a line saying so.
-- **Where staff mark in from:** the saved places, each with its radius. **Save where I am now**
-  takes the phone's position, never a made-up one, and saves it as the Shop or the Godown
-  (`POST …/attendance/places`). The server wants the phone sure of where it is to within 100 m.
-  Not shown where staff mark in on the machine only.
-  - With PLACE_KINDS, each place says what it is (shop or godown, area, customer's site) and a
-    site its days ("20 Nov – 5 Dec", "· not today" outside them). The sheet can also save a
-    **customer's site** where the owner stands — a name, and for today, a week, two weeks or a
-    month — or an **area** round them (1, 2 or 5 km; the phone may be within 500 m for an area).
-  - With PLACE_PEOPLE, each place says who marks there ("Everybody", "Only Mohan"), and a site or
-    an area can be for chosen people only. Changing a place, or putting one on the map, is on the
-    website.
+- **Where staff mark in from** (`PlacesCard`): the saved places, each with its radius. With
+  PLACE_KINDS, each says what it is (shop or godown, area, customer's site) and a site its days
+  ("20 Nov – 5 Dec", "· not today" outside them); with PLACE_PEOPLE, who marks there ("Everybody",
+  "Only Mohan"). **Save or change a place** opens the shop's website: the app never asks where the
+  phone is (`play-store.md`, "Why there is no location permission"). Not shown where staff mark in on
+  the machine only.
 - **Phones mark staff by themselves** (with AUTO): a switch (`PUT …/attendance/settings` with
   `autoAttendance`). Each person still turns it on in HueVistaa Staff, on their own phone. With no
   place saved, it says the phones have nowhere to mark from.
@@ -125,20 +135,91 @@ Behind a RETAILER-only guard. The shop on screen is chosen once, and every tab f
 
 - The account and the shop.
 - **Open the shop's website**, for salaries, claims, the godown book and editing prices.
+- **Your other work**: another shop, or the painter's side, on the same sign-in. An owner who also
+  paints starts that side here ("Work as a painter too").
 - The language, help, privacy, terms, sign out, and the version.
+- **Delete my account** says a shop can't be deleted from the app, why, and whom to write to.
 
 ## The painter — `app/painter/`
 
-The HueVistaa app's painter side (its `docs/05-screens-painter.md`), carried over with its tests
-(`src/__tests__/painter-screens.test.tsx`, `work-screens.test.tsx`).
+Behind a PAINTER-only guard. The rules and calls are the painter website's (HueVistaaPainter); the
+P-numbers are the ones the code uses. Tests: `src/__tests__/painter-screens.test.tsx`,
+`painter-me.test.tsx` and `work-screens.test.tsx`.
 
-- **Tabs:** Home, Points, **Scan**, Rewards, Nearby.
-- **Other screens:** claiming a board, the board as a PDF, rewards and vouchers, the trade profile,
-  and My work (team, estimates, sites, shops' khata).
-- **What's different in this app:**
-  - The trade profile's **Settings** opens this app's settings (language, help, sign out).
-  - **Your own home** opens the painter's customer side on the website. In the HueVistaa app it
-    switches in place.
-  - **Help** opens the website's contact page.
-  - The question about notifications after a redemption waits until this app has notifications.
-- A PDF opened with the app from WhatsApp or Files goes straight to "The board came as a PDF".
+**Tabs:** Home · Rewards · **Scan** · Customers · Me.
+
+### Home · `(tabs)/index.tsx` · P1
+
+The points, with the shade card fanned behind them. Then, each only when there is something to say:
+
+1. **Scan a finished board**, and "Got the board as a PDF?".
+2. Points about to run out.
+3. **Points waiting for you**: a customer bought the Colour Combination Book with this painter's
+   number before the server paid such points with the sale, and its link still pays
+   (`GET /api/painter/referrals`). What is bought now is in the points already.
+4. **Your work**: a tile for each book the painter has, saying how it stands today.
+5. **Your next voucher**.
+6. **Customers near you**: certified or not, shown or not.
+7. The latest points; or, before the first board, how it works in three pictures.
+
+### Scan · `(tabs)/scan.tsx` · P3
+
+- The camera, with a torch. A HueVistaa code goes on with a tap of the hand; anybody else's is said
+  to be so at once, without asking the server.
+- **Board came as a PDF** (P7, `upload-board.tsx`) reads the file on the phone, last page first. A PDF
+  opened with the app from WhatsApp or Files goes straight there.
+- **Type the code** (P8, `type-code.tsx`) takes the code or the whole link.
+- **A board** (P6, `claim/[token].tsx`): what it is worth, then **Take 100 points**. One that pays
+  nothing says who scanned it first and when, or why not. A room bought with a certified painter's
+  number has paid that painter already (`paidAtSale`): its board says whom the points went to.
+- **A referral link from before** (`referral/[token].tsx`): who bought the Colour Combination Book with
+  this painter's number, and **Take 50 points**.
+- Both claims have no request key. One that got no answer is never simply asked again: the server is
+  read, and says whether it landed.
+
+### Rewards · `(tabs)/rewards.tsx` · P4
+
+- The balance, and the cash vouchers, the cheapest first: ready, how many points to go, or out of
+  stock. The catalogue's gifts aren't offered yet, here or on the website.
+- **One voucher** (P9, `reward/[code].tsx`): what is left after, and what happens next. The key of a
+  redemption is kept until one comes back, so pressing again never spends twice.
+- **My vouchers** (P10) and **one of them** (P11), with its code and where it stands.
+- **Points history** (P2, `points.tsx`): the statement, when points run out, how it works.
+- **Points rules** (`points-rules.tsx`): what earns points, what they buy, and the rules. Google Play
+  asks for it.
+
+### Customers · `(tabs)/nearby.tsx` · P5
+
+- One switch: customers can see you, or they can't. It saves as it moves.
+- The PIN code, which names its town as it is typed. What else it takes to be shown, ticked off. The
+  card a customer sees.
+- Only HueVistaa Certified painters are shown. The Google Play build never opens a page to pay on, so
+  there the row opens the help page.
+
+### Me · `(tabs)/profile.tsx`
+
+- **My card** (`card.tsx`): the photo, the name and the address, as a customer sees them. The photo is
+  saved when it is chosen. A phone with little memory closes the app to make room for its camera: opened
+  again, the app goes back to the card and sends the photo that was taken (`lib/phone-copies.ts`).
+- **Mobile number**, **certification**, and **reviews** (`reviews.tsx`).
+- **Your other work**, and **your own home** on the website. That page sells rooms, so the Google Play
+  build doesn't have the row.
+- The language, help, privacy, terms, sign out.
+- **Delete my account** (`app/delete-account.tsx`): everything that goes, a box to tick, then the
+  button. It is the server's list (`AuthService#deleteAccount`) and the website's
+  (`/legal/delete-account`): change one, change all three.
+
+### The painter's own books · `work/`
+
+Shown only to a painter who has them. They come from TeamVistaa, like the shop's register.
+
+- **Attendance** (P14, `team.tsx`): a day at a time, back but never past today. Present, half day or
+  absent for each person, and **Mark the rest present**. Below, what each is owed this month.
+- **Estimates** (P15, P16): what was said to each. One estimate as the customer reads it, sent on
+  WhatsApp; what the customer answered.
+- **Sites** (P17, P18): what is still to collect; money in and out written down as it changes hands.
+- **Shops** (P19, P20): what a shop owes and since when; got it, or didn't arrive; remind it, call it.
+
+What the website does and the app doesn't yet: joining, paying for certification, answering quote
+requests, adding people to the team and paying them, making an estimate, starting a site, the
+material book and photos, and sending a shop a claim.

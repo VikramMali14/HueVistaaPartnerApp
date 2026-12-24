@@ -13,6 +13,11 @@ export function monthName(index: number, form: "short" | "long" = "short"): stri
 /** India Standard Time is UTC+5:30 all year — no daylight saving to follow. */
 const IST_OFFSET_MS = 330 * 60_000;
 
+/** "5 Oct", with a space no line breaks at: a day left at a line's end reads as a number of its own. */
+function dayAndMonth(at: Date): string {
+  return `${at.getUTCDate()}\u00a0${monthName(at.getUTCMonth())}`;
+}
+
 export function toDate(iso: string | null | undefined): Date | null {
   if (!iso) return null;
   const d = new Date(iso);
@@ -24,7 +29,20 @@ export function formatDate(iso: string | null | undefined): string {
   const d = toDate(iso);
   if (!d) return "—";
   const ist = new Date(d.getTime() + IST_OFFSET_MS);
-  return `${ist.getUTCDate()} ${monthName(ist.getUTCMonth())} ${ist.getUTCFullYear()}`;
+  return `${dayAndMonth(ist)} ${ist.getUTCFullYear()}`;
+}
+
+/** "Tue, 22 Dec" from a day written YYYY-MM-DD, whatever zone the phone is in. "—" for a broken one. */
+export function formatDay(day: string): string {
+  const at = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(at.getTime())) return "—";
+  const weekday = t("time.weekdaysShort").split(",")[at.getUTCDay()]?.trim() ?? "";
+  return `${weekday}, ${dayAndMonth(at)}`;
+}
+
+/** The day so many days after one written YYYY-MM-DD, or before it. */
+export function addDays(day: string, days: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
 export function hasPassed(iso: string | null | undefined, now: number = Date.now()): boolean {
@@ -52,7 +70,7 @@ export function formatServerDate(iso: string | null | undefined): string {
   const at = serverMoment(iso);
   if (!Number.isFinite(at)) return "—";
   const ist = new Date(at + IST_OFFSET_MS);
-  return `${ist.getUTCDate()} ${monthName(ist.getUTCMonth())} ${ist.getUTCFullYear()}`;
+  return `${dayAndMonth(ist)} ${ist.getUTCFullYear()}`;
 }
 
 /** "May 2026" from a server time, in India; "" when there isn't one (as the website's monthYear). */
@@ -63,15 +81,27 @@ export function formatServerMonth(iso: string | null | undefined): string {
   return `${monthName(ist.getUTCMonth(), "long")} ${ist.getUTCFullYear()}`;
 }
 
+/**
+ * "4:20 pm" for a moment, in India. Hindi says the part of the day first, and by the hours people go
+ * by — "दोपहर 12:05", "रात 9:40" — so noon is never called evening.
+ */
+export function formatClock(at: number): string {
+  const ist = new Date(at + IST_OFFSET_MS);
+  const hours = ist.getUTCHours();
+  // Night, morning, afternoon, evening, night: from midnight, 4, 12, 16 and 20.
+  const part = [4, 12, 16, 20, 24].findIndex((until) => hours < until);
+  return t("time.clock", {
+    time: `${hours % 12 || 12}:${String(ist.getUTCMinutes()).padStart(2, "0")}`,
+    part: t("time.dayParts").split(",")[part]?.trim() ?? "",
+  });
+}
+
 /** "14 Mar, 4:20 pm" from a server time, in India; "—" when there isn't one. */
 export function formatServerDateTime(iso: string | null | undefined): string {
   const at = serverMoment(iso);
   if (!Number.isFinite(at)) return "—";
   const ist = new Date(at + IST_OFFSET_MS);
-  const hours = ist.getUTCHours();
-  const minutes = String(ist.getUTCMinutes()).padStart(2, "0");
-  const half = hours < 12 ? t("time.am") : t("time.pm");
-  return `${ist.getUTCDate()} ${monthName(ist.getUTCMonth())}, ${hours % 12 || 12}:${minutes} ${half}`;
+  return `${dayAndMonth(ist)}, ${formatClock(at)}`;
 }
 
 /**

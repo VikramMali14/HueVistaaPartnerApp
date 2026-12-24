@@ -3,13 +3,13 @@
     "name": "HueVistaa Partner",
     "slug": "huevistaa-partner",
     "description": "For the paint shops and painters who work with HueVistaa: the shop's day at a glance, and a painter's points, rewards and work.",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "scheme": "huevistaapartner",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#f6f3ec",
-    "primaryColor": "#c08b4e",
+    "backgroundColor": "#f3f6fc",
+    "primaryColor": "#1d3bd1",
     "ios": {
       "bundleIdentifier": "com.gridstore.huevistaa.partner",
       "supportsTablet": false,
@@ -60,19 +60,24 @@
     },
     "android": {
       "package": "com.gridstore.huevistaa.partner",
+      "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundImage": "./assets/images/adaptive-ground.png",
         "monochromeImage": "./assets/images/monochrome-icon.png",
-        "backgroundColor": "#f6f3ec"
+        "backgroundColor": "#1a33bf"
       },
       "blockedPermissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.RECORD_AUDIO",
         "android.permission.READ_MEDIA_IMAGES",
         "android.permission.READ_MEDIA_VIDEO",
         "android.permission.READ_MEDIA_AUDIO",
         "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
-        "android.permission.RECEIVE_BOOT_COMPLETED"
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ],
       "intentFilters": [
         {
@@ -91,17 +96,21 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/with-measured-text",
+      "./plugins/with-page-remade",
+      [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": true
+        }
+      ],
       [
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 132,
+          "imageWidth": 168,
           "resizeMode": "contain",
-          "backgroundColor": "#f6f3ec",
-          "dark": {
-            "image": "./assets/images/splash-icon-dark.png",
-            "backgroundColor": "#0a0908"
-          }
+          "backgroundColor": "#1a33bf"
         }
       ],
       "expo-font",
@@ -111,18 +120,17 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "HueVistaa Partner uses the camera to scan the QR on a colour board, so its points come to you.",
+          "cameraPermission": "HueVistaa Partner uses the camera to scan the QR on a colour board, so its points come to you, and to take your own photo for your card when you ask it to.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
       ],
       [
-        "expo-location",
+        "expo-image-picker",
         {
-          "locationWhenInUsePermission": "HueVistaa Partner asks where you are only when you ask it to: to save your shop's place, so staff can mark themselves present there, or to put you on the map for customers nearby.",
-          "isIosBackgroundLocationEnabled": false,
-          "isAndroidBackgroundLocationEnabled": false,
-          "isAndroidForegroundServiceEnabled": false
+          "photosPermission": "HueVistaa Partner opens your photos only when you choose one for your card.",
+          "cameraPermission": "HueVistaa Partner uses the camera to scan the QR on a colour board, so its points come to you, and to take your own photo for your card when you ask it to.",
+          "microphonePermission": false
         }
       ],
       [

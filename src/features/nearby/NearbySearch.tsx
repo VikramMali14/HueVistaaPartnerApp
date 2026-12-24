@@ -1,10 +1,9 @@
-import Feather from "@expo/vector-icons/Feather";
 import { useEffect, useRef, useState } from "react";
 import { Keyboard, Pressable, StyleSheet, View } from "react-native";
 
 import { nearbyApi, type NearbyPlace, type NearbySearch as Scope, type WorkAreaState } from "@/api/endpoints/nearby";
 import { messageFor } from "@/api/errors";
-import { BackButton, Banner, Button, Card, ErrorState, ListGroup, ListRow, Pill, Screen, Sheet, Skeleton, Text, TextField } from "@/components/ui";
+import { BackButton, Banner, Button, Card, ErrorState, Icon, ListGroup, ListRow, Pill, Screen, Sheet, Skeleton, Text, TextField } from "@/components/ui";
 import { citiesOf, cityOf, isPin, pinDigits, placeLabel } from "@/features/nearby/nearby";
 import { PainterCard, ShopCard } from "@/features/nearby/NearbyCards";
 import { useNearbyPainters, useNearbyShops, useWorkAreas } from "@/features/nearby/use-nearby";
@@ -148,7 +147,7 @@ export function NearbySearch({ kind, back = false }: { kind: NearbyKind; back?: 
       <Card>
         <View style={{ gap: space.sm }} testID="nearby-ask">
           {/* The same picture as its tile on Home: the pin for painters, the bag for shops. */}
-          <Feather name={kind === "painters" ? "map-pin" : "shopping-bag"} size={26} color={colors.accentText} />
+          <Icon name={kind === "painters" ? "map-pin" : "shop"} size={26} color={colors.accentText} />
           <Text variant="title3">{tab === "painters" ? t("nearby.findPainter") : t("nearby.findShop")}</Text>
           <Text variant="body" tone="soft">
             {t("nearby.why")}
@@ -173,7 +172,7 @@ export function NearbySearch({ kind, back = false }: { kind: NearbyKind; back?: 
       // Nobody listed there yet: news on its way, not a search that failed.
       <Card>
         <View style={{ gap: space.sm, alignItems: "flex-start" }} testID="nearby-empty">
-          <Feather name={kind === "painters" ? "map-pin" : "shopping-bag"} size={26} color={colors.accentText} />
+          <Icon name={kind === "painters" ? "map-pin" : "shop"} size={26} color={colors.accentText} />
           <Pill label={t("nearby.comingSoon")} tone="accent" testID="nearby-coming-soon" />
           <Text variant="title3">
             {where
@@ -266,7 +265,7 @@ export function NearbySearch({ kind, back = false }: { kind: NearbyKind; back?: 
             testID="nearby-pin-search"
           />
         </View>
-        {pinProblem ? <Banner tone="warning" message={pinProblem} testID="nearby-pin-problem" /> : null}
+        {pinProblem ? <Banner reply tone="warning" message={pinProblem} testID="nearby-pin-problem" /> : null}
         {workAreas.isError && !workAreas.data ? (
           <ErrorState message={t("nearby.statesFailed")} onRetry={() => void workAreas.refetch()} />
         ) : null}
@@ -378,7 +377,7 @@ function Select({
         <Text variant="body" tone={chosen ? undefined : "mute"} numberOfLines={1} style={styles.fill}>
           {value}
         </Text>
-        <Feather name="chevron-down" size={20} color={colors.fgMute} />
+        <Icon name="chevron-down" size={20} color={colors.fgMute} />
       </Pressable>
     </View>
   );

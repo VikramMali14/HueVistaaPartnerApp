@@ -1,5 +1,6 @@
 import { en } from "./en";
 import { hi } from "./hi";
+import { serverHindi } from "./server-hi";
 import type { Language } from "./types";
 
 export type { Language, Messages } from "./types";
@@ -63,6 +64,11 @@ function fill(template: string, vars?: Vars): string {
 export function t(key: MessageKey, vars?: Vars): string {
   const template = (current === "en" ? undefined : lookup(tables[current], key)) ?? lookup(en, key) ?? key;
   return fill(template, vars);
+}
+
+/** A sentence the server wrote, which is in English: in Hindi when the app is, and it is one we know. */
+export function fromServer(message: string): string {
+  return current === "hi" ? serverHindi(message) : message;
 }
 
 /**

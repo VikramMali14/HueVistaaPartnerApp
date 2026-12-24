@@ -1,44 +1,65 @@
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
-import { Text, useToast } from "@/components/ui";
+import { Button, Text, useToast } from "@/components/ui";
 import { t } from "@/i18n";
 import { fonts, useTheme } from "@/theme";
 
-/**
- * A voucher's code drawn large enough to read at arm's length (P10, P11): tabular figures,
- * wide tracking, never wrapped mid-code. A long press copies it — said, and felt lightly.
- */
-export function VoucherCode({ code, size = "large" }: { code: string; size?: "large" | "medium" }) {
-  const { colors } = useTheme();
+/** Copies a voucher's code: said, and felt lightly. */
+function useCopyCode(code: string) {
   const toast = useToast();
-  const copy = async () => {
+  return async () => {
     await Clipboard.setStringAsync(code).catch(() => {});
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     toast.show(t("painter.voucher.copied"), "success");
   };
+}
+
+/** The code's figures: tabular, widely tracked, never broken across two lines. A screen reader spells it out. */
+function Figures({ code, size }: { code: string; size: "large" | "medium" }) {
   const big = size === "large";
   return (
-    <Pressable
-      onLongPress={() => void copy()}
-      accessibilityRole="text"
+    <Text
+      // Large, but no larger than the whole code needs on a 360 dp phone: half a code is no use to anybody.
+      style={[styles.code, { fontSize: big ? 25 : 19, lineHeight: big ? 38 : 29, letterSpacing: big ? 1.6 : 1.2, textAlign: big ? "center" : "left" }]}
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      maxFontSizeMultiplier={1.3}
       accessibilityLabel={`${t("painter.voucher.code")}: ${code.split("").join(" ")}`}
-      accessibilityHint={t("painter.voucher.copy")}
-      testID="voucher-code"
     >
-      <Text
-        style={[styles.code, { color: colors.fg, fontSize: big ? 34 : 24, lineHeight: big ? 42 : 30, letterSpacing: big ? 3 : 2 }]}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        maxFontSizeMultiplier={1.3}
+      {code}
+    </Text>
+  );
+}
+
+/**
+ * A voucher's code. `medium` is the plain figures, for a list of vouchers. `large` is for the voucher's
+ * own page: big enough to read out at arm's length, on a panel that copies it when pressed, with a
+ * button that says so.
+ */
+export function VoucherCode({ code, size = "large" }: { code: string; size?: "large" | "medium" }) {
+  const { colors, radius, space } = useTheme();
+  const copy = useCopyCode(code);
+  if (size === "medium") return <Figures code={code} size="medium" />;
+  return (
+    <View style={{ gap: space.sm, alignSelf: "stretch" }}>
+      <Pressable
+        onPress={() => void copy()}
+        accessibilityRole="button"
+        accessibilityLabel={`${t("painter.voucher.code")}: ${code.split("").join(" ")}`}
+        accessibilityHint={t("painter.voucher.copy")}
+        style={({ pressed }) => [styles.panel, { backgroundColor: pressed ? colors.surfaceSoft : colors.bg, borderColor: colors.ruleStrong, borderRadius: radius.sm }]}
+        testID="voucher-code"
       >
-        {code}
-      </Text>
-    </Pressable>
+        <Figures code={code} size="large" />
+      </Pressable>
+      <Button variant="secondary" size="sm" icon="copy" label={t("painter.voucher.copy")} onPress={() => void copy()} testID="voucher-copy" />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  code: { fontFamily: fonts.bold, fontVariant: ["tabular-nums"], textAlign: "center" },
+  code: { fontFamily: fonts.bold, fontVariant: ["tabular-nums"] },
+  panel: { borderWidth: 1.5, borderStyle: "dashed", paddingVertical: 14, paddingHorizontal: 8 },
 });

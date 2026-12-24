@@ -1,10 +1,10 @@
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import type { TextInput } from "react-native";
+import { Keyboard, type TextInput } from "react-native";
 
 import { authApi } from "@/api/endpoints/auth";
 import { isApiError } from "@/api/errors";
-import { Banner, Button, TextField } from "@/components/ui";
+import { Banner, Button, openKeyboard, TextField } from "@/components/ui";
 import { FormScreen } from "@/components/FormScreen";
 import { deviceToken } from "@/features/auth/device";
 import { authErrorMessage, refusalMessage } from "@/features/auth/errors";
@@ -23,6 +23,7 @@ export default function EmailSignIn() {
   const router = useRouter();
   const finish = useFinishSignIn();
   const { busy, run } = useSubmit();
+  const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -33,6 +34,8 @@ export default function EmailSignIn() {
     const invalid = validateEmail(email);
     if (invalid) {
       setEmailError(t(invalid));
+      // In view, and ready to be put right, however often the button is pressed.
+      openKeyboard(emailRef.current);
       return;
     }
     if (!password) return;
@@ -40,6 +43,9 @@ export default function EmailSignIn() {
       setFormError(null);
       try {
         const response = await authApi.login({ email: email.trim().toLowerCase(), password, deviceToken: await deviceToken() });
+        // The password was right, so the typing is over, unless an emailed code comes next. Left to the page
+        // going, the keyboard now and then stays up over the next one.
+        if (!response.emailCodeRequired) Keyboard.dismiss();
         const outcome = await finish(response);
         if (outcome.kind === "signedIn") buzz.success();
         if (outcome.kind === "refused") {
@@ -56,16 +62,14 @@ export default function EmailSignIn() {
 
   return (
     <FormScreen
+      icon="mail"
       title={t("auth.email.title")}
       lead={t("auth.email.lead")}
-      footer={
-        <>
-          <Button label={t("auth.email.submit")} onPress={submit} loading={busy} disabled={!email.trim() || !password} testID="email-submit" />
-          <Button variant="ghost" label={t("auth.email.useMobile")} onPress={() => router.replace("/phone")} />
-        </>
-      }
+      footer={<Button label={t("auth.email.submit")} onPress={submit} loading={busy} disabled={!email.trim() || !password} testID="email-submit" />}
+      footerMore={<Button variant="ghost" label={t("auth.email.useMobile")} onPress={() => router.replace("/phone")} testID="email-use-mobile" />}
     >
       <TextField
+        ref={emailRef}
         label={t("fields.email")}
         value={email}
         onChangeText={(next) => {
@@ -78,6 +82,8 @@ export default function EmailSignIn() {
         autoComplete="email"
         textContentType="username"
         returnKeyType="next"
+        // The keyboard stays up for the password.
+        submitBehavior="submit"
         onSubmitEditing={() => passwordRef.current?.focus()}
         testID="email-input"
       />

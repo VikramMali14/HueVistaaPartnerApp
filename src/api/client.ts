@@ -41,10 +41,18 @@ function buildUrl(baseUrl: string, path: string, query?: Record<string, QueryVal
   return pairs.length ? `${url}?${pairs.join("&")}` : url;
 }
 
-async function readError(res: Response): Promise<ApiError> {
+/** What came back, read to its end. */
+interface Answer {
+  status: number;
+  ok: boolean;
+  type: string;
+  text: string;
+}
+
+function readError({ status, text }: Answer): ApiError {
   let body: ErrorBody = {};
   try {
-    body = (await res.json()) as ErrorBody;
+    body = (JSON.parse(text) as ErrorBody | null) ?? {};
   } catch {
     // Not JSON — a proxy page or an empty body.
   }
@@ -52,26 +60,18 @@ async function readError(res: Response): Promise<ApiError> {
   // and a made-up "Request failed (400)" would reach the screen — so with no message the
   // error carries none, and messageFor() says something in the app's own words.
   const message = typeof body.message === "string" ? body.message.trim() : "";
-  return new ApiError("http", res.status, message, body.fieldErrors, body.code, typeof body.reason === "string" ? body.reason : undefined);
+  return new ApiError("http", status, message, body.fieldErrors, body.code, typeof body.reason === "string" ? body.reason : undefined);
 }
 
-async function readBody<T>(res: Response): Promise<T> {
-  if (res.status === 204) return undefined as T;
-  let text: string;
-  try {
-    text = await res.text();
-  } catch (err) {
-    // The connection dropped part-way through the answer.
-    throw new ApiError("network", res.status, err instanceof Error ? err.message : "Connection lost");
-  }
-  if (!text) return undefined as T;
-  const type = res.headers.get("content-type") ?? "";
-  if (!type.includes("json")) return text as T;
+function readBody<T>({ status, type, text }: Answer): T {
+  if (status === 204) return undefined as T;
+  if (!type.includes("json")) return (text || undefined) as T;
   try {
     return JSON.parse(text) as T;
   } catch {
-    // Truncated, or a proxy's page wearing a JSON content type.
-    throw new ApiError("http", res.status, t("errors.unreadable"));
+    // Cut off on the way (a phone's fetch hands over whatever had come, even nothing), or a
+    // proxy's page wearing a JSON content type.
+    throw new ApiError("http", status, t("errors.unreadable"));
   }
 }
 
@@ -79,7 +79,13 @@ export function createApiClient(deps: ApiClientDeps): ApiClient {
   const fetchImpl = deps.fetchImpl ?? fetch;
   const defaultTimeout = deps.defaultTimeoutMs ?? 20_000;
 
-  async function send(path: string, options: RequestOptions, token: string | null) {
+  /**
+   * One try, answered in full or given up on. The time covers the whole answer: a phone's fetch
+   * resolves as soon as one begins and has no limit of its own, so an answer that stalled half-way,
+   * where the signal is weak, would keep the page waiting for good. Nor is it left to the fetch to
+   * notice that it was stopped.
+   */
+  async function send(path: string, options: RequestOptions, token: string | null): Promise<Answer> {
     const headers: Record<string, string> = { Accept: "application/json", ...options.headers };
     let body: BodyInit | undefined;
     if (options.form) {
@@ -91,17 +97,30 @@ export function createApiClient(deps: ApiClientDeps): ApiClient {
     if (token) headers.Authorization = `Bearer ${token}`;
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? defaultTimeout);
+    const ask = async (): Promise<Answer> => {
+      let status = 0;
+      try {
+        const res = await fetchImpl(buildUrl(deps.baseUrl, path, options.query), {
+          method: options.method ?? (body ? "POST" : "GET"),
+          headers,
+          body,
+          signal: controller.signal,
+        });
+        status = res.status;
+        return { status, ok: res.ok, type: res.headers.get("content-type") ?? "", text: await res.text() };
+      } catch (err) {
+        throw new ApiError("network", status, err instanceof Error ? err.message : "Network error");
+      }
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new ApiError("timeout", 0, "Request timed out"));
+        controller.abort();
+      }, options.timeoutMs ?? defaultTimeout);
+    });
     try {
-      return await fetchImpl(buildUrl(deps.baseUrl, path, options.query), {
-        method: options.method ?? (body ? "POST" : "GET"),
-        headers,
-        body,
-        signal: controller.signal,
-      });
-    } catch (err) {
-      if (controller.signal.aborted) throw new ApiError("timeout", 0, "Request timed out");
-      throw new ApiError("network", 0, err instanceof Error ? err.message : "Network error");
+      return await Promise.race([ask(), late]);
     } finally {
       clearTimeout(timer);
     }
@@ -121,7 +140,7 @@ export function createApiClient(deps: ApiClientDeps): ApiClient {
         if (fresh) res = await send(path, options, fresh);
       }
 
-      if (!res.ok) throw await readError(res);
+      if (!res.ok) throw readError(res);
       return readBody<T>(res);
     },
   };

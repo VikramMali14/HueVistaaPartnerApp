@@ -1,21 +1,22 @@
 /**
- * The painter's side (P1–P12) through the partner app's REAL route tree — the HueVistaa app's own
- * tests for these screens, carried over with them. Only the network, the secure store, the camera,
- * the phone's location and files, and the board reader's WebView are faked — the reader itself is
- * proved in Chromium (scripts/verify-board-reader.mjs) and its conversation in
- * board-reader-protocol.test.ts.
+ * The painter's points, boards, vouchers and customers (P1–P11) through the partner app's REAL route
+ * tree. Only the network, the secure store, the camera, the phone's files and the board reader's
+ * WebView are faked — the reader itself is proved in Chromium (scripts/verify-board-reader.mjs) and
+ * its conversation in board-reader-protocol.test.ts. Their own account — Me, the card, reviews,
+ * deleting it — is in painter-me.test.tsx, and their work books in work-screens.test.tsx.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import NetInfo, { useNetInfo, type NetInfoState } from "@react-native-community/netinfo";
 import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
-import { AppState } from "react-native";
+import { AppState, Keyboard, StyleSheet } from "react-native";
 
 import * as WebBrowser from "expo-web-browser";
 
 import { ApiError } from "@/api/errors";
 import type { NearbyPlace, WorkAreas } from "@/api/endpoints/nearby";
 import type { PainterProfile } from "@/api/endpoints/painter";
-import type { PainterWallet, Redemption, RewardItem, RewardScan } from "@/api/endpoints/rewards";
+import type { PainterWallet, Redemption, Referral, RewardClaim, RewardItem, RewardScan } from "@/api/endpoints/rewards";
 import { queryClient } from "@/api/query-client";
 import type { UserProfile } from "@/api/types";
 import * as env from "@/config/env";
@@ -56,15 +57,6 @@ jest.mock("expo-camera", () => {
     },
   };
 });
-
-const mockLocation = {
-  requestForegroundPermissionsAsync: jest.fn(),
-  hasServicesEnabledAsync: jest.fn(async () => true),
-  getLastKnownPositionAsync: jest.fn(async (_options?: { maxAge?: number }): Promise<{ coords: { latitude: number; longitude: number; accuracy: number } } | null> => null),
-  getCurrentPositionAsync: jest.fn(),
-  Accuracy: { Balanced: 3 },
-};
-jest.mock("expo-location", () => mockLocation);
 
 // The phone's files: the picker, and reading what it picked.
 const mockPicker = { getDocumentAsync: jest.fn() };
@@ -117,6 +109,9 @@ const mockRewards = {
   redeem: jest.fn<Promise<Redemption>, [string, string]>(),
   scan: jest.fn<Promise<RewardScan>, [string]>(),
   claim: jest.fn(),
+  referrals: jest.fn<Promise<Referral[]>, []>(),
+  referral: jest.fn<Promise<Referral>, [string]>(),
+  claimReferral: jest.fn(),
 };
 jest.mock("@/api/endpoints/rewards", () => ({
   get rewardsApi() {
@@ -168,23 +163,30 @@ const wallet = (extra: Partial<PainterWallet> = {}): PainterWallet => ({
     { id: "l2", pointsRemaining: 1130, expiresAt: ist(200 * DAY) },
   ],
   recentActivity: [
-    { id: "a1", points: 25, type: "PROJECT_QR_EARNED", label: "Board for the Sharma flat", createdAt: ist(-DAY) },
-    { id: "a2", points: -300, type: "SPENT_ON_PAINTER_REWARD", label: "Brush set", createdAt: ist(-2 * DAY) },
+    { id: "a1", points: 25, type: "PROJECT_QR_EARNED", label: "Board scanned", createdAt: ist(-DAY) },
+    { id: "a2", points: -300, type: "SPENT_ON_PAINTER_REWARD", label: "Redeemed", createdAt: ist(-2 * DAY) },
   ],
   ...extra,
 });
 const reward = (code: string, extra: Partial<RewardItem> = {}): RewardItem => ({
   code,
-  title: code === "BRUSH" ? "Brush set" : code,
-  description: "Three brushes for cutting in.",
-  category: "TOOLS",
-  pointsCost: 300,
-  stock: 40,
+  title: "₹500 cash voucher",
+  description: "₹500 cash voucher, sent to your mobile by the HueVistaa team.",
+  category: "VOUCHER",
+  pointsCost: 500,
+  stock: null,
   inStock: true,
   affordable: true,
   pointsShort: 0,
   ...extra,
 });
+/** One the points buy, one they don't yet, one out of stock — and a gift, which isn't on offer. */
+const CATALOGUE: RewardItem[] = [
+  reward("VOUCHER_2000", { title: "₹2,000 cash voucher", pointsCost: 1900, affordable: false, pointsShort: 650 }),
+  reward("VOUCHER_500"),
+  reward("VOUCHER_1000", { title: "₹1,000 cash voucher", pointsCost: 950, stock: 0, inStock: false, affordable: false }),
+  reward("BRUSH", { title: "Brush set", description: "Three brushes for cutting in.", category: "TOOLS", pointsCost: 300, stock: 40 }),
+];
 const painter = (extra: Partial<PainterProfile> = {}): PainterProfile => ({
   userId: "u1",
   name: "Ravi Kumar",
@@ -256,13 +258,30 @@ const board = (extra: Partial<RewardScan> = {}): RewardScan => ({
 });
 const voucher = (id: string, extra: Partial<Redemption> = {}): Redemption => ({
   id,
-  itemCode: "BRUSH",
-  itemTitle: "Brush set",
-  category: "TOOLS",
-  pointsSpent: 300,
+  itemCode: "VOUCHER_500",
+  itemTitle: "₹500 cash voucher",
+  category: "VOUCHER",
+  pointsSpent: 500,
   voucherCode: "HV-AB12-CD34",
   status: "PENDING",
   requestedAt: ist(-DAY),
+  ...extra,
+});
+
+/** A customer bought the Colour Combination Book with this painter's number. */
+const referral = (extra: Partial<Referral> = {}): Referral => ({
+  id: "f1",
+  product: "SHADE_BOOK",
+  referrerKind: "PAINTER",
+  status: "CLAIMABLE",
+  points: 50,
+  buyerName: "Meena",
+  soldAt: ist(-DAY),
+  claimBy: ist(29 * DAY),
+  claimedAt: null,
+  claimUrl: `https://huevistaa.com/rf/${TOKEN}`,
+  claimable: true,
+  refusal: null,
   ...extra,
 });
 
@@ -270,11 +289,9 @@ const offline = () => new ApiError("network", 0, "offline");
 
 beforeEach(async () => {
   for (const key of Object.keys(mockSecure)) delete mockSecure[key];
-  for (const group of [mockRewards, mockPainter, mockLocation, mockPicker, mockNearby]) {
+  for (const group of [mockRewards, mockPainter, mockPicker, mockNearby]) {
     for (const fn of Object.values(group)) if (typeof fn === "function" && "mockReset" in fn) (fn as jest.Mock).mockReset();
   }
-  mockLocation.hasServicesEnabledAsync.mockResolvedValue(true);
-  mockLocation.getLastKnownPositionAsync.mockResolvedValue(null);
   mockNearby.workAreas.mockResolvedValue(WORK_AREAS);
   mockNearby.where.mockResolvedValue({ name: null, state: null, division: null });
   mockAuth.profile.mockReset();
@@ -290,25 +307,169 @@ beforeEach(async () => {
 
   signedInAs("PAINTER");
   mockRewards.wallet.mockResolvedValue(wallet());
-  mockRewards.catalogue.mockResolvedValue([reward("BRUSH"), reward("GLOVES", { category: "SAFETY", pointsCost: 1300, affordable: false, pointsShort: 50 }), reward("AMAZON", { category: "VOUCHER", inStock: false, stock: 0, affordable: false })]);
+  mockRewards.catalogue.mockResolvedValue(CATALOGUE);
   mockRewards.redemptions.mockResolvedValue([]);
   mockRewards.scan.mockResolvedValue(board());
+  mockRewards.referrals.mockResolvedValue([]);
+  mockRewards.referral.mockResolvedValue(referral());
   mockPainter.profile.mockResolvedValue(painter());
 });
 
 /** Lets a query, a sheet's animation or a timer move on. */
 const tick = (ms = 50) => act(async () => jest.advanceTimersByTime(ms));
 
+/** The phone gets or loses its connection: what the pages are told, and what the app's own listener is. */
+const connection = (on: boolean) => {
+  const state = { type: on ? "cellular" : "none", isConnected: on, isInternetReachable: on, details: null } as unknown as NetInfoState;
+  jest.mocked(useNetInfo).mockReturnValue(state);
+  act(() => jest.mocked(NetInfo.addEventListener).mock.calls.forEach(([told]) => told(state)));
+};
+
+// ── No connection ─────────────────────────────────────────────────────────────
+
+describe("No connection", () => {
+  const reads = () => [mockRewards.wallet, mockRewards.catalogue, mockRewards.referrals, mockRewards.scan, mockPainter.profile];
+  afterEach(() => connection(true));
+
+  it("is said as soon as the app opens, not waited out; the page fills by itself once there is one", async () => {
+    for (const read of reads()) read.mockRejectedValue(offline());
+    connection(false);
+    renderRouter("./app", { initialUrl: "/painter" });
+    connection(false);
+    await waitFor(() => expect(screen.getByText("No connection. Check your internet and try again.")).toBeTruthy());
+    expect(screen.getByTestId("offline")).toHaveTextContent(/No internet right now/);
+    expect(screen.queryByTestId("painter-wallet-loading")).toBeNull();
+    // The way to the camera is still there.
+    expect(screen.getByTestId("painter-scan")).toBeTruthy();
+
+    mockRewards.wallet.mockResolvedValue(wallet());
+    mockRewards.catalogue.mockResolvedValue(CATALOGUE);
+    connection(true);
+    await waitFor(() => expect(screen.getByLabelText("1,250")).toBeTruthy());
+    expect(screen.queryByTestId("offline")).toBeNull();
+  });
+
+  it("leaves what a page had already loaded where it was", async () => {
+    renderRouter("./app", { initialUrl: "/painter" });
+    await waitFor(() => expect(screen.getByLabelText("1,250")).toBeTruthy());
+    for (const read of reads()) read.mockRejectedValue(offline());
+    connection(false);
+    await act(async () => queryClient.refetchQueries());
+    expect(screen.getByLabelText("1,250")).toBeTruthy();
+    expect(screen.queryByText("No connection. Check your internet and try again.")).toBeNull();
+  });
+
+  it("holds a board that was scanned without one, and reads it once there is", async () => {
+    for (const read of reads()) read.mockRejectedValue(offline());
+    connection(false);
+    renderRouter("./app", { initialUrl: `/painter/claim/${TOKEN}` });
+    connection(false);
+    await waitFor(() => expect(screen.getByTestId("claim-read-failed")).toHaveTextContent(/No connection\. Check your internet and try again\./));
+    mockRewards.scan.mockResolvedValue(board());
+    connection(true);
+    await waitFor(() => expect(screen.getByTestId("claim-go")).toBeTruthy());
+  });
+});
+
+// ── A slow connection ─────────────────────────────────────────────────────────
+
+describe("A slow connection", () => {
+  it("is said once a page has waited a while with nothing to show, and only until it has something", async () => {
+    let answer!: (w: PainterWallet) => void;
+    mockRewards.wallet.mockReturnValue(new Promise<PainterWallet>((resolve) => (answer = resolve)));
+    renderRouter("./app", { initialUrl: "/painter" });
+    await waitFor(() => expect(screen.getByTestId("painter-wallet-loading")).toBeTruthy());
+    await tick(5_000);
+    expect(screen.queryByTestId("slow")).toBeNull();
+    await tick(2_000);
+    expect(screen.getByTestId("slow")).toHaveTextContent(/Slow internet\. Still trying…/);
+
+    await act(async () => answer(wallet()));
+    await waitFor(() => expect(screen.getByLabelText("1,250")).toBeTruthy());
+    expect(screen.queryByTestId("slow")).toBeNull();
+  });
+
+  it("isn't said on a page that has its figures and only looks for newer ones", async () => {
+    renderRouter("./app", { initialUrl: "/painter" });
+    await waitFor(() => expect(screen.getByLabelText("1,250")).toBeTruthy());
+    mockRewards.wallet.mockReturnValue(new Promise<PainterWallet>(() => {}));
+    act(() => void queryClient.refetchQueries());
+    await tick(10_000);
+    expect(screen.queryByTestId("slow")).toBeNull();
+  });
+
+  it("is said on the button that was pressed, while it waits", async () => {
+    let answer!: (c: RewardClaim) => void;
+    mockRewards.claim.mockReturnValue(new Promise<RewardClaim>((resolve) => (answer = resolve)));
+    renderRouter("./app", { initialUrl: `/painter/claim/${TOKEN}` });
+    await waitFor(() => expect(screen.getByTestId("claim-go")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("claim-go"));
+    await tick(5_000);
+    expect(screen.queryByText("Slow internet. Still trying…")).toBeNull();
+    await tick(2_000);
+    expect(within(screen.getByTestId("claim-go")).getByText("Slow internet. Still trying…")).toBeTruthy();
+
+    await act(async () => answer({ projectId: "p1", role: "PAINTER", pointsAwarded: 100, balance: 1350, claimedAt: ist(0) }));
+    await waitFor(() => expect(screen.getByText("Points added")).toBeTruthy());
+    expect(screen.queryByText("Slow internet. Still trying…")).toBeNull();
+  });
+
+  it("is given one more try after an answer that never came in time, not two", async () => {
+    mockRewards.wallet.mockRejectedValue(new ApiError("timeout", 0, "Request timed out"));
+    renderRouter("./app", { initialUrl: "/painter" });
+    await waitFor(() => expect(mockRewards.wallet).toHaveBeenCalledTimes(1));
+    for (let i = 0; i < 3; i++) await tick(10_000);
+    await waitFor(() => expect(screen.getByText("That took too long. Try again.")).toBeTruthy());
+    expect(mockRewards.wallet).toHaveBeenCalledTimes(2);
+  });
+});
+
 // ── P1 · Home ─────────────────────────────────────────────────────────────────
 
 describe("P1 · Home", () => {
-  it("shows the balance, the batch about to lapse, and the reward in reach", async () => {
+  it("shows the balance, the batch about to lapse, and the voucher in reach", async () => {
     renderRouter("./app", { initialUrl: "/painter" });
     await waitFor(() => expect(screen.getByTestId("painter-balance")).toBeTruthy());
     expect(screen.getByLabelText("1,250")).toBeTruthy();
     expect(screen.getByTestId("painter-expiry")).toHaveTextContent(/120 points expire in 3 days\./);
-    await waitFor(() => expect(screen.getByText("Ready to redeem: Brush set")).toBeTruthy());
-    expect(screen.getByText("Board for the Sharma flat")).toBeTruthy();
+    const next = await waitFor(() => screen.getByTestId("painter-next-reward"));
+    expect(within(next).getByText("₹500 cash voucher")).toBeTruthy();
+    expect(within(next).getByText("Ready")).toBeTruthy();
+    expect(screen.getByText("Board scanned")).toBeTruthy();
+    // A painter with boards behind them knows how it works.
+    expect(screen.queryByText("How it works")).toBeNull();
+    fireEvent.press(next);
+    await waitFor(() => expect(screen).toHavePathname("/painter/reward/VOUCHER_500"));
+  });
+
+  it("shows a painter who hasn't scanned a board yet how it works, and the two ways in", async () => {
+    mockRewards.wallet.mockResolvedValue(wallet({ balance: 0, lifetimeEarned: 0, nextExpiringPoints: 0, nextExpiryAt: null, pendingRedemptions: 0, lots: [], recentActivity: [] }));
+    renderRouter("./app", { initialUrl: "/painter" });
+    await waitFor(() => expect(screen.getByText("How it works")).toBeTruthy());
+    expect(screen.getByText("Scan a finished board to start earning")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("painter-upload"));
+    await waitFor(() => expect(screen).toHavePathname("/painter/upload-board"));
+    act(() => router.back());
+    await waitFor(() => expect(screen).toHavePathname("/painter"));
+    fireEvent.press(screen.getByTestId("painter-scan"));
+    await waitFor(() => expect(screen).toHavePathname("/painter/scan"));
+  });
+
+  // Nothing else tells a painter who wasn't there when the customer paid.
+  it("shows the points a customer's purchase earned, only while they can be taken, and opens them", async () => {
+    mockRewards.referrals.mockResolvedValue([
+      referral(),
+      referral({ id: "f2", product: "ROOM", status: "CLAIMED", claimable: false, claimUrl: null, points: 100 }),
+      referral({ id: "f3", status: "EXPIRED", claimable: false, claimUrl: null, refusal: "This link has expired." }),
+    ]);
+    renderRouter("./app", { initialUrl: "/painter" });
+    await waitFor(() => expect(screen.getByText("Points waiting for you")).toBeTruthy());
+    expect(screen.getByText("Take 50 points")).toBeTruthy();
+    expect(screen.getByText(/^Meena bought the Colour Combination Book with your number\. Take them by /)).toBeTruthy();
+    expect(screen.queryByTestId("referral-f2")).toBeNull();
+    expect(screen.queryByTestId("referral-f3")).toBeNull();
+    fireEvent.press(screen.getByTestId("referral-f1"));
+    await waitFor(() => expect(screen).toHavePathname(`/painter/referral/${TOKEN}`));
   });
 
   it("nudges a hidden painter to be found nearby", async () => {
@@ -367,6 +528,28 @@ describe("P2 · Points", () => {
     fireEvent.press(screen.getByText("1 reward on its way"));
     await waitFor(() => expect(screen).toHavePathname("/painter/vouchers"));
   });
+
+  // Google Play: an app with a rewards programme publishes its rules, and the rate, inside the app.
+  it("has its rules in the app: what earns points, what they buy, and where the full terms are", async () => {
+    renderRouter("./app", { initialUrl: "/painter/points" });
+    await waitFor(() => expect(screen.getByTestId("points-rules-link")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("points-rules-link"));
+    await waitFor(() => expect(screen).toHavePathname("/painter/points-rules"));
+    expect(within(screen.getByTestId("rules-board")).getByLabelText("100 points")).toBeTruthy();
+    await waitFor(() => expect(within(screen.getByTestId("rules-VOUCHER_500")).getByLabelText("500 points")).toBeTruthy());
+    expect(within(screen.getByTestId("rules-VOUCHER_2000")).getByLabelText("1,900 points")).toBeTruthy();
+    // What isn't on offer isn't promised.
+    expect(screen.queryByText("Brush set")).toBeNull();
+    expect(screen.getByText("Points last 365 days")).toBeTruthy();
+    // Points a customer's purchase earns are paid with the purchase: nothing sends a painter to scan for them.
+    expect(screen.getByText("Points for your number come by themselves")).toBeTruthy();
+    expect(screen.queryByText(/customer's screen/)).toBeNull();
+    expect(screen.getByText(/^They can't be bought, sold or given to someone else\./)).toBeTruthy();
+    jest.mocked(WebBrowser.openBrowserAsync).mockClear();
+    fireEvent.press(screen.getByTestId("rules-terms"));
+    await waitFor(() => expect(WebBrowser.openBrowserAsync).toHaveBeenCalledTimes(1));
+    expect(jest.mocked(WebBrowser.openBrowserAsync).mock.calls[0]![0]).toMatch(/\/legal\/terms#painter-points$/);
+  });
 });
 
 // ── P3 · Scan, P8 · Type the code ─────────────────────────────────────────────
@@ -383,7 +566,7 @@ describe("P3 · Scan", () => {
   it("once the camera is refused, says how to turn it back on, and keeps the other ways in", async () => {
     mockPermission = { granted: false, canAskAgain: false };
     renderRouter("./app", { initialUrl: "/painter/scan" });
-    await waitFor(() => expect(screen.getByText("Camera is off for HueVistaa")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("The camera is off")).toBeTruthy());
     expect(screen.getByText("Open settings")).toBeTruthy();
     expect(screen.queryByTestId("scan-allow")).toBeNull();
     fireEvent.press(screen.getByTestId("scan-pdf"));
@@ -395,7 +578,7 @@ describe("P3 · Scan", () => {
     const from = appState.mock.calls.length;
     mockPermission = { granted: false, canAskAgain: false };
     renderRouter("./app", { initialUrl: "/painter/scan" });
-    await waitFor(() => expect(screen.getByText("Camera is off for HueVistaa")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("The camera is off")).toBeTruthy());
     mockPermission = { granted: true, canAskAgain: true };
     await act(async () => {
       for (const [type, listener] of appState.mock.calls.slice(from)) if (type === "change") listener("active");
@@ -407,10 +590,21 @@ describe("P3 · Scan", () => {
   it("reads the permission again on coming back to the tab", async () => {
     mockPermission = { granted: false, canAskAgain: false };
     renderRouter("./app", { initialUrl: "/painter/scan" });
-    await waitFor(() => expect(screen.getByText("Camera is off for HueVistaa")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("The camera is off")).toBeTruthy());
     fireEvent.press(screen.getByTestId("scan-pdf"));
     await waitFor(() => expect(screen).toHavePathname("/painter/upload-board"));
     mockPermission = { granted: true, canAskAgain: true };
+    act(() => router.back());
+    await waitFor(() => expect(screen.getByTestId("camera")).toBeTruthy());
+  });
+
+  it("says so when the camera won't open, and tries it again on coming back", async () => {
+    renderRouter("./app", { initialUrl: "/painter/scan" });
+    await waitFor(() => expect(screen.getByTestId("camera")).toBeTruthy());
+    fireEvent(screen.getByTestId("camera"), "mountError", { message: "in use" });
+    await waitFor(() => expect(screen.getByText(/^There's no camera here\./)).toBeTruthy());
+    fireEvent.press(screen.getByTestId("scan-pdf"));
+    await waitFor(() => expect(screen).toHavePathname("/painter/upload-board"));
     act(() => router.back());
     await waitFor(() => expect(screen.getByTestId("camera")).toBeTruthy());
   });
@@ -425,15 +619,27 @@ describe("P3 · Scan", () => {
     await waitFor(() => expect(screen).toHavePathname(`/painter/claim/${TOKEN}`));
   });
 
+  it("takes the QR on a customer's screen to the points it holds", async () => {
+    renderRouter("./app", { initialUrl: "/painter/scan" });
+    await waitFor(() => expect(screen.getByTestId("camera")).toBeTruthy());
+    fireEvent(screen.getByTestId("camera"), "barcodeScanned", { data: `https://huevistaa.com/rf/${TOKEN}` });
+    await waitFor(() => expect(screen).toHavePathname(`/painter/referral/${TOKEN}`));
+    expect(mockRewards.scan).not.toHaveBeenCalled();
+  });
+
   it("takes a typed code or a pasted link, and refuses anything else", async () => {
     renderRouter("./app", { initialUrl: "/painter/type-code" });
     await waitFor(() => expect(screen.getByTestId("type-code-field")).toBeTruthy());
+    const putAway = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => {});
     fireEvent.changeText(screen.getByTestId("type-code-field"), "https://example.com/menu");
     fireEvent.press(screen.getByTestId("type-code-check"));
     expect(screen.getByText(/That isn't one of our codes/)).toBeTruthy();
+    expect(putAway).not.toHaveBeenCalled();
     fireEvent.changeText(screen.getByTestId("type-code-field"), ` app.huevista.org/r/${TOKEN} `);
     fireEvent.press(screen.getByTestId("type-code-check"));
     await waitFor(() => expect(screen).toHavePathname(`/painter/claim/${TOKEN}`));
+    expect(putAway).toHaveBeenCalled();
+    putAway.mockRestore();
   });
 });
 
@@ -455,28 +661,75 @@ describe("P6 · Claim a board", () => {
     fireEvent.press(screen.getByTestId("email-submit"));
 
     await waitFor(() => expect(screen).toHavePathname(`/painter/claim/${TOKEN}`));
-    await waitFor(() => expect(screen.getByText("This board is worth 25 points to you.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("This board gives you 25 points")).toBeTruthy());
   });
 
   it("says what the board is worth, claims it and counts it in", async () => {
     mockRewards.claim.mockResolvedValue({ projectId: "p1", role: "PAINTER", pointsAwarded: 25, balance: 1275, claimedAt: ist(0) });
     renderRouter("./app", { initialUrl: `/painter/claim/${TOKEN}` });
-    await waitFor(() => expect(screen.getByText("This board is worth 25 points to you.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("This board gives you 25 points")).toBeTruthy());
     fireEvent.press(screen.getByTestId("claim-go"));
     await waitFor(() => expect(screen.getByTestId("claim-landed")).toBeTruthy());
     expect(mockRewards.claim).toHaveBeenCalledWith(TOKEN);
     expect(screen.getByLabelText("+25")).toBeTruthy();
-    expect(screen.getByText(/Your balance is now 1,275 points\./)).toBeTruthy();
+    expect(screen.getByText("You now have 1,275 points.")).toBeTruthy();
     fireEvent.press(screen.getByTestId("claim-scan-another"));
     await waitFor(() => expect(screen).toHavePathname("/painter/scan"));
+  });
+
+  it("shows the points whole on a short phone: the splash over them gives way", async () => {
+    mockRewards.claim.mockResolvedValue({ projectId: "p1", role: "PAINTER", pointsAwarded: 25, balance: 1275, claimedAt: ist(0) });
+    renderRouter("./app", { initialUrl: `/painter/claim/${TOKEN}` });
+    await waitFor(() => expect(screen.getByTestId("claim-go")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("claim-go"));
+    await waitFor(() => expect(screen.getByTestId("claim-landed")).toBeTruthy());
+    const layout = (height: number) => ({ nativeEvent: { layout: { x: 0, y: 0, width: 360, height } } });
+    const splash = () => (StyleSheet.flatten(screen.getByTestId("splash", { includeHiddenElements: true }).props.style) as { height: number }).height;
+    const full = splash();
+    fireEvent(screen.getByTestId("landed-words"), "layout", layout(150));
+    fireEvent(screen.getByTestId("landed-room"), "layout", layout(700));
+    expect(splash()).toBe(full);
+    fireEvent(screen.getByTestId("landed-room"), "layout", layout(310));
+    expect(splash()).toBeLessThan(310 - 150);
+    expect(splash()).toBeGreaterThan(60);
+  });
+
+  it("shows the points whole on the smallest phone too: the splash goes, then the voucher under them", async () => {
+    mockRewards.claim.mockResolvedValue({ projectId: "p1", role: "PAINTER", pointsAwarded: 25, balance: 1275, claimedAt: ist(0) });
+    renderRouter("./app", { initialUrl: `/painter/claim/${TOKEN}` });
+    await waitFor(() => expect(screen.getByTestId("claim-go")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("claim-go"));
+    await waitFor(() => expect(screen.getByTestId("claim-next-reward")).toBeTruthy());
+    const measured = (id: string, height: number) => fireEvent(screen.getByTestId(id), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 320, height } } });
+    const splash = () => screen.queryByTestId("splash", { includeHiddenElements: true });
+    // A screen 320 wide: room for the words, and none for a splash.
+    measured("landed-room", 206);
+    measured("landed-words", 147);
+    expect(splash()).toBeNull();
+    expect(screen.getByTestId("claim-next-reward")).toBeTruthy();
+    // The same phone with the largest text: the words need the voucher's room.
+    measured("landed-words", 190);
+    expect(screen.queryByTestId("claim-next-reward")).toBeNull();
+    // Which leaves room for a splash again. The voucher stays away, or the two would take turns for ever.
+    measured("landed-room", 344);
+    expect(splash()).toBeTruthy();
+    expect(screen.queryByTestId("claim-next-reward")).toBeNull();
+    expect(screen.getByTestId("claim-scan-another")).toBeTruthy();
   });
 
   it("says in the server's words why a board can't be claimed", async () => {
     mockRewards.scan.mockResolvedValue(board({ claimable: false, painterClaimed: true, reason: "This board has already paid a painter." }));
     renderRouter("./app", { initialUrl: `/painter/claim/${TOKEN}` });
-    await waitFor(() => expect(screen.getByText("Nothing to claim here.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("No points on this board")).toBeTruthy());
     expect(screen.getByTestId("claim-reason")).toHaveTextContent("This board has already paid a painter.");
     expect(screen.queryByTestId("claim-go")).toBeNull();
+  });
+
+  it("says it in Hindi to somebody reading Hindi, though the server writes in English", async () => {
+    await AsyncStorage.setItem("hv.language", "hi");
+    mockRewards.scan.mockResolvedValue(board({ claimable: false, retailerClaimed: false, reason: "This room wasn't bought, so its board carries no points." }));
+    renderRouter("./app", { initialUrl: `/painter/claim/${TOKEN}` });
+    await waitFor(() => expect(screen.getByTestId("claim-reason")).toHaveTextContent("यह कमरा ख़रीदा नहीं गया था, इसलिए इसके बोर्ड पर पॉइंट्स नहीं हैं।"));
   });
 
   // No answer is not no: the points are looked at before anything is said.
@@ -489,7 +742,7 @@ describe("P6 · Claim a board", () => {
     mockRewards.scan.mockResolvedValue(board({ claimable: false, painterClaimed: true, reason: "Claimed by you." }));
     fireEvent.press(screen.getByTestId("claim-go"));
     await waitFor(() => expect(screen.getByTestId("claim-landed")).toBeTruthy());
-    expect(screen.getByText(/Your balance is now 1,275 points\./)).toBeTruthy();
+    expect(screen.getByText("You now have 1,275 points.")).toBeTruthy();
   });
 
   // Another board's 25 points, a minute ago, look just like this one's in the statement.
@@ -518,7 +771,7 @@ describe("P6 · Claim a board", () => {
     await waitFor(() => expect(screen.getByTestId("claim-go")).toBeTruthy());
     mockRewards.scan.mockResolvedValue(board({ claimable: false, painterClaimed: true, reason: "This board has already paid a painter." }));
     fireEvent.press(screen.getByTestId("claim-go"));
-    await waitFor(() => expect(screen.getByText("Nothing to claim here.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("No points on this board")).toBeTruthy());
     expect(screen.getByTestId("claim-reason")).toHaveTextContent("This board has already paid a painter.");
     // Said once, by the board — not again in a banner.
     expect(screen.queryByTestId("claim-error")).toBeNull();
@@ -534,7 +787,7 @@ describe("P6 · Claim a board", () => {
       claimedBy: { role: "RETAILER", name: "Sharma Paints", person: "Ramesh Kumar", points: 100, claimedAt: ist(-DAY), yours: false },
     }));
     renderRouter("./app", { initialUrl: `/painter/claim/${TOKEN}` });
-    await waitFor(() => expect(screen.getByText("Nothing to claim here.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("No points on this board")).toBeTruthy());
     expect(screen.getByTestId("claim-reason")).toHaveTextContent(
       /^Ramesh Kumar, Sharma Paints \(shop\) scanned this board first, on .+, so its 100 points went to them\./,
     );
@@ -572,6 +825,28 @@ describe("P6 · Claim a board", () => {
     renderRouter("./app", { initialUrl: `/painter/claim/${TOKEN}` });
     await waitFor(() => expect(screen.getByTestId("claim-reason")).toHaveTextContent(words));
     expect(screen.queryByTestId("claim-go")).toBeNull();
+    // Nobody scanned it, and scanning sooner would have changed nothing.
+    expect(screen.getByText("Points went to")).toBeTruthy();
+    expect(screen.getByText(yours ? "You" : "Suresh Verma (painter)")).toBeTruthy();
+    expect(screen.queryByText("Scanned by")).toBeNull();
+    expect(screen.queryByText(/^Next time, scan the board/)).toBeNull();
+    expect(Boolean(screen.queryByText(/^If you're HueVistaa Certified, give customers your number\./))).toBe(!yours);
+  });
+
+  it("names nobody once that room's money went back: the server says why", async () => {
+    mockRewards.scan.mockResolvedValue(board({
+      claimable: false,
+      painterClaimed: false,
+      retailerClaimed: false,
+      paidAtSale: true,
+      claimedBy: null,
+      reason: "This room's payment was refunded, so its board carries no points.",
+    }));
+    renderRouter("./app", { initialUrl: `/painter/claim/${TOKEN}` });
+    await waitFor(() => expect(screen.getByTestId("claim-reason")).toHaveTextContent("This room's payment was refunded, so its board carries no points."));
+    expect(screen.queryByText("Points went to")).toBeNull();
+    expect(screen.queryByText("Scanned by")).toBeNull();
+    expect(screen.queryByTestId("claim-go")).toBeNull();
   });
 
   it("says nobody has scanned a free board yet", async () => {
@@ -608,13 +883,75 @@ describe("P6 · Claim a board", () => {
     }));
     fireEvent.press(screen.getByTestId("claim-go"));
     await waitFor(() => expect(screen.getByTestId("claim-landed")).toBeTruthy());
-    expect(screen.getByText(/Your balance is now 1,275 points\./)).toBeTruthy();
+    expect(screen.getByText("You now have 1,275 points.")).toBeTruthy();
   });
 
   it("refuses a link that carries none of our codes without asking the server", async () => {
     renderRouter("./app", { initialUrl: "/painter/claim/nope" });
     await waitFor(() => expect(screen.getByText("That link doesn't carry one of our codes.")).toBeTruthy());
     expect(mockRewards.scan).not.toHaveBeenCalled();
+  });
+});
+
+// ── Referral points ───────────────────────────────────────────────────────────
+
+describe("Referral points", () => {
+  const open = async () => {
+    renderRouter("./app", { initialUrl: `/painter/referral/${TOKEN}` });
+    await waitFor(() => expect(screen.getByTestId("referral-go")).toBeTruthy());
+  };
+
+  it("says who bought and what it pays, and takes it", async () => {
+    mockRewards.claimReferral.mockResolvedValue({ referralId: "f1", pointsAwarded: 50, balance: 1300, claimedAt: ist(0) });
+    await open();
+    expect(screen.getByText("You earned 50 points")).toBeTruthy();
+    expect(screen.getByTestId("referral-line")).toHaveTextContent("Meena bought the Colour Combination Book with your number.");
+    fireEvent.press(screen.getByTestId("referral-go"));
+    await waitFor(() => expect(screen.getByTestId("claim-landed")).toBeTruthy());
+    expect(mockRewards.claimReferral).toHaveBeenCalledWith(TOKEN);
+    expect(screen.getByLabelText("+50")).toBeTruthy();
+    expect(screen.getByText("You now have 1,300 points.")).toBeTruthy();
+  });
+
+  it("after a lost answer, reads the referral: one that is now taken landed", async () => {
+    mockRewards.claimReferral.mockRejectedValue(offline());
+    await open();
+    mockRewards.referral.mockResolvedValue(referral({ status: "CLAIMED", claimable: false, claimUrl: null, claimedAt: ist(0), refusal: "You have already taken these points." }));
+    mockRewards.wallet.mockResolvedValue(wallet({ balance: 1300 }));
+    fireEvent.press(screen.getByTestId("referral-go"));
+    await waitFor(() => expect(screen.getByTestId("claim-landed")).toBeTruthy());
+    expect(screen.getByText("You now have 1,300 points.")).toBeTruthy();
+    expect(mockRewards.claimReferral).toHaveBeenCalledTimes(1);
+  });
+
+  it("after a lost answer with nothing landed, says so and can be asked again", async () => {
+    mockRewards.claimReferral.mockRejectedValue(offline());
+    await open();
+    fireEvent.press(screen.getByTestId("referral-go"));
+    await waitFor(() => expect(screen.getByTestId("referral-error")).toHaveTextContent(/you don't have these points yet\. Try again\./));
+    expect(screen.queryByTestId("claim-landed")).toBeNull();
+    expect(screen.getByTestId("referral-go")).toBeTruthy();
+  });
+
+  it.each([
+    ["somebody else's", { claimUrl: null, buyerName: null, refusal: "This link is for the painter whose number the customer used. Sign in with that painter account to take the points." }, /^This code is for someone else/],
+    ["one already taken", { status: "CLAIMED", claimUrl: null, refusal: "You have already taken these points." }, /^You've already taken these points\.$/],
+    ["a refunded one", { status: "CANCELLED", claimUrl: null, refusal: "This purchase was refunded, so it no longer earns points." }, /^The customer got their money back/],
+    ["one whose time is up", { status: "EXPIRED", claimUrl: null, refusal: "This link has expired." }, /^These points had to be taken by .+\. They can't be taken now\.$/],
+    ["one whose painter is no longer certified", { refusal: "Only HueVistaa Certified painters earn referral points." }, /^Only HueVistaa Certified painters can take these points\./],
+    ["one refused for a reason it doesn't know", { status: "PAUSED", claimUrl: null, refusal: "Referral points are paused today." }, /^Referral points are paused today\.$/],
+  ])("offers nothing on %s, and says why", async (_, extra, why) => {
+    mockRewards.referral.mockResolvedValue(referral({ claimable: false, ...extra }));
+    renderRouter("./app", { initialUrl: `/painter/referral/${TOKEN}` });
+    await waitFor(() => expect(screen.getByTestId("referral-reason")).toHaveTextContent(why));
+    expect(screen.getByText("No points to take here")).toBeTruthy();
+    expect(screen.queryByTestId("referral-go")).toBeNull();
+  });
+
+  it("refuses a link that carries none of our codes without asking the server", async () => {
+    renderRouter("./app", { initialUrl: "/painter/referral/nope" });
+    await waitFor(() => expect(screen.getByText("That link doesn't carry one of our codes.")).toBeTruthy());
+    expect(mockRewards.referral).not.toHaveBeenCalled();
   });
 });
 
@@ -699,17 +1036,24 @@ describe("P7 · Board came as a PDF", () => {
 // ── P4 · Rewards, P9 · Reward, P10/P11 · Vouchers ─────────────────────────────
 
 describe("P4 · Rewards", () => {
-  it("prices every reward against the balance, and narrows by kind", async () => {
+  it("prices each voucher against the balance, the cheapest first", async () => {
     renderRouter("./app", { initialUrl: "/painter/rewards" });
-    await waitFor(() => expect(screen.getByTestId("reward-BRUSH")).toBeTruthy());
-    expect(screen.getByText("Ready to redeem")).toBeTruthy();
-    expect(screen.getByText("50 points to go")).toBeTruthy();
-    expect(screen.getByText("Out of stock")).toBeTruthy();
-    fireEvent.press(screen.getByTestId("rewards-kind-SAFETY"));
+    await waitFor(() => expect(screen.getByTestId("reward-VOUCHER_500")).toBeTruthy());
+    expect(screen.getAllByTestId(/^reward-VOUCHER_/).map((ticket) => ticket.props.testID)).toEqual(["reward-VOUCHER_500", "reward-VOUCHER_1000", "reward-VOUCHER_2000"]);
+    expect(within(screen.getByTestId("reward-VOUCHER_500")).getByText("Ready")).toBeTruthy();
+    expect(within(screen.getByTestId("reward-VOUCHER_1000")).getByText("Out of stock")).toBeTruthy();
+    expect(within(screen.getByTestId("reward-VOUCHER_2000")).getByText("650 points to go")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("reward-VOUCHER_2000"));
+    await waitFor(() => expect(screen).toHavePathname("/painter/reward/VOUCHER_2000"));
+  });
+
+  /** The catalogue holds gifts, and the painter website offers none of them yet: nor does the app. */
+  it("says the gifts are coming, and offers none", async () => {
+    renderRouter("./app", { initialUrl: "/painter/rewards" });
+    await waitFor(() => expect(screen.getByTestId("reward-VOUCHER_500")).toBeTruthy());
     expect(screen.queryByTestId("reward-BRUSH")).toBeNull();
-    expect(screen.getByTestId("reward-GLOVES")).toBeTruthy();
-    fireEvent.press(screen.getByTestId("reward-GLOVES"));
-    await waitFor(() => expect(screen).toHavePathname("/painter/reward/GLOVES"));
+    expect(screen.queryByText("Brush set")).toBeNull();
+    expect(screen.getByText("Gifts are coming soon")).toBeTruthy();
   });
 
   it("asks for a mobile number before anything is redeemed", async () => {
@@ -724,23 +1068,24 @@ describe("P9 · Reward", () => {
 
   it("redeems after a confirm that says who will call, and opens the voucher", async () => {
     mockRewards.redeem.mockResolvedValue(voucher("r1"));
-    renderRouter("./app", { initialUrl: "/painter/reward/BRUSH" });
+    renderRouter("./app", { initialUrl: "/painter/reward/VOUCHER_500" });
     await waitFor(() => expect(screen.getByTestId("reward-redeem")).not.toBeDisabled());
     fireEvent.press(screen.getByTestId("reward-redeem"));
     await waitFor(() => expect(screen.getByText("We'll call +91 98765 43210 to arrange delivery.")).toBeTruthy());
-    expect(screen.getByText(/300 points come off your balance now\./)).toBeTruthy();
+    expect(screen.getByText(/500 points come off your balance now\./)).toBeTruthy();
     confirm();
     await waitFor(() => expect(screen).toHavePathname("/painter/voucher/r1"));
-    expect(mockRewards.redeem).toHaveBeenCalledWith("BRUSH", expect.any(String));
+    expect(mockRewards.redeem).toHaveBeenCalledWith("VOUCHER_500", expect.any(String));
     await waitFor(() => expect(screen.getByText("HV-AB12-CD34")).toBeTruthy());
-    expect(screen.getByText("Redeemed")).toBeTruthy();
+    // Said over the title, and ticked off as the first of the three steps.
+    expect(screen.getAllByText("Redeemed")).toHaveLength(2);
     expect(screen.getByTestId("voucher-next")).toHaveTextContent(/call you on \+91 98765 43210/);
   });
 
   // The same key twice: the server hands back the redemption it made, never a second one.
   it("tries a lost answer again with the same key", async () => {
     mockRewards.redeem.mockRejectedValueOnce(offline()).mockResolvedValueOnce(voucher("r1"));
-    renderRouter("./app", { initialUrl: "/painter/reward/BRUSH" });
+    renderRouter("./app", { initialUrl: "/painter/reward/VOUCHER_500" });
     await waitFor(() => expect(screen.getByTestId("reward-redeem")).not.toBeDisabled());
     fireEvent.press(screen.getByTestId("reward-redeem"));
     await waitFor(() => expect(screen.getByTestId("redeem-sheet-confirm")).toBeTruthy());
@@ -754,9 +1099,15 @@ describe("P9 · Reward", () => {
   });
 
   it("can't be pressed short of points, and says how many more", async () => {
-    renderRouter("./app", { initialUrl: "/painter/reward/GLOVES" });
-    await waitFor(() => expect(screen.getByTestId("reward-redeem")).toHaveTextContent("50 points to go"));
+    renderRouter("./app", { initialUrl: "/painter/reward/VOUCHER_2000" });
+    await waitFor(() => expect(screen.getByTestId("reward-redeem")).toHaveTextContent("650 points to go"));
     expect(screen.getByTestId("reward-redeem")).toBeDisabled();
+  });
+
+  it("offers no gift, whatever link leads to it", async () => {
+    renderRouter("./app", { initialUrl: "/painter/reward/BRUSH" });
+    await waitFor(() => expect(screen.getByText("This voucher isn't on offer any more.")).toBeTruthy());
+    expect(screen.queryByTestId("reward-redeem")).toBeNull();
   });
 });
 
@@ -768,7 +1119,7 @@ describe("P10 · P11 · Vouchers", () => {
     ]);
     renderRouter("./app", { initialUrl: "/painter/vouchers" });
     await waitFor(() => expect(screen.getByText("On their way")).toBeTruthy());
-    expect(screen.getByText(/Out of stock at the depot — 150 points went back on your balance\./)).toBeTruthy();
+    expect(screen.getByText(/^Refunded · \d+ \w+ \d{4}\s150 points went back on your balance\.\sOut of stock at the depot$/)).toBeTruthy();
     fireEvent.press(screen.getByTestId("voucher-r1"));
     await waitFor(() => expect(screen).toHavePathname("/painter/voucher/r1"));
     expect(screen.getByText("On its way")).toBeTruthy();
@@ -783,20 +1134,24 @@ describe("P10 · P11 · Vouchers", () => {
 
 // ── P5 · Nearby ───────────────────────────────────────────────────────────────
 
-describe("P5 · Nearby", () => {
+describe("P5 · Customers near you", () => {
   /**
    * Where the painter works is one question: the PIN code. Nothing asks the phone where it is, so
    * location can stay off; there is no map and there are no divisions.
    */
-  it("needs a PIN code before listing, names its town as it is typed, and saves it", async () => {
+  it("needs a PIN code before being shown, names its town as it is typed, and saves it", async () => {
     mockPainter.profile.mockResolvedValue(painter({ listedForCustomers: false, latitude: null, longitude: null, locationUpdatedAt: null }));
     mockPainter.updateListing.mockImplementation(async (body) => byPin({ ...body, pincode: body.pincode ?? null }));
     mockNearby.places.mockResolvedValue([ABU_ROAD]);
     renderRouter("./app", { initialUrl: "/painter/nearby" });
-    await waitFor(() => expect(screen.getByTestId("nearby-needs")).toBeTruthy());
-    expect(screen.getByText("Enter your PIN code below")).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId("nearby-switch")).toBeTruthy());
+    expect(screen.getByText("Customers can't see you")).toBeTruthy();
+    expect(screen.getByText("First, do what's marked below.")).toBeTruthy();
     expect(screen.getByTestId("nearby-switch")).toBeDisabled();
-    expect(screen.getByTestId("nearby-location-status")).toHaveTextContent("No PIN code yet.");
+    expect(screen.getByTestId("nearby-location-status")).toHaveTextContent("Type its 6 digits. No map is needed.");
+    await waitFor(() => expect(screen.getByTestId("nearby-only-in")).toHaveTextContent("HueVistaa is only in Rajasthan for now, so it must be a PIN code there."));
+    // Nothing to save, so nothing says Save.
+    expect(screen.queryByTestId("nearby-save")).toBeNull();
     expect(screen.queryByTestId("pin-map")).toBeNull();
     expect(screen.queryByTestId("nearby-areas")).toBeNull();
     expect(screen.queryByText(/division/i)).toBeNull();
@@ -809,18 +1164,45 @@ describe("P5 · Nearby", () => {
     await act(async () => fireEvent.changeText(screen.getByTestId("nearby-pincode"), "307026"));
     expect(mockNearby.places).toHaveBeenCalledWith("307026");
     await waitFor(() => expect(screen.getByTestId("nearby-location-status")).toHaveTextContent("Abu Road, Sirohi, Rajasthan"));
-    expect(screen.getByTestId("nearby-pending-save")).toHaveTextContent("Is this your place? Save to use it.");
+    expect(screen.getByTestId("nearby-pending-save")).toHaveTextContent("Is this your area?");
     // On the card before it is saved.
     expect(within(screen.getByTestId("nearby-preview")).getByText("Abu Road, Sirohi, Rajasthan · 307026")).toBeTruthy();
 
-    fireEvent(screen.getByTestId("nearby-switch"), "valueChange", true);
     fireEvent.press(screen.getByTestId("nearby-save"));
-    await waitFor(() => expect(mockPainter.updateListing).toHaveBeenCalled());
-    expect(mockPainter.updateListing).toHaveBeenCalledWith({ listedForCustomers: true, pincode: "307026" });
-    await waitFor(() => expect(screen.getByText("Saved. Customers near you can see you now.")).toBeTruthy());
-    expect(mockLocation.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
-    expect(mockLocation.getCurrentPositionAsync).not.toHaveBeenCalled();
+    await waitFor(() => expect(mockPainter.updateListing).toHaveBeenCalledWith({ listedForCustomers: false, pincode: "307026" }));
+    await waitFor(() => expect(screen.getByText("PIN code saved.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("nearby-switch")).not.toBeDisabled());
     expect(screen.queryByText(/GPS/)).toBeNull();
+  });
+
+  /** One switch, saved the moment it is moved. */
+  it("shows the painter to customers with one press of the switch, and hides them again", async () => {
+    mockPainter.profile.mockResolvedValue(byPin({ listedForCustomers: false }));
+    mockPainter.updateListing.mockImplementation(async (body) => byPin(body));
+    renderRouter("./app", { initialUrl: "/painter/nearby" });
+    await waitFor(() => expect(screen.getByText("Customers can't see you")).toBeTruthy());
+
+    fireEvent(screen.getByTestId("nearby-switch"), "valueChange", true);
+    await waitFor(() => expect(mockPainter.updateListing).toHaveBeenLastCalledWith({ listedForCustomers: true }));
+    await waitFor(() => expect(screen.getByText("Customers near you can see you now.")).toBeTruthy());
+    // Straight on, not back to where it was for a moment first.
+    expect(screen.getByText("Customers can see you")).toBeTruthy();
+    expect(screen.getByTestId("nearby-switch").props.value).toBe(true);
+
+    fireEvent(screen.getByTestId("nearby-switch"), "valueChange", false);
+    await waitFor(() => expect(mockPainter.updateListing).toHaveBeenLastCalledWith({ listedForCustomers: false }));
+    await waitFor(() => expect(screen.getByText("Customers can't see you")).toBeTruthy());
+  });
+
+  it("puts the switch back, and says why, when it couldn't be saved", async () => {
+    mockPainter.profile.mockResolvedValue(byPin({ listedForCustomers: false }));
+    mockPainter.updateListing.mockRejectedValue(new ApiError("http", 400, "Confirm your mobile number first."));
+    renderRouter("./app", { initialUrl: "/painter/nearby" });
+    await waitFor(() => expect(screen.getByTestId("nearby-switch")).toBeTruthy());
+    fireEvent(screen.getByTestId("nearby-switch"), "valueChange", true);
+    await waitFor(() => expect(screen.getByTestId("nearby-error")).toHaveTextContent(/Confirm your mobile number first\./));
+    expect(screen.getByText("Customers can't see you")).toBeTruthy();
+    expect(screen.getByTestId("nearby-switch").props.value).toBe(false);
   });
 
   it("shows the saved PIN code and its town, without looking it up again", async () => {
@@ -828,9 +1210,11 @@ describe("P5 · Nearby", () => {
     renderRouter("./app", { initialUrl: "/painter/nearby" });
     await waitFor(() => expect(screen.getByTestId("nearby-pincode").props.value).toBe("307510"));
     expect(screen.getByTestId("nearby-location-status")).toHaveTextContent("Abu Road, Sirohi, Rajasthan");
-    await waitFor(() => expect(screen.getByTestId("nearby-only-in")).toHaveTextContent("HueVistaa is only in Rajasthan for now, so your PIN code must be in Rajasthan."));
+    await waitFor(() => expect(mockNearby.workAreas).toHaveBeenCalled());
     expect(mockNearby.places).not.toHaveBeenCalled();
-    expect(screen.getByTestId("nearby-save")).toBeDisabled();
+    expect(screen.queryByTestId("nearby-save")).toBeNull();
+    // A PIN code that is saved is in Rajasthan already.
+    expect(screen.queryByTestId("nearby-only-in")).toBeNull();
   });
 
   it("keeps letters out of the PIN code, and reads Hindi digits", async () => {
@@ -848,14 +1232,15 @@ describe("P5 · Nearby", () => {
     mockPainter.profile.mockResolvedValue(byPin());
     mockNearby.places.mockResolvedValue([]);
     renderRouter("./app", { initialUrl: "/painter/nearby" });
-    await waitFor(() => expect(screen.getByTestId("nearby-only-in")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("nearby-pincode")).toBeTruthy());
+    await waitFor(() => expect(mockNearby.workAreas).toHaveBeenCalled());
     await act(async () => fireEvent.changeText(screen.getByTestId("nearby-pincode"), "380001"));
     await waitFor(() =>
       expect(screen.getByTestId("nearby-pin-problem")).toHaveTextContent(
         /We don't know the PIN code 380001 in Rajasthan\. Check the six digits\. HueVistaa is only in Rajasthan for now\./,
       ),
     );
-    expect(screen.getByTestId("nearby-save")).toBeDisabled();
+    expect(screen.queryByTestId("nearby-save")).toBeNull();
   });
 
   it("says so when a PIN code can't be looked up", async () => {
@@ -865,7 +1250,7 @@ describe("P5 · Nearby", () => {
     await waitFor(() => expect(screen.getByTestId("nearby-pincode")).toBeTruthy());
     await act(async () => fireEvent.changeText(screen.getByTestId("nearby-pincode"), "307026"));
     await waitFor(() => expect(screen.getByTestId("nearby-pin-problem")).toBeTruthy());
-    expect(screen.getByTestId("nearby-save")).toBeDisabled();
+    expect(screen.queryByTestId("nearby-save")).toBeNull();
   });
 
   /** A pin put on the map before PIN codes still works; the painter is asked for their PIN code. */
@@ -873,25 +1258,27 @@ describe("P5 · Nearby", () => {
     mockPainter.profile.mockResolvedValue(inAjmer({ listedForCustomers: true, locationPlace: "Ajmer, Rajasthan" }));
     renderRouter("./app", { initialUrl: "/painter/nearby" });
     await waitFor(() => expect(screen.getByTestId("nearby-location-status")).toHaveTextContent("Near Kaiser Ganj Ajmer, Ajmer, Rajasthan"));
-    expect(screen.getByTestId("nearby-add-pin")).toHaveTextContent("Type your PIN code above, so customers who search by PIN code can find you.");
+    expect(screen.getByTestId("nearby-add-pin")).toHaveTextContent("Type your PIN code, so customers who search by PIN code find you.");
     expect(screen.getByTestId("nearby-pincode").props.value).toBe("");
     expect(within(screen.getByTestId("nearby-preview")).getByText("Ajmer, Rajasthan")).toBeTruthy();
-    expect(screen.queryByTestId("nearby-needs")).toBeNull();
+    expect(screen.getByText("Customers can see you")).toBeTruthy();
   });
 
-  it("removes the PIN code, and the listing with it", async () => {
+  it("asks before removing the PIN code, and takes the listing with it", async () => {
     mockPainter.profile.mockResolvedValue(byPin({ listedForCustomers: true }));
     mockPainter.updateListing.mockImplementation(async (body) => painter({ ...body, latitude: null, longitude: null }));
     renderRouter("./app", { initialUrl: "/painter/nearby" });
     await waitFor(() => expect(screen.getByTestId("nearby-remove")).toBeTruthy());
     fireEvent.press(screen.getByTestId("nearby-remove"));
-    expect(screen.getByTestId("nearby-location-status")).toHaveTextContent("Your PIN code will be removed when you save.");
-    expect(screen.getByTestId("nearby-pincode").props.value).toBe("");
-    fireEvent.press(screen.getByTestId("nearby-save"));
+    await waitFor(() => expect(screen.getByText("Remove your PIN code?")).toBeTruthy());
+    expect(mockPainter.updateListing).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId("nearby-remove-sheet-confirm"));
     await waitFor(() => expect(mockPainter.updateListing).toHaveBeenCalledWith({ listedForCustomers: false, clearLocation: true }));
+    await waitFor(() => expect(screen.getByText("PIN code removed. You're hidden from customers.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("nearby-pincode").props.value).toBe(""));
   });
 
-  it("previews the card a customer sees: photo, name, place and address, and nothing else", async () => {
+  it("previews the card a customer sees: photo, name, place, address and reviews, and nothing else", async () => {
     mockPainter.profile.mockResolvedValue(
       painter({ address: "Naupada, Thane", photoVersion: "1730000000000", about: "Twenty years in Thane", locationPlace: "Thane, Maharashtra" }),
     );
@@ -901,14 +1288,16 @@ describe("P5 · Nearby", () => {
     expect(card.getByText("Ravi Kumar")).toBeTruthy();
     expect(card.getByText("Naupada, Thane")).toBeTruthy();
     expect(card.getByLabelText("Photo of Ravi Kumar")).toBeTruthy();
-    // Where they work — not a distance, nor their jobs and reviews, nor any divisions.
+    expect(card.getByText(/4\.6/)).toBeTruthy();
+    expect(card.getByTestId("painter-certified")).toBeTruthy();
+    // Where they work — not a distance, nor any divisions.
     expect(card.getByText("Thane, Maharashtra")).toBeTruthy();
-    expect(card.queryByText(/Works in/)).toBeNull();
-    expect(card.queryByText(/km away|jobs? done|reviews?|New on HueVistaa/)).toBeNull();
-    expect(screen.getByText("Customers see the town and PIN code you work in, never exactly where you are.")).toBeTruthy();
-    // The old line about them, their kinds of work and years stay off it, and aren't asked for.
-    expect(card.queryByText(/Twenty years|Textures|12 yrs/)).toBeNull();
-    expect(screen.queryByTestId("nearby-about")).toBeNull();
+    expect(card.queryByText(/Works in|km away/)).toBeNull();
+    expect(screen.getByText("They see your town and PIN code, never your exact place.")).toBeTruthy();
+    // The old line about them, their kinds of work, years and day rate stay off it.
+    expect(card.queryByText(/Twenty years|Textures|12 yrs|1,500/)).toBeNull();
+    fireEvent.press(screen.getByText("Change"));
+    await waitFor(() => expect(screen).toHavePathname("/painter/card"));
   });
 
   /**
@@ -916,26 +1305,33 @@ describe("P5 · Nearby", () => {
    * saved, and goes live once they're certified. The way to the year is offered only where
    * the app may send a painter to the website to pay — never in the Play build.
    */
-  it("saves a listing before certification, and says it goes live once certified", async () => {
+  it("lets a painter switch it on before certification, and says it goes live once certified", async () => {
     mockPainter.profile.mockResolvedValue(painter({ listedForCustomers: false, certified: false, certifiedUntil: null }));
     mockPainter.updateListing.mockImplementation(async (body) => painter({ ...body, certified: false, certifiedUntil: null }));
     renderRouter("./app", { initialUrl: "/painter/nearby" });
     await waitFor(() => expect(screen.getByTestId("nearby-certified")).toBeTruthy());
-    expect(screen.getByText("Only HueVistaa Certified painters are shown to customers")).toBeTruthy();
+    expect(screen.getByText(/^Customers are shown certified painters only/)).toBeTruthy();
+    // Nothing promised that isn't so: the card has no certified mark yet, and the switch alone isn't enough.
+    expect(screen.getByText("What customers will see")).toBeTruthy();
+    expect(screen.queryByTestId("painter-certified")).toBeNull();
+    expect(screen.getByText("Switch this on. You also need to be certified.")).toBeTruthy();
 
     fireEvent(screen.getByTestId("nearby-switch"), "valueChange", true);
-    expect(screen.getByText("On — customers will see you once you're HueVistaa Certified.")).toBeTruthy();
-    fireEvent.press(screen.getByTestId("nearby-save"));
-    await waitFor(() => expect(screen.getByText("Saved. Customers will see you once you're HueVistaa Certified.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Switched on. Customers will see you once you're HueVistaa Certified.")).toBeTruthy());
+    expect(screen.getByText("Almost there")).toBeTruthy();
   });
 
-  it("links to the year on the website only where the app may send a painter to pay", async () => {
+  it("sends a painter to the website to pay only where the app may: from the Play build, to our help page", async () => {
     mockPainter.profile.mockResolvedValue(painter({ certified: false, certifiedUntil: null }));
     const mode = jest.spyOn(env, "paymentsMode").mockReturnValue("play");
     try {
       renderRouter("./app", { initialUrl: "/painter/nearby" });
       await waitFor(() => expect(screen.getByTestId("nearby-certified")).toBeTruthy());
-      expect(screen.queryByText("Get certified")).toBeNull();
+      expect(screen.queryByText("Get HueVistaa Certified")).toBeNull();
+      jest.mocked(WebBrowser.openBrowserAsync).mockClear();
+      fireEvent.press(screen.getByTestId("nearby-certified"));
+      await waitFor(() => expect(WebBrowser.openBrowserAsync).toHaveBeenCalledTimes(1));
+      expect(jest.mocked(WebBrowser.openBrowserAsync).mock.calls[0]![0]).not.toMatch(/certified|painter\./);
     } finally {
       mode.mockRestore();
     }
@@ -946,8 +1342,8 @@ describe("P5 · Nearby", () => {
     const mode = jest.spyOn(env, "paymentsMode").mockReturnValue("web");
     try {
       renderRouter("./app", { initialUrl: "/painter/nearby" });
-      await waitFor(() => expect(screen.getByText("Get certified")).toBeTruthy());
-      fireEvent.press(screen.getByText("Get certified"));
+      await waitFor(() => expect(screen.getByText("Get HueVistaa Certified")).toBeTruthy());
+      fireEvent.press(screen.getByTestId("nearby-certified"));
       await waitFor(() =>
         expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(
           expect.stringMatching(/\/certified$/),
@@ -961,57 +1357,7 @@ describe("P5 · Nearby", () => {
 
   it("shows a certified painter until when, with the badge on their preview", async () => {
     renderRouter("./app", { initialUrl: "/painter/nearby" });
-    await waitFor(() => expect(screen.getByTestId("nearby-certified")).toHaveTextContent(/HueVistaa Certified until/));
+    await waitFor(() => expect(screen.getByTestId("nearby-certified")).toHaveTextContent(/HueVistaa Certified.*Until /));
     expect(screen.getByTestId("painter-certified")).toBeTruthy();
-  });
-});
-
-// ── P12 · Trade profile ───────────────────────────────────────────────────────
-
-describe("P12 · Trade profile", () => {
-  it("adds and removes areas and specialties, and saves the trade without a phone", async () => {
-    mockPainter.updateProfile.mockImplementation(async (body) => painter(body));
-    renderRouter("./app", { initialUrl: "/painter/profile" });
-    await waitFor(() => expect(screen.getByTestId("profile-areas")).toBeTruthy());
-    expect(screen.getByText("4.6 from 18 reviews")).toBeTruthy();
-    expect(screen.getByText("40 jobs finished")).toBeTruthy();
-
-    fireEvent.changeText(screen.getByPlaceholderText("e.g. Mount Abu"), "  Navi   Mumbai ");
-    fireEvent.press(screen.getAllByText("Add")[0]!);
-    fireEvent.press(screen.getByLabelText("Remove Thane"));
-    fireEvent.press(screen.getByText("+ Interiors"));
-    fireEvent.changeText(screen.getByTestId("profile-years"), "");
-    fireEvent.press(screen.getByTestId("profile-save"));
-    await waitFor(() => expect(mockPainter.updateProfile).toHaveBeenCalled());
-    expect(mockPainter.updateProfile).toHaveBeenCalledWith({ serviceAreas: ["Navi Mumbai"], specialties: ["Textures", "Interiors"], yearsExperience: null, dayRateInr: 1500 });
-    await waitFor(() => expect(screen.getByText("Saved.")).toBeTruthy());
-  });
-
-  it("won't save a number that isn't whole", async () => {
-    renderRouter("./app", { initialUrl: "/painter/profile" });
-    await waitFor(() => expect(screen.getByTestId("profile-years")).toBeTruthy());
-    fireEvent.changeText(screen.getByTestId("profile-years"), "1.5");
-    expect(screen.getByText("Whole numbers only.")).toBeTruthy();
-    expect(screen.getByTestId("profile-save")).toBeDisabled();
-  });
-
-  /** The painter's own home is the customer side of the same sign-in: this app opens it on the website. */
-  it("opens the painter's own home on the website", async () => {
-    renderRouter("./app", { initialUrl: "/painter/profile" });
-    await waitFor(() => expect(screen.getByTestId("painter-own-home")).toBeTruthy());
-    expect(screen.getByText(/Planning your own rooms\?/)).toBeTruthy();
-
-    fireEvent.press(screen.getByTestId("painter-own-home"));
-    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith("https://huevistaa.com/choose-profile?next=%2Fmy-projects", expect.anything());
-  });
-
-  it("sets up a painter account that has no profile behind it, in one tap", async () => {
-    mockPainter.profile.mockRejectedValue(new ApiError("http", 404, "No painter profile."));
-    mockPainter.becomePainter.mockResolvedValue(painter());
-    renderRouter("./app", { initialUrl: "/painter/profile" });
-    await waitFor(() => expect(screen.getByTestId("profile-missing")).toBeTruthy());
-    fireEvent.press(screen.getByText("Set it up"));
-    await waitFor(() => expect(screen.getByTestId("profile-areas")).toBeTruthy());
-    expect(mockPainter.becomePainter).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,12 +1,12 @@
 import { useRouter } from "expo-router";
 import { useRef, useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { Keyboard, View } from "react-native";
 
 import { messageFor } from "@/api/errors";
 import type { UserProfile, VerificationStatus } from "@/api/types";
 import { useSession } from "@/auth/session";
 import { FormScreen } from "@/components/FormScreen";
-import { Banner, Button, CodeInput, ListGroup, ListRow, Text, useToast, type CodeInputHandle } from "@/components/ui";
+import { Banner, Button, Card, CodeInput, Pill, Text, useToast, type CodeInputHandle, type IconName } from "@/components/ui";
 import { authErrorMessage } from "@/features/auth/errors";
 import { formatCountdown, useCountdown } from "@/features/auth/use-countdown";
 import { t, type MessageKey } from "@/i18n";
@@ -16,6 +16,8 @@ type Step = "view" | "enter" | "code";
 
 export interface VerifyFlowProps {
   title: string;
+  /** What is being confirmed, in a picture: a phone, an envelope. */
+  icon: IconName;
   /** The value on the account now, as it should be shown, or null. */
   current: string | null;
   verified: boolean;
@@ -63,6 +65,7 @@ export interface VerifyFlowProps {
  */
 export function VerifyFlow({
   title,
+  icon,
   current,
   verified,
   strings,
@@ -122,21 +125,24 @@ export function VerifyFlow({
     void confirming.run(async () => {
       setError(null);
       try {
-        await updateProfile(await (moving && move ? move.confirm(entered) : confirm(entered)));
+        const updated = await (moving && move ? move.confirm(entered) : confirm(entered));
+        Keyboard.dismiss();
+        await updateProfile(updated);
         toast.show(t(moving && move ? move.done : strings.confirmed), "success");
         if (router.canGoBack()) router.back();
-        else router.replace("/account");
+        else router.replace("/");
       } catch (err) {
         setError(messageFor(err));
         setCode("");
         codeRef.current?.shake();
+        codeRef.current?.focus();
       }
     });
   };
 
   if (blocked) {
     return (
-      <FormScreen title={title} backFallback="/account">
+      <FormScreen icon={icon} title={title} backFallback="/">
         <Banner tone="info" message={blocked} />
       </FormScreen>
     );
@@ -145,9 +151,10 @@ export function VerifyFlow({
   if (step === "code") {
     return (
       <FormScreen
+        icon="message"
         title={title}
         lead={t(moving && move ? move.sentTo : strings.sentTo, { destination })}
-        backFallback="/account"
+        backFallback="/"
         footer={
           <Button label={t(strings.confirm)} onPress={() => submitCode(code)} disabled={code.length !== 6} loading={confirming.busy} />
         }
@@ -193,10 +200,11 @@ export function VerifyFlow({
   if (step === "enter") {
     return (
       <FormScreen
+        icon={icon}
         title={title}
         lead={t(strings.leadAdd)}
-        backFallback="/account"
-        footer={<Button label={t(strings.send)} onPress={() => sendCode(true)} disabled={!inputReady} loading={sending.busy} />}
+        backFallback="/"
+        footer={<Button icon="send" label={t(strings.send)} onPress={() => sendCode(true)} disabled={!inputReady} loading={sending.busy} />}
       >
         {renderInput({
           error: inputError,
@@ -226,27 +234,28 @@ export function VerifyFlow({
 
   return (
     <FormScreen
+      icon={icon}
       title={title}
       lead={t(verified ? strings.leadVerified : strings.leadConfirm)}
-      backFallback="/account"
+      backFallback="/"
       footer={
         verified ? (
           <Button variant="secondary" label={t(strings.change)} onPress={() => setStep("enter")} />
         ) : (
           <View style={{ gap: 8 }}>
-            <Button label={t(strings.send)} onPress={() => sendCode(false)} loading={sending.busy} />
+            <Button icon="send" label={t(strings.send)} onPress={() => sendCode(false)} loading={sending.busy} />
             <Button variant="ghost" label={t(strings.different)} onPress={() => setStep("enter")} />
           </View>
         )
       }
     >
-      <ListGroup>
-        <ListRow
-          title={t(strings.current)}
-          value={current ?? ""}
-          detail={verified ? t("account.verified") : t("account.notVerified")}
-        />
-      </ListGroup>
+      <Card style={{ alignItems: "flex-start" }}>
+        <Text variant="small" tone="mute">
+          {t(strings.current)}
+        </Text>
+        <Text variant="title2">{current ?? ""}</Text>
+        <Pill tone={verified ? "success" : "warning"} icon={verified ? "check" : "clock"} label={verified ? t("account.verified") : t("account.notVerified")} />
+      </Card>
       {error ? <Banner tone="danger" message={error} /> : null}
       {movable && move ? (
         <Button variant="secondary" label={t(move.offer)} onPress={() => sendCode(false, true)} loading={sending.busy} testID="verify-move" />

@@ -1,7 +1,7 @@
 import { View } from "react-native";
 
 import type { AttendanceStatus, StaffDay } from "@/api/endpoints/shop";
-import { Button, Chip, Sheet, Text } from "@/components/ui";
+import { Banner, Button, Chip, Sheet, Text } from "@/components/ui";
 import { t } from "@/i18n";
 import { useTheme } from "@/theme";
 
@@ -18,11 +18,14 @@ export const STATUSES: AttendanceStatus[] = ["PRESENT", "HALF_DAY", "ABSENT", "P
 export function MarkSheet({
   day,
   busy,
+  error,
   onMark,
   onClose,
 }: {
   day: StaffDay | null;
   busy: boolean;
+  /** Why the last mark wasn't taken: said here, as the app's short messages come under an open sheet. */
+  error?: string | null;
   onMark: (status: AttendanceStatus | null) => void;
   onClose: () => void;
 }) {
@@ -52,6 +55,7 @@ export function MarkSheet({
             </Text>
           ) : null}
           {day.staffNote?.trim() ? <Text variant="body">{t("shop.register.note", { note: day.staffNote.trim() })}</Text> : null}
+          {error ? <Banner tone="danger" message={error} testID="mark-failed" /> : null}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
             {STATUSES.map((status) => (
               <Chip

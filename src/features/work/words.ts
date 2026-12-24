@@ -1,4 +1,4 @@
-import type { DayStatus, EstimateStatus, SiteMoneyCategory, SiteMoneyMode, SiteSummary } from "@/api/endpoints/work";
+import type { CommissionShop, DayStatus, EstimateStatus, RateUnit, SiteMoneyCategory, SiteMoneyMode, SiteSummary } from "@/api/endpoints/work";
 import { t, type MessageKey } from "@/i18n";
 import type { UserProfile } from "@/api/types";
 import { formatRupees } from "@/lib/money";
@@ -29,6 +29,26 @@ const ESTIMATE: Record<EstimateStatus, MessageKey> = {
 
 export function estimateStatus(status: EstimateStatus): string {
   return t(ESTIMATE[status]);
+}
+
+const UNIT: Record<RateUnit, MessageKey> = {
+  SQ_FT: "work.estimates.unitSqFt",
+  R_FT: "work.estimates.unitRunningFt",
+  PIECE: "work.estimates.unitPiece",
+  DAY: "work.estimates.unitDay",
+  JOB: "work.estimates.unitJob",
+};
+
+/** What a line of work is measured in: "sq ft", "running ft". */
+export function unitWord(unit: RateUnit): string {
+  return UNIT[unit] ? t(UNIT[unit]) : "";
+}
+
+/** What a shop pays, in the painter's language: "3% of the bill", or a set amount for each pack. */
+export function shopTerms(shop: Pick<CommissionShop, "commissionType" | "percentBp" | "terms">): string {
+  if (shop.commissionType === "PRODUCT_WISE") return t("work.shops.termsProduct");
+  if (shop.percentBp == null) return shop.terms;
+  return t("work.shops.termsPercent", { percent: `${(shop.percentBp / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}%` });
 }
 
 const CATEGORY: Record<SiteMoneyCategory, MessageKey> = {
@@ -63,6 +83,11 @@ export function readRupees(text: string): number | null {
   if (!/^\d+(\.\d{1,2})?$/.test(clean)) return null;
   const paise = Math.round(Number(clean) * 100);
   return paise > 0 ? paise : null;
+}
+
+/** An amount while it counts up: whole rupees on the way, and the exact amount once it is there. */
+export function rollingRupees(paise: number): string {
+  return formatRupees(Number.isInteger(paise) ? paise : Math.round(paise / 100) * 100);
 }
 
 /** A WhatsApp message link, to a 10-digit Indian mobile when there is one. */

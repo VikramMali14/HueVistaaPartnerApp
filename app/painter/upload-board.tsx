@@ -1,16 +1,17 @@
-import Feather from "@expo/vector-icons/Feather";
 import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
-import { BackButton, Banner, Button, Card, ListGroup, ListRow, Screen, Text } from "@/components/ui";
+import { Banner, Button, Card, ColourScreen, ListGroup, ListRow, ProgressBar, Text } from "@/components/ui";
 import { boardKindOf, pickBoardFile, problemMessage, problemWith, readBoardFile, sharedBoardFile, type BoardFile } from "@/features/painter/board-file";
+import { BoardPicture } from "@/features/painter/BoardPicture";
 import { BoardReader } from "@/features/painter/board-reader/BoardReader";
 import type { ReaderJob, ReaderOutcome, ReaderProgress } from "@/features/painter/board-reader/protocol";
 import { takeSharedBoard } from "@/features/painter/shared-board";
 import { t } from "@/i18n";
 import { announce } from "@/lib/announce";
+import { dropCopies } from "@/lib/phone-copies";
 import { useTheme } from "@/theme";
 
 /** A file being read, and whether another app opened us with it. */
@@ -24,8 +25,7 @@ type Stage =
   | { kind: "problem"; file: Picked | null; message: string; again: boolean };
 
 /**
- * P7 · Board came as a PDF. Spec: docs/05-screens-painter.md — P7. Web reference:
- * HueVistaaPainter lib/board-file.ts.
+ * P7 · Board came as a PDF. Web reference: HueVistaaPainter lib/board-file.ts.
  *
  * Boards are often forwarded on WhatsApp as a PDF, and a camera can't be pointed at a file
  * on the same phone. The painter picks it (or opens it with HueVistaa from another app),
@@ -77,6 +77,9 @@ export default function UploadBoard() {
     setStage({ kind: "idle" });
   };
 
+  // The phone's picker hands over a copy of the PDF, which goes when this page does.
+  useEffect(() => () => dropCopies("boards"), []);
+
   // A file opened with HueVistaa from another app, handed over by app/+native-intent.tsx.
   useEffect(() => {
     // Taken here, once (a second run of this effect finds nothing), and read just after.
@@ -115,75 +118,65 @@ export default function UploadBoard() {
     footer = <Button variant="secondary" label={t("painter.upload.cancel")} onPress={stop} testID="upload-stop" />;
   } else if (stage.kind === "none" || stage.kind === "problem") {
     footer = (
-      <View style={{ gap: space.xs }}>
+      <>
         {stage.kind === "problem" && stage.again && stage.file ? (
           <Button label={t("painter.upload.tryAgain")} onPress={() => stage.file && void start(stage.file)} testID="upload-again" />
         ) : null}
         <Button
           variant={stage.kind === "problem" && stage.again ? "secondary" : "primary"}
-          icon="file-text"
+          icon="pdf"
           label={t("painter.upload.tryAnother")}
           onPress={() => void choose()}
           testID="upload-another"
         />
-      </View>
+      </>
     );
   } else {
-    footer = <Button icon="file-text" label={t("painter.upload.choose")} onPress={() => void choose()} testID="upload-choose" />;
+    footer = <Button icon="pdf" label={t("painter.upload.choose")} onPress={() => void choose()} testID="upload-choose" />;
   }
 
   return (
-    <Screen scroll contentStyle={{ gap: space.lg }} footer={footer}>
-      <BackButton fallback="/painter/scan" />
-      <View style={{ gap: space.xs }}>
-        <Text variant="label" tone="accent">
-          {file?.shared ? t("painter.upload.shared") : t("painter.upload.eyebrow")}
-        </Text>
-        <Text variant="title1" accessibilityRole="header">
-          {t("painter.upload.title")}
-        </Text>
-        <Text variant="painterBody" tone="soft">
-          {t("painter.upload.lead")}
-        </Text>
-      </View>
-
+    <ColourScreen
+      hue="points"
+      ghost="document"
+      back="/painter/scan"
+      eyebrow={file?.shared ? t("painter.upload.shared") : null}
+      title={t("painter.upload.title")}
+      lede={t("painter.upload.lead")}
+      footer={footer}
+    >
       {busy && file ? (
-        <Card lit>
-          <View style={[styles.row, { gap: space.sm }]} testID="upload-reading" accessibilityLiveRegion="polite">
-            <ActivityIndicator color={colors.accentText} />
-            <View style={[styles.fill, { gap: 2 }]}>
-              <Text variant="painterStrong" numberOfLines={1}>
-                {file.name}
-              </Text>
-              <Text variant="small" tone="soft">
-                {stage.kind === "reading" && stage.progress
-                  ? `${t("painter.upload.reading")} ${t("painter.upload.page", { page: stage.progress.page, pages: stage.progress.pages })}`
-                  : stage.kind === "reading"
-                    ? t("painter.upload.reading")
-                    : t("painter.upload.opening")}
-              </Text>
+        <Card>
+          <View style={{ gap: space.sm }} testID="upload-reading" accessibilityLiveRegion="polite">
+            <View style={[styles.row, { gap: space.sm }]}>
+              <ActivityIndicator color={colors.accentText} />
+              <View style={styles.fill}>
+                <Text variant="painterStrong" numberOfLines={1}>
+                  {file.name}
+                </Text>
+                <Text variant="small" tone="soft">
+                  {stage.kind === "reading" && stage.progress
+                    ? `${t("painter.upload.reading")} ${t("painter.upload.page", { page: stage.progress.page, pages: stage.progress.pages })}`
+                    : stage.kind === "reading"
+                      ? t("painter.upload.reading")
+                      : t("painter.upload.opening")}
+                </Text>
+              </View>
             </View>
+            {/* Read from the last page back, so the pages done are the ones after this one. */}
+            {stage.kind === "reading" && stage.progress && stage.progress.pages > 1 ? (
+              <ProgressBar value={(stage.progress.pages - stage.progress.page + 1) / stage.progress.pages} />
+            ) : null}
+            <Text variant="small" tone="mute">
+              {t("painter.upload.fromTheBack")}
+            </Text>
           </View>
         </Card>
-      ) : null}
-      {busy ? (
-        <Text variant="small" tone="mute">
-          {t("painter.upload.fromTheBack")}
-        </Text>
-      ) : null}
-
-      {stage.kind === "idle" ? (
-        <View style={[styles.row, { gap: space.sm }]}>
-          <Feather name="file-text" size={22} color={colors.accentText} />
-          <Text variant="small" tone="soft" style={styles.fill}>
-            {t("painter.upload.chooseHint")}
-          </Text>
-        </View>
       ) : null}
 
       {stage.kind === "none" ? (
         <View style={{ gap: space.xs }} testID="upload-none">
-          <Banner tone="warning" message={t("painter.upload.none", { name: stage.file.name })} />
+          <Banner reply tone="warning" message={t("painter.upload.none", { name: stage.file.name })} />
           <Text variant="small" tone="mute">
             {t("painter.upload.noneHint")}
           </Text>
@@ -192,18 +185,28 @@ export default function UploadBoard() {
       {stage.kind === "problem" ? <Banner tone="danger" message={stage.message} testID="upload-problem" /> : null}
 
       {!busy ? (
+        <View style={[styles.picture, { gap: space.sm }]}>
+          <BoardPicture width={176} />
+          <Text variant="small" tone="soft" align="center">
+            {t("painter.upload.chooseHint")}
+          </Text>
+        </View>
+      ) : null}
+
+      {!busy ? (
         <ListGroup>
-          <ListRow icon="camera" title={t("painter.upload.useCamera")} onPress={() => router.dismissTo("/painter/scan")} />
-          <ListRow icon="type" title={t("painter.upload.typeCode")} onPress={() => router.replace("/painter/type-code")} testID="upload-type" />
+          <ListRow icon="camera" hue="points" title={t("painter.upload.useCamera")} onPress={() => router.dismissTo("/painter/scan")} />
+          <ListRow icon="keyboard" hue="points" title={t("painter.upload.typeCode")} onPress={() => router.replace("/painter/type-code")} testID="upload-type" />
         </ListGroup>
       ) : null}
 
       {stage.kind === "reading" ? <BoardReader key={stage.id} job={stage.job} onProgress={onProgress(stage.id)} onDone={onDone(stage.id, stage.file)} /> : null}
-    </Screen>
+    </ColourScreen>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center" },
   fill: { flex: 1 },
+  picture: { alignItems: "center" },
 });

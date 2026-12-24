@@ -5,16 +5,16 @@ import { useLanguage } from "@/i18n/language";
 import { TabBar, type TabIcon } from "@/navigation/TabBar";
 
 const ICONS: Record<string, TabIcon> = {
-  index: "home",
-  points: "star",
-  scan: "maximize",
-  rewards: "gift",
-  nearby: "map-pin",
+  index: { on: "home", off: "home-off" },
+  rewards: { on: "gift", off: "gift-off" },
+  scan: "scan",
+  nearby: { on: "customers", off: "customers-off" },
+  profile: { on: "me", off: "me-off" },
 };
 
 /**
- * Painter tabs: Home · Points · Scan · Rewards · Nearby — as the HueVistaa app has them. Scan sits
- * in the middle in brass: it is the one thing a painter opens the app to do.
+ * Painter tabs: Home · Rewards · Scan · Customers · Me. Scan stands up out of the middle of the bar,
+ * round and in marigold: it is the one thing a painter opens the app to do.
  */
 export default function PainterTabs() {
   // The tabs' names are read here: a change of language draws them again.
@@ -22,10 +22,10 @@ export default function PainterTabs() {
   return (
     <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} icons={ICONS} primary="scan" />}>
       <Tabs.Screen name="index" options={{ title: t("tabs.home") }} />
-      <Tabs.Screen name="points" options={{ title: t("tabs.points") }} />
-      <Tabs.Screen name="scan" options={{ title: t("tabs.scan") }} />
       <Tabs.Screen name="rewards" options={{ title: t("tabs.rewards") }} />
-      <Tabs.Screen name="nearby" options={{ title: t("tabs.nearby") }} />
+      <Tabs.Screen name="scan" options={{ title: t("tabs.scan") }} />
+      <Tabs.Screen name="nearby" options={{ title: t("tabs.customers") }} />
+      <Tabs.Screen name="profile" options={{ title: t("tabs.me") }} />
     </Tabs>
   );
 }

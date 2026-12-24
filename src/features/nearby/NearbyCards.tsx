@@ -3,8 +3,8 @@ import { Linking, StyleSheet, View } from "react-native";
 
 import { messageFor } from "@/api/errors";
 import type { NearbyPainter, NearbyShop } from "@/api/endpoints/nearby";
-import { Button, Card, Pill, RemoteImage, Text } from "@/components/ui";
-import { displayPhone } from "@/features/painter/redeem";
+import { Avatar, Button, Card, Icon, Pill, RemoteImage, Text } from "@/components/ui";
+import { displayPhone } from "@/lib/validation";
 import { t } from "@/i18n";
 import { useAlive } from "@/lib/use-alive";
 import { useSubmit } from "@/lib/use-submit";
@@ -13,51 +13,66 @@ import { useTheme } from "@/theme";
 import { distanceLabel, shopAddress, shopDirectionsHref, shopHours, telHref, whatsappHref } from "./nearby";
 import { usePainterPhone } from "./use-nearby";
 
+/** How wide a painter's face is on their card. */
+const PHOTO = 72;
+
 /** Opens a link the phone may have nothing for (tel: on a tablet): nothing happens then. */
 function open(url: string | null) {
   if (url) void Linking.openURL(url).catch(() => {});
 }
 
 /**
- * One painter as a customer sees them (C32) — and as the painter sees their own listing
- * (P5's preview, with `actions` standing in for the call). Ported from the website's
- * PainterCard: the painter's card — photo, name, the town and PIN code they work in, and
- * their address — and the badge. Not how far away they are, not their jobs and reviews, and no
- * divisions. Nothing else a painter fills in is shown to customers.
+ * One painter as a customer sees them (C32) — and as the painter sees their own card (P5, My card),
+ * with `actions` standing in for the call. As the website's PainterCard: the photo (or the first
+ * letter of the name), the name, the town and PIN code they work in, their address, the badge, and
+ * the stars customers gave. Not how far away they are, and no divisions. Nothing else a painter
+ * fills in is shown to customers.
  */
 export function PainterCardBody({ painter: p, actions }: { painter: NearbyPainter; actions?: ReactNode }) {
-  const { space } = useTheme();
+  const { colors, space } = useTheme();
   const name = p.name?.trim() || t("nearby.painter");
+  const rated = p.rating != null && p.ratingCount > 0;
   return (
-    <View style={{ gap: space.sm }}>
-      <View style={[styles.painterHead, { gap: space.sm }]}>
+    <View style={{ gap: space.md }}>
+      <View style={[styles.painterHead, { gap: space.md }]}>
         {p.photoUrl ? (
           <RemoteImage url={p.photoUrl} style={styles.photo} accessibilityLabel={t("nearby.photoOf", { name })} />
-        ) : null}
-        <View style={[styles.fill, { gap: 2 }]}>
+        ) : (
+          <Avatar name={name.split(/\s+/)[0]} size={PHOTO} hue="customers" />
+        )}
+        <View style={[styles.fill, { gap: 3 }]}>
           <Text variant="title3" accessibilityRole="header">
             {name}
           </Text>
           {p.place?.trim() ? (
-            <Text variant="small" tone="accent" testID={`painter-place-${p.id}`}>
+            <Text variant="smallStrong" tone="accent" testID={`painter-place-${p.id}`}>
               {p.pincode ? `${p.place.trim()} · ${p.pincode}` : p.place.trim()}
             </Text>
           ) : null}
           {p.address?.trim() ? (
-            <Text variant="small" tone="mute" testID={`painter-address-${p.id}`}>
+            <Text variant="small" tone="soft" testID={`painter-address-${p.id}`}>
               {p.address.trim()}
             </Text>
           ) : null}
         </View>
       </View>
-      {p.certified !== false ? (
-        <View style={[styles.row, styles.wrap, { gap: space.xs }]}>
-          <Pill label={t("nearby.certified")} tone="accent" testID="painter-certified" />
+      <View style={[styles.row, styles.wrap, { gap: space.sm }]}>
+        {p.certified !== false ? <Pill label={t("nearby.certified")} tone="success" icon="certified" testID="painter-certified" /> : null}
+        <View style={[styles.row, { gap: 4 }]} testID="painter-rating">
+          <Icon name="star" size={18} color={rated ? colors.sun : colors.ruleStrong} />
+          <Text variant="small" tone={rated ? "default" : "mute"}>
+            {rated ? ratingLine(p.rating!, p.ratingCount) : t("painter.profile.noReviews")}
+          </Text>
         </View>
-      ) : null}
+      </View>
       {actions}
     </View>
   );
+}
+
+/** "4.6 · 18 reviews". */
+export function ratingLine(rating: number, count: number): string {
+  return count === 1 ? t("painter.profile.ratingOne", { rating: rating.toFixed(1) }) : t("painter.profile.rating", { rating: rating.toFixed(1), n: count });
 }
 
 /**
@@ -154,7 +169,7 @@ export function ShopCard({ shop: s }: { shop: NearbyShop }) {
         ) : null}
         <View style={[styles.row, { gap: space.xs }]}>
           <View style={styles.fill}>
-            <Button icon="navigation" label={t("nearby.directions")} onPress={() => open(shopDirectionsHref(s))} testID={`directions-${s.id}`} />
+            <Button icon="directions" label={t("nearby.directions")} onPress={() => open(shopDirectionsHref(s))} testID={`directions-${s.id}`} />
           </View>
           {tel ? <Button variant="secondary" block={false} icon="phone" label={t("nearby.call")} accessibilityHint={s.phone ?? undefined} onPress={() => open(tel)} testID={`shop-call-${s.id}`} /> : null}
         </View>
@@ -166,7 +181,7 @@ export function ShopCard({ shop: s }: { shop: NearbyShop }) {
 const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "baseline", gap: 12 },
   painterHead: { flexDirection: "row", alignItems: "center" },
-  photo: { width: 56, height: 56, borderRadius: 28 },
+  photo: { width: PHOTO, height: PHOTO, borderRadius: PHOTO / 2 },
   row: { flexDirection: "row", alignItems: "center" },
   wrap: { flexWrap: "wrap" },
   fill: { flex: 1 },

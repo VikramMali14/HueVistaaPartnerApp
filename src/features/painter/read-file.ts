@@ -24,3 +24,11 @@ export function statFile(uri: string): { name: string; mime: string; size: numbe
 export async function readFileBase64(uri: string): Promise<string> {
   return new File(uri).base64();
 }
+
+/**
+ * A file as a form sends it. The app's fetch is Expo's, which reads a file object like this one; it
+ * refuses React Native's own `{ uri, name, type }`, and the painter would be told "No connection".
+ */
+export async function fileForForm(uri: string): Promise<Blob> {
+  return new File(uri);
+}

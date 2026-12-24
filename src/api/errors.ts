@@ -1,4 +1,4 @@
-import { t } from "@/i18n";
+import { fromServer, t } from "@/i18n";
 
 export type ApiErrorKind = "http" | "network" | "timeout";
 
@@ -34,18 +34,35 @@ export function isApiError(err: unknown): err is ApiError {
   return err instanceof ApiError;
 }
 
-/** True when trying again might work: no answer, a timeout, rate limiting or a 5xx. */
+/** True when trying again might work: no answer, one cut off on the way, a timeout, rate limiting or a 5xx. */
 export function isRetryable(err: unknown): boolean {
   if (!isApiError(err)) return false;
-  return err.kind !== "http" || err.status === 429 || err.status >= 500;
+  return err.kind !== "http" || err.status < 400 || err.status === 429 || err.status >= 500;
+}
+
+/**
+ * True when the server read what was asked and said no. Anything else that failed — no answer, one
+ * cut off on the way, a server fault — may have gone through all the same.
+ */
+export function isRefused(err: unknown): err is ApiError {
+  return isApiError(err) && err.kind === "http" && err.status >= 400 && err.status < 500;
+}
+
+/** What the server answers for a part of HueVistaa its team hasn't switched on for this shop. */
+const SWITCHED_OFF = new Set(["TEAMVISTAA_OFF", "STAFF_OFF", "PRICE_LIST_OFF"]);
+
+/** True when a page is closed by a switch, not by a fault: trying again changes nothing. */
+export function isSwitchedOff(err: unknown): boolean {
+  return isApiError(err) && err.code !== undefined && SWITCHED_OFF.has(err.code);
 }
 
 /**
  * The sentence to show a person for a failed call.
  *
  * The backend writes its 4xx messages for people ("Please upload a photo of an indoor
- * room…"), and the website shows them as they are — so do we. A 5xx message may be
- * technical, so it is never shown. A raw status code is never shown.
+ * room…"), and the website shows them as they are — so do we, in Hindi where we know them
+ * (i18n/server-hi.ts). A 5xx message may be technical, so it is never shown. A raw status
+ * code is never shown.
  */
 export function messageFor(err: unknown, fallback: string = t("errors.generic")): string {
   if (!isApiError(err)) return fallback;
@@ -53,9 +70,9 @@ export function messageFor(err: unknown, fallback: string = t("errors.generic"))
   if (err.kind === "timeout") return t("errors.timeout");
   if (err.status === 401) return t("errors.sessionEnded");
   // The backend's 429s say how long to wait ("Try again in about 12 minutes").
-  if (err.status === 429) return err.message || t("errors.tooMany");
+  if (err.status === 429) return fromServer(err.message) || t("errors.tooMany");
   if (err.status >= 500) return t("errors.server");
-  return err.message || fallback;
+  return fromServer(err.message) || fallback;
 }
 
 /**
@@ -63,6 +80,6 @@ export function messageFor(err: unknown, fallback: string = t("errors.generic"))
  * under that field), otherwise the sentence for a banner.
  */
 export function fieldErrorOr(err: unknown, fieldName: string): { field: string | null; message: string } {
-  const field = isApiError(err) ? (err.fieldErrors?.[fieldName] ?? null) : null;
-  return { field, message: messageFor(err) };
+  const said = isApiError(err) ? err.fieldErrors?.[fieldName] : undefined;
+  return { field: said ? fromServer(said) : null, message: messageFor(err) };
 }

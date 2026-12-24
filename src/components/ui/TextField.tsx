@@ -2,8 +2,11 @@ import { forwardRef, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 
 import { t } from "@/i18n";
-import { fonts, hairline, minTouch, useTheme } from "@/theme";
+import { fonts, minTouch, useTheme } from "@/theme";
 
+import { Icon, type IconName } from "./Icon";
+import { noRing } from "./no-ring";
+import { useReply } from "./Reply";
 import { Text } from "./Text";
 
 export interface TextFieldProps extends Omit<TextInputProps, "style"> {
@@ -13,34 +16,46 @@ export interface TextFieldProps extends Omit<TextInputProps, "style"> {
   error?: string | null;
   /** A password: hidden as it is typed, with a Show / Hide switch inside the box. */
   revealable?: boolean;
+  /** A picture at the start of the box. */
+  icon?: IconName;
+  /** Before what is typed: "₹". */
+  prefix?: string;
+  /** What is typed set large: an amount, a PIN code. */
+  large?: boolean;
 }
 
 /**
- * One-column form field, mapped from the website's `.field` (globals.css):
- * uppercase 12px label in the soft ink; a surface box with a strong hairline and the
- * card radius; the border turns to ink on focus (brass would fall under 3:1 on paper);
- * the error in the terracotta text cut at 13px.
+ * One field of a form: its label, a white box with a clear edge that turns royal while it is typed
+ * in, and under it the hint, or the error in red.
  */
 export const TextField = forwardRef<TextInput, TextFieldProps>(function TextField(
-  { label, hint, error, editable = true, revealable = false, secureTextEntry, onFocus, onBlur, ...rest },
+  { label, hint, error, editable = true, revealable = false, secureTextEntry, icon, prefix, large = false, onFocus, onBlur, ...rest },
   ref,
 ) {
   const { colors, radius } = useTheme();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
-  const borderColor = error ? colors.dangerText : focused ? colors.fg : colors.ruleStrong;
+  const reply = useReply(error, focused);
+  const borderColor = error ? colors.dangerText : focused ? colors.accentText : colors.ruleStrong;
   // A revealable field is a password field: hidden until "Show", whatever the caller passed.
   const hidden = (revealable || Boolean(secureTextEntry)) && !revealed;
 
   return (
-    <View style={styles.wrap}>
+    <View ref={reply.whole} style={styles.wrap}>
       <Text variant="fieldLabel">{label}</Text>
       <View
+        ref={reply.least}
         style={[
           styles.box,
-          { backgroundColor: colors.surface, borderColor, borderRadius: radius.md, opacity: editable ? 1 : 0.55 },
+          { backgroundColor: colors.surface, borderColor, borderRadius: radius.sm, opacity: editable ? 1 : 0.55 },
         ]}
       >
+        {icon ? <Icon name={icon} size={22} color={focused ? colors.accentText : colors.fgMute} style={styles.icon} /> : null}
+        {prefix ? (
+          <Text variant={large ? "title2" : "painterStrong"} tone="soft" style={styles.icon} accessibilityElementsHidden importantForAccessibility="no">
+            {prefix}
+          </Text>
+        ) : null}
         <TextInput
           ref={ref}
           editable={editable}
@@ -48,8 +63,8 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
           accessibilityLabel={label}
           accessibilityHint={error ?? hint}
           placeholderTextColor={colors.fgMuteDeep}
-          selectionColor={colors.accent}
-          cursorColor={colors.fg}
+          selectionColor={colors.accentSoft}
+          cursorColor={colors.accentText}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);
@@ -58,7 +73,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
             setFocused(false);
             onBlur?.(e);
           }}
-          style={[styles.input, { color: colors.fg }]}
+          style={[styles.input, large && styles.large, { color: colors.fg }, noRing]}
           {...rest}
         />
         {revealable ? (
@@ -69,14 +84,14 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
             hitSlop={6}
             style={styles.reveal}
           >
-            <Text variant="small" tone="accent" style={styles.revealText}>
+            <Text variant="smallStrong" tone="accent">
               {revealed ? t("common.hide") : t("common.show")}
             </Text>
           </Pressable>
         ) : null}
       </View>
       {error ? (
-        <Text style={styles.error} tone="danger" accessibilityLiveRegion="polite">
+        <Text variant="smallStrong" tone="danger" accessibilityLiveRegion="polite">
           {error}
         </Text>
       ) : hint ? (
@@ -89,19 +104,19 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
 });
 
 const styles = StyleSheet.create({
-  wrap: { gap: 8 },
-  box: { minHeight: 52, flexDirection: "row", alignItems: "center", borderWidth: hairline },
+  wrap: { gap: 7 },
+  box: { minHeight: 56, flexDirection: "row", alignItems: "center", borderWidth: 1.5 },
+  icon: { marginLeft: 14 },
   input: {
     flex: 1,
-    minHeight: 50,
+    // On the web an input has a width of its own, and won't give it up without this.
+    minWidth: 0,
+    minHeight: 53,
     paddingHorizontal: 14,
-    paddingVertical: 13,
-    fontFamily: fonts.regular,
-    fontSize: 16,
-    // The box's border shows focus; in the web preview the browser would add a second ring.
-    outlineWidth: 0,
+    paddingVertical: 12,
+    fontFamily: fonts.medium,
+    fontSize: 17,
   },
-  reveal: { minWidth: minTouch, minHeight: minTouch, paddingHorizontal: 12, justifyContent: "center" },
-  revealText: { fontFamily: fonts.semibold },
-  error: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18 },
+  large: { fontFamily: fonts.bold, fontSize: 24, fontVariant: ["tabular-nums"], paddingVertical: 8 },
+  reveal: { minWidth: minTouch, minHeight: minTouch, paddingHorizontal: 14, justifyContent: "center" },
 });

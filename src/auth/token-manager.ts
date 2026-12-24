@@ -49,16 +49,24 @@ export function createTokenManager(deps: TokenManagerDeps): TokenManager {
   let inflight: Promise<string | null> | null = null;
   const endedListeners = new Set<() => void>();
 
+  // The phone's secure storage can refuse: after an update gone wrong, or a backup from another phone.
+  // Nobody is kept out of the app for that. They sign in again at the next start, and no more than that.
+
   async function setTokens(pair: TokenPair) {
     access = pair.accessToken;
     refresh = pair.refreshToken;
-    await deps.store.write(pair.accessToken, pair.refreshToken);
+    try {
+      await deps.store.write(pair.accessToken, pair.refreshToken);
+    } catch {
+      // The ones it still has are from before, and spent.
+      await deps.store.clear().catch(() => {});
+    }
   }
 
   async function clear() {
     access = null;
     refresh = null;
-    await deps.store.clear();
+    await deps.store.clear().catch(() => {});
   }
 
   async function runRefresh(used: string): Promise<string | null> {
@@ -76,9 +84,10 @@ export function createTokenManager(deps: TokenManagerDeps): TokenManager {
 
   return {
     async load() {
-      const stored = await deps.store.read();
-      access = stored.accessToken;
-      refresh = stored.refreshToken;
+      // What can't be read now is left where it is: the next start may read it.
+      const stored = await deps.store.read().catch(() => null);
+      access = stored?.accessToken ?? null;
+      refresh = stored?.refreshToken ?? null;
     },
     get accessToken() {
       return access;

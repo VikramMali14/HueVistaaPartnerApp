@@ -2,9 +2,11 @@ import { forwardRef, useState } from "react";
 import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 
 import { t } from "@/i18n";
-import { formatMobileForDisplay, mobileDigits } from "@/lib/validation";
+import { formatMobileForDisplay, isIndianMobile, mobileDigits } from "@/lib/validation";
 import { fonts, hairline, useTheme } from "@/theme";
 
+import { noRing } from "./no-ring";
+import { useReply } from "./Reply";
 import { Text } from "./Text";
 
 export interface PhoneFieldProps
@@ -33,20 +35,25 @@ export function nextDigits(text: string, previous: string): string {
 }
 
 export const PhoneField = forwardRef<TextInput, PhoneFieldProps>(function PhoneField(
-  { label, value, onChangeDigits, hint, error, editable = true, onFocus, onBlur, ...rest },
+  { label, value, onChangeDigits, hint, error: given, editable = true, onFocus, onBlur, onSubmitEditing, ...rest },
   ref,
 ) {
   const { colors, radius } = useTheme();
   const [focused, setFocused] = useState(false);
-  const borderColor = error ? colors.dangerText : focused ? colors.fg : colors.ruleStrong;
+  // The keyboard's own key was pressed with digits missing: it says so, until the next digit.
+  const [unfinished, setUnfinished] = useState(false);
+  const error = given ?? (unfinished ? t("validation.mobile") : null);
+  const reply = useReply(error, focused);
+  const borderColor = error ? colors.dangerText : focused ? colors.accentText : colors.ruleStrong;
 
   return (
-    <View style={styles.wrap}>
+    <View ref={reply.whole} style={styles.wrap}>
       <Text variant="fieldLabel">{label}</Text>
       <View
+        ref={reply.least}
         style={[
           styles.box,
-          { backgroundColor: colors.surface, borderColor, borderRadius: radius.md, opacity: editable ? 1 : 0.55 },
+          { backgroundColor: colors.surface, borderColor, borderRadius: radius.sm, opacity: editable ? 1 : 0.55 },
         ]}
       >
         <Text style={styles.prefix} tone="soft" accessibilityElementsHidden importantForAccessibility="no">
@@ -56,7 +63,10 @@ export const PhoneField = forwardRef<TextInput, PhoneFieldProps>(function PhoneF
         <TextInput
           ref={ref}
           value={formatMobileForDisplay(value)}
-          onChangeText={(text) => onChangeDigits(nextDigits(text, value))}
+          onChangeText={(text) => {
+            setUnfinished(false);
+            onChangeDigits(nextDigits(text, value));
+          }}
           // The number pad, not the phone pad: +91 is fixed, so only digits are needed.
           // No maxLength — it would cut a pasted "+91 98765 43210" before it is cleaned;
           // mobileDigits() drops the prefix and the slice keeps ten digits.
@@ -64,13 +74,19 @@ export const PhoneField = forwardRef<TextInput, PhoneFieldProps>(function PhoneF
           inputMode="numeric"
           textContentType="telephoneNumber"
           autoComplete="tel-national"
+          // A number goes off for a code, which is typed next: the keyboard's own key leaves the keyboard up.
+          submitBehavior="submit"
+          onSubmitEditing={(e) => {
+            setUnfinished(!isIndianMobile(value));
+            onSubmitEditing?.(e);
+          }}
           editable={editable}
           accessibilityLabel={`${label}, ${t("fields.phonePrefixSpoken")}`}
           accessibilityHint={error ?? hint}
           placeholder="98765 43210"
           placeholderTextColor={colors.fgMuteDeep}
-          selectionColor={colors.accent}
-          cursorColor={colors.fg}
+          selectionColor={colors.accentSoft}
+          cursorColor={colors.accentText}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);
@@ -79,12 +95,12 @@ export const PhoneField = forwardRef<TextInput, PhoneFieldProps>(function PhoneF
             setFocused(false);
             onBlur?.(e);
           }}
-          style={[styles.input, { color: colors.fg }]}
+          style={[styles.input, { color: colors.fg }, noRing]}
           {...rest}
         />
       </View>
       {error ? (
-        <Text style={styles.error} tone="danger" accessibilityLiveRegion="polite">
+        <Text variant="smallStrong" tone="danger" accessibilityLiveRegion="polite">
           {error}
         </Text>
       ) : hint ? (
@@ -97,20 +113,18 @@ export const PhoneField = forwardRef<TextInput, PhoneFieldProps>(function PhoneF
 });
 
 const styles = StyleSheet.create({
-  wrap: { gap: 8 },
-  box: { minHeight: 52, flexDirection: "row", alignItems: "center", borderWidth: hairline },
-  prefix: { fontFamily: fonts.semibold, fontSize: 16, paddingLeft: 14, paddingRight: 10 },
-  divider: { width: hairline, alignSelf: "stretch", marginVertical: 12 },
+  wrap: { gap: 7 },
+  box: { minHeight: 60, flexDirection: "row", alignItems: "center", borderWidth: 1.5 },
+  prefix: { fontFamily: fonts.bold, fontSize: 19, lineHeight: 28, paddingLeft: 16, paddingRight: 12 },
+  divider: { width: hairline, alignSelf: "stretch", marginVertical: 13 },
   input: {
     flex: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 13,
-    fontFamily: fonts.regular,
-    fontSize: 16,
+    minWidth: 0,
+    paddingHorizontal: 13,
+    paddingVertical: 12,
+    fontFamily: fonts.bold,
+    fontSize: 20,
     fontVariant: ["tabular-nums"],
-    letterSpacing: 0.5,
-    // The box's border shows focus; in the web preview the browser would add a second ring.
-    outlineWidth: 0,
+    letterSpacing: 0.6,
   },
-  error: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18 },
 });

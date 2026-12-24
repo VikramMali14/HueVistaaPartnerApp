@@ -1,30 +1,17 @@
-import Feather from "@expo/vector-icons/Feather";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { messageFor } from "@/api/errors";
+import { isSwitchedOff, messageFor } from "@/api/errors";
 import { shopApi, type LeaveRequest, type PriceRequest } from "@/api/endpoints/shop";
 import { AttendanceAsks } from "@/features/shop/AttendanceAsks";
 import { keys } from "@/api/query-keys";
-import {
-  Button,
-  EmptyState,
-  ErrorState,
-  Pill,
-  type PillTone,
-  Screen,
-  Segmented,
-  Sheet,
-  Skeleton,
-  Text,
-  TextField,
-  useToast,
-} from "@/components/ui";
+import { Banner, Button, EmptyState, ErrorState, Icon, Pill, type PillTone, Screen, Segmented, Sheet, Skeleton, Text, TextField, useToast } from "@/components/ui";
 import { useShop } from "@/features/shop/ShopContext";
 import { ShopGate } from "@/features/shop/ShopGate";
 import { ShopHeader } from "@/features/shop/ShopHeader";
+import { SwitchedOff } from "@/features/shop/SwitchedOff";
 import { useShopLeave, useShopPriceRequests } from "@/features/shop/use-shop";
 import { daysWords, leaveStatus, leaveWhen } from "@/features/shop/words";
 import { t } from "@/i18n";
@@ -66,34 +53,39 @@ export default function ShopAsks() {
     <Screen scroll edges={["top"]} onRefresh={pull.onRefresh} refreshing={pull.refreshing} contentStyle={{ gap: space.lg, paddingBottom: space.xxl }}>
       <ShopHeader title={t("shop.asks.title")} />
       <ShopGate>
-        {(current) => (
-          <>
-            <Segmented<Tab>
-              options={[
-                { value: "prices", label: openQuestions ? `${t("shop.asks.prices")} · ${openQuestions}` : t("shop.asks.prices") },
-                { value: "leave", label: openLeave ? `${t("shop.asks.leave")} · ${openLeave}` : t("shop.asks.leave") },
-                {
-                  value: "attendance",
-                  label: openAttendance ? `${t("shop.asks.attendance")} · ${openAttendance}` : t("shop.asks.attendance"),
-                },
-              ]}
-              value={tab}
-              onChange={(next) => {
-                buzz.select();
-                setTab(next);
-              }}
-              accessibilityLabel={t("shop.asks.title")}
-              compact
-            />
-            {tab === "prices" ? (
-              <PriceQuestions orgId={current.id} query={requests} />
-            ) : tab === "leave" ? (
-              <LeaveAsks orgId={current.id} query={leave} />
-            ) : (
-              <AttendanceAsks orgId={current.id} />
-            )}
-          </>
-        )}
+        {(current) =>
+          // Neither the price questions nor the leave: no ask of any kind reaches this shop yet.
+          isSwitchedOff(requests.error) && isSwitchedOff(leave.error) ? (
+            <SwitchedOff part="asks" />
+          ) : (
+            <>
+              <Segmented<Tab>
+                options={[
+                  { value: "prices", label: openQuestions ? `${t("shop.asks.prices")} · ${openQuestions}` : t("shop.asks.prices") },
+                  { value: "leave", label: openLeave ? `${t("shop.asks.leave")} · ${openLeave}` : t("shop.asks.leave") },
+                  {
+                    value: "attendance",
+                    label: openAttendance ? `${t("shop.asks.attendance")} · ${openAttendance}` : t("shop.asks.attendance"),
+                  },
+                ]}
+                value={tab}
+                onChange={(next) => {
+                  buzz.select();
+                  setTab(next);
+                }}
+                accessibilityLabel={t("shop.asks.title")}
+                compact
+              />
+              {tab === "prices" ? (
+                <PriceQuestions orgId={current.id} query={requests} />
+              ) : tab === "leave" ? (
+                <LeaveAsks orgId={current.id} query={leave} />
+              ) : (
+                <AttendanceAsks orgId={current.id} />
+              )}
+            </>
+          )
+        }
       </ShopGate>
     </Screen>
   );
@@ -107,16 +99,20 @@ function PriceQuestions({ orgId, query }: { orgId: string; query: ReturnType<typ
   const queryClient = useQueryClient();
   const [answering, setAnswering] = useState<PriceRequest | null>(null);
   const [reply, setReply] = useState("");
+  // Said in the sheet: the app's short messages come under an open one.
+  const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   if (query.isPending) return <Skeleton height={96} radius={16} />;
+  if (!query.data && isSwitchedOff(query.error)) return <SwitchedOff part="prices" />;
   if (!query.data) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   const open = query.data.filter((r) => r.status === "OPEN");
   const answered = query.data.filter((r) => r.status === "ANSWERED");
 
   const send = async () => {
-    if (!answering || !reply.trim()) return;
+    if (!answering || !reply.trim() || busy) return;
     setBusy(true);
+    setProblem(null);
     try {
       const done = await shopApi.answerPrice(orgId, answering.id, { reply: reply.trim() });
       queryClient.setQueryData<PriceRequest[]>(keys.priceRequests(orgId), (cur) => (cur ?? []).map((r) => (r.id === done.id ? done : r)));
@@ -125,13 +121,13 @@ function PriceQuestions({ orgId, query }: { orgId: string; query: ReturnType<typ
       toast.show(t("shop.asks.replied", { name: answering.requestedByName }), "success");
       setAnswering(null);
     } catch (err) {
-      toast.show(messageFor(err, t("shop.asks.answerFailed")), "error");
+      setProblem(messageFor(err, t("shop.asks.answerFailed")));
     } finally {
       setBusy(false);
     }
   };
 
-  if (query.data.length === 0) return <EmptyState icon="message-circle" title={t("shop.asks.noQuestions")} />;
+  if (query.data.length === 0) return <EmptyState icon="message" title={t("shop.asks.noQuestions")} />;
 
   return (
     <View style={{ gap: space.sm }} testID="price-questions">
@@ -149,10 +145,11 @@ function PriceQuestions({ orgId, query }: { orgId: string; query: ReturnType<typ
           ) : null}
           <Button
             variant="secondary"
-            icon="corner-down-right"
+            icon="arrow-in"
             label={t("shop.asks.answer")}
             onPress={() => {
               setReply("");
+              setProblem(null);
               setAnswering(r);
             }}
             testID={`answer-${r.id}`}
@@ -194,8 +191,11 @@ function PriceQuestions({ orgId, query }: { orgId: string; query: ReturnType<typ
               placeholder={t("shop.asks.replyPlaceholder")}
               maxLength={300}
               autoFocus
+              returnKeyType="send"
+              onSubmitEditing={() => void send()}
               testID="answer-reply"
             />
+            {problem ? <Banner tone="danger" message={problem} testID="answer-failed" /> : null}
             <Button icon="send" label={t("shop.asks.sendReply")} loading={busy} disabled={busy || !reply.trim()} onPress={() => void send()} testID="answer-send" />
           </View>
         ) : null}
@@ -213,8 +213,10 @@ function LeaveAsks({ orgId, query }: { orgId: string; query: ReturnType<typeof u
   const [busy, setBusy] = useState<string | null>(null);
   const [refusing, setRefusing] = useState<LeaveRequest | null>(null);
   const [reply, setReply] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
 
   if (query.isPending) return <Skeleton height={120} radius={16} />;
+  if (!query.data && isSwitchedOff(query.error)) return <SwitchedOff part="staff" />;
   if (!query.data) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   if (query.data.length === 0) return <EmptyState icon="sun" title={t("shop.asks.noLeave")} />;
   const open = query.data.filter((l) => l.status === "OPEN");
@@ -223,6 +225,7 @@ function LeaveAsks({ orgId, query }: { orgId: string; query: ReturnType<typeof u
   /** `paid` left out with APPROVE goes by the shop's rule: paid as far as the leave left covers. */
   const answer = async (ask: LeaveRequest, action: "APPROVE" | "REFUSE", paid?: boolean, words?: string) => {
     setBusy(ask.id);
+    setProblem(null);
     try {
       const done = await shopApi.answerLeave(orgId, ask.id, {
         action,
@@ -237,7 +240,9 @@ function LeaveAsks({ orgId, query }: { orgId: string; query: ReturnType<typeof u
       toast.show(action === "APPROVE" ? t("shop.asks.approved") : t("shop.asks.refused", { name: ask.staffName }), "success");
       setRefusing(null);
     } catch (err) {
-      toast.show(messageFor(err, t("shop.asks.leaveFailed")), "error");
+      const why = messageFor(err, t("shop.asks.leaveFailed"));
+      if (refusing) setProblem(why);
+      else toast.show(why, "error");
     } finally {
       setBusy(null);
     }
@@ -302,6 +307,7 @@ function LeaveAsks({ orgId, query }: { orgId: string; query: ReturnType<typeof u
               disabled={busy !== null}
               onPress={() => {
                 setReply("");
+                setProblem(null);
                 setRefusing(l);
               }}
               testID={`refuse-${l.id}`}
@@ -348,6 +354,7 @@ function LeaveAsks({ orgId, query }: { orgId: string; query: ReturnType<typeof u
               maxLength={300}
               testID="refuse-reply"
             />
+            {problem ? <Banner tone="danger" message={problem} testID="refuse-failed" /> : null}
             <Button
               variant="danger"
               label={t("shop.asks.refuse")}
@@ -376,12 +383,12 @@ function AskCard({ children, waiting = false, testID }: { children: ReactNode; w
           gap: space.xs,
           borderRadius: radius.md,
           backgroundColor: colors.surface,
-          borderColor: waiting ? colors.ruleBrass : colors.rule,
+          borderColor: waiting ? colors.ruleAccent : colors.rule,
           borderLeftColor: waiting ? colors.accent : colors.rule,
         },
       ]}
     >
-      {waiting ? <Feather name="clock" size={14} color={colors.accentText} style={styles.clock} /> : null}
+      {waiting ? <Icon name="clock" size={14} color={colors.accentText} style={styles.clock} /> : null}
       {children}
     </View>
   );

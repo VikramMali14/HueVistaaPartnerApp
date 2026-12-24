@@ -1,10 +1,11 @@
-import Feather from "@expo/vector-icons/Feather";
 import { Image, type ImageContentFit } from "expo-image";
 import { useState } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { mediaSource } from "@/api/media";
 import { useTheme } from "@/theme";
+
+import { Icon } from "./Icon";
 
 /**
  * A picture the backend serves — a room photo, a ready-made room. Sits on a soft surface
@@ -42,7 +43,7 @@ export function RemoteImage({
           onError={() => setFailedUrl(url ?? null)}
         />
       ) : (
-        <Feather name="image" size={22} color={colors.fgMute} />
+        <Icon name="image" size={22} color={colors.fgMute} />
       )}
     </View>
   );

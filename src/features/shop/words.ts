@@ -8,7 +8,7 @@ import type {
   StaffDay,
 } from "@/api/endpoints/shop";
 import { t, type MessageKey } from "@/i18n";
-import { istHour, monthName, serverMoment } from "@/lib/dates";
+import { formatClock, istHour, monthName, serverMoment } from "@/lib/dates";
 import { formatRupees } from "@/lib/money";
 
 /** India Standard Time is UTC+5:30 all year. */
@@ -38,12 +38,7 @@ export function timeLabel(iso: string | null | undefined): string | null {
 }
 
 /** "7:31 pm" for a moment, in India. */
-export function clockLabel(at: number): string {
-  const ist = new Date(at + IST_OFFSET_MS);
-  const hours = ist.getUTCHours();
-  const minutes = String(ist.getUTCMinutes()).padStart(2, "0");
-  return `${hours % 12 || 12}:${minutes} ${hours < 12 ? t("time.am") : t("time.pm")}`;
-}
+export const clockLabel = formatClock;
 
 /** "3 h 12 min", "45 min" — how long, never below a minute's worth of nothing. */
 export function durationLabel(ms: number): string {
@@ -75,24 +70,24 @@ function weekday(index: number, form: "short" | "long"): string {
   return t(form === "short" ? "time.weekdaysShort" : "time.weekdaysLong").split(",")[index]?.trim() ?? "";
 }
 
-/** "Mon 24 Nov" from a register day; the day itself when it can't be read. */
+/** "Mon 24 Nov" from a register day; the day itself when it can't be read. Here and below, no line breaks between a day and its month. */
 export function dayLabel(day: string): string {
   const p = dayParts(day);
   if (!p) return day;
-  return `${weekday(p.weekday, "short")} ${p.d} ${monthName(p.m)}`;
+  return `${weekday(p.weekday, "short")} ${p.d}\u00a0${monthName(p.m)}`;
 }
 
 /** "Tuesday, 24 November" — the head of the Today screen and of a day's sheet. */
 export function longDayLabel(day: string): string {
   const p = dayParts(day);
   if (!p) return day;
-  return `${weekday(p.weekday, "long")}, ${p.d} ${monthName(p.m, "long")}`;
+  return `${weekday(p.weekday, "long")}, ${p.d}\u00a0${monthName(p.m, "long")}`;
 }
 
 /** "24 Nov" — a day in a range, where the weekday would crowd the line. */
 export function shortDay(day: string): string {
   const p = dayParts(day);
-  return p ? `${p.d} ${monthName(p.m)}` : day;
+  return p ? `${p.d}\u00a0${monthName(p.m)}` : day;
 }
 
 /** The day of the month, 1–31; 0 when the day can't be read. */

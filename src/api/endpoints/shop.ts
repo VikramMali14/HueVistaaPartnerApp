@@ -167,21 +167,6 @@ export interface Place {
   openToday?: boolean;
 }
 
-/** A place saved from where the owner stands. A name saved before moves that place. */
-export interface PlaceSave {
-  name: string;
-  latitude: number;
-  longitude: number;
-  accuracyMetres: number;
-  /** Where the register can tell them apart (PLACE_KINDS). */
-  kind?: PlaceKind;
-  radiusMetres?: number;
-  /** Who may mark from it, where the register can say (PLACE_PEOPLE); empty for everybody. */
-  staffIds?: string[];
-  startsOn?: string;
-  endsOn?: string;
-}
-
 /** GET /api/organizations/{orgId}/attendance — one day of the register. */
 export interface RegisterDay {
   shopId: string;
@@ -417,9 +402,6 @@ export const shopApi = {
   /** One status for everybody not marked yet that day (or for `staffIds`, with onlyUnmarked false). */
   markMany: (orgId: string, date: string, body: { status: AttendanceStatus; staffIds?: string[]; onlyUnmarked?: boolean }) =>
     api.request<RegisterDay>(`api/organizations/${seg(orgId)}/attendance/day/${seg(date)}`, { method: "POST", body }),
-  /** Save where this phone is as one of the shop's places ("Shop", "Godown") — a name saved before moves. */
-  savePlace: (orgId: string, body: PlaceSave) =>
-    api.request<Place[]>(`api/organizations/${seg(orgId)}/attendance/places`, { method: "POST", body }),
   /** Whether staff phones may mark them in and out by themselves at the shop's places (AUTO). Answers with today. */
   saveAutoAttendance: (orgId: string, autoAttendance: boolean) =>
     api.request<RegisterDay>(`api/organizations/${seg(orgId)}/attendance/settings`, { method: "PUT", body: { autoAttendance } }),

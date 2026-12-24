@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { isApiError } from "@/api/errors";
 import { painterApi } from "@/api/endpoints/painter";
 import { rewardsApi } from "@/api/endpoints/rewards";
+import { mayAskAgain } from "@/api/query-client";
 import { keys } from "@/api/query-keys";
 
 /** The painter's points: balance, batches and statement (P1, P2, P4, P9). */
@@ -20,13 +21,18 @@ export function useRedemptions() {
   return useQuery({ queryKey: keys.painterRedemptions, queryFn: rewardsApi.redemptions });
 }
 
+/** What customers bought with this painter's number, newest first: some of it has points still to take (P1, P2). */
+export function useReferrals() {
+  return useQuery({ queryKey: keys.painterReferrals, queryFn: rewardsApi.referrals });
+}
+
 /** The trade profile and listing (P1, P4, P5, P9, P12). */
 export function usePainterProfile() {
   return useQuery({
     queryKey: keys.painterProfile,
     queryFn: painterApi.profile,
     // No profile yet (404) is an answer, not a blip.
-    retry: (failures, err) => !(isApiError(err) && err.kind === "http" && err.status === 404) && failures < 2,
+    retry: (failures, err) => !(isApiError(err) && err.kind === "http" && err.status === 404) && mayAskAgain(failures, err),
   });
 }
 

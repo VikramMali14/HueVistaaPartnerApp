@@ -29,7 +29,7 @@ export function SectionHeader({
       </View>
       {actionLabel && onAction ? (
         <View style={styles.action}>
-          <Button variant="ghost" block={false} label={actionLabel} onPress={onAction} />
+          <Button variant="ghost" size="sm" block={false} label={actionLabel} onPress={onAction} />
         </View>
       ) : null}
     </View>
@@ -39,5 +39,5 @@ export function SectionHeader({
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   text: { flex: 1, gap: 2 },
-  action: { marginRight: -12 },
+  action: { marginRight: -12, marginVertical: -8 },
 });

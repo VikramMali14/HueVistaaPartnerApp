@@ -1,30 +1,31 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import * as Haptics from "expo-haptics";
-import { useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { useEffect, useState } from "react";
+import { useLocalSearchParams } from "expo-router";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { isApiError, messageFor } from "@/api/errors";
+import { isRefused, messageFor } from "@/api/errors";
 import { rewardsApi, type RewardClaim, type RewardClaimedBy, type RewardScan } from "@/api/endpoints/rewards";
+import { mayAskAgain } from "@/api/query-client";
 import { claimChanges, keys } from "@/api/query-keys";
-import { BackButton, Banner, Button, Card, CountUp, EmptyState, Screen, Skeleton, Text } from "@/components/ui";
+import { Banner, Button, Card, Coin, ColourScreen, Fact, IconTile, Skeleton, Text } from "@/components/ui";
+import { Landed } from "@/features/painter/Landed";
+import { useLeaveClaim } from "@/features/painter/leave-claim";
 import { claimLanded, points } from "@/features/painter/points";
 import { rewardTokenFrom } from "@/features/painter/reward-token";
-import { t } from "@/i18n";
-import { announce } from "@/lib/announce";
+import { fromServer, t } from "@/i18n";
 import { formatServerDate } from "@/lib/dates";
 import { useSubmit } from "@/lib/use-submit";
 import { useTheme } from "@/theme";
 
 /**
- * P6 · Claim a board. Spec: docs/05-screens-painter.md — P6. Web reference:
- * HueVistaaPainter components/app/claim-panel.tsx.
+ * P6 · Claim a board. Web reference: HueVistaaPainter components/app/claim-panel.tsx.
  *
  * What the board is worth to this painter (it reserves nothing), and Claim. A board pays
  * once — to whoever scans it first, a painter or the shop — so a board somebody already took
- * says who, when and for how many points, in the painter's language ("Scanned by"). Any other
- * reason it can't pay is the server's own sentence — expired, not a bought room, not
- * finished. Claimed: the points count up, with the new balance, felt and said.
+ * says who, when and for how many points, in the painter's language ("Scanned by"). A room bought
+ * with a certified painter's number has paid that painter already, so its board says whom the
+ * points went to. Any other reason it can't pay is the server's own sentence — expired, not a
+ * bought room, not finished. Claimed: `Landed`.
  *
  * Claiming has no request key: asked twice, the second is refused with the words used when
  * another painter won. So a claim that got no answer is never simply asked again — the
@@ -32,9 +33,9 @@ import { useTheme } from "@/theme";
  * is this claim, landed.
  */
 export default function ClaimBoard() {
-  const router = useRouter();
+  const { scanAnother, done } = useLeaveClaim();
   const queryClient = useQueryClient();
-  const { space } = useTheme();
+  const { hues, space } = useTheme();
   const { token: raw } = useLocalSearchParams<{ token: string }>();
   const token = rewardTokenFrom(typeof raw === "string" ? raw : "") ?? "";
   const scan = useQuery({
@@ -43,29 +44,11 @@ export default function ClaimBoard() {
     enabled: Boolean(token),
     staleTime: 0,
     // A refusal is an answer: only a lost connection is worth asking again.
-    retry: (failures, err) => !(isApiError(err) && err.kind === "http" && err.status < 500) && failures < 2,
+    retry: (failures, err) => !isRefused(err) && mayAskAgain(failures, err),
   });
   const claiming = useSubmit();
   const [claimed, setClaimed] = useState<RewardClaim | null>(null);
   const [claimError, setClaimError] = useState<string | null>(null);
-
-  // Claimed: felt as well as seen, and said (once).
-  useEffect(() => {
-    if (!claimed) return;
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    announce(t("painter.claim.newBalance", { points: points(claimed.balance) }));
-  }, [claimed]);
-
-  const scanAnother = () => {
-    const to = "/painter/scan" as Href;
-    if (router.canDismiss()) router.dismissTo(to);
-    else router.replace(to);
-  };
-  const done = () => {
-    const to = "/painter" as Href;
-    if (router.canDismiss()) router.dismissTo(to);
-    else router.replace(to);
-  };
 
   const claim = (board: RewardScan) =>
     void claiming.run(async () => {
@@ -75,7 +58,7 @@ export default function ClaimBoard() {
         const result = await rewardsApi.claim(token);
         setClaimed(result);
       } catch (err) {
-        if (isApiError(err) && err.kind === "http" && err.status < 500) {
+        if (isRefused(err)) {
           // Refused: the board as it stands now says why (once — not again in a banner,
           // unless it still looks claimable, when the refusal's own sentence is the news).
           const now = await scan.refetch();
@@ -118,95 +101,129 @@ export default function ClaimBoard() {
       }
     });
 
-  if (claimed) {
-    return (
-      <Screen
-        footer={
-          <View style={{ gap: space.xs }}>
-            <Button label={t("painter.claim.scanAnother")} icon="maximize" onPress={scanAnother} testID="claim-scan-another" />
-            <Button variant="secondary" label={t("painter.claim.seeWhatItBuys")} onPress={() => router.replace("/painter/rewards")} />
-            <Button variant="ghost" label={t("painter.claim.done")} onPress={done} />
-          </View>
-        }
-      >
-        <View style={[styles.fill, styles.center, { gap: space.md }]} testID="claim-landed" accessibilityLiveRegion="polite">
-          <Text variant="label" tone="accent">
-            {t("painter.claim.landed")}
-          </Text>
-          <CountUp value={claimed.pointsAwarded} from={0} variant="display" tone="accent" format={(n) => `+${Math.round(n).toLocaleString("en-IN")}`} style={styles.big} />
-          <Text variant="painterBody" tone="soft" align="center">
-            {t("painter.claim.newBalance", { points: points(claimed.balance) })}
-          </Text>
-        </View>
-      </Screen>
-    );
-  }
+  if (claimed) return <Landed awarded={claimed.pointsAwarded} balance={claimed.balance} onScanAnother={scanAnother} onDone={done} />;
 
   if (!token) {
     return (
-      <Screen>
-        <BackButton fallback="/painter/scan" />
-        <EmptyState icon="slash" title={t("painter.claim.badLink")} actionLabel={t("painter.claim.openScanner")} onAction={scanAnother} />
-      </Screen>
+      <ColourScreen
+        hue="plain"
+        ghost="scan"
+        back="/painter/scan"
+        title={t("painter.claim.badLink")}
+        footer={<Button variant="sun" icon="scan" label={t("painter.claim.openScanner")} onPress={scanAnother} />}
+      >
+        <Text variant="painterBody" tone="soft">
+          {t("painter.scan.where")}
+        </Text>
+      </ColourScreen>
     );
   }
 
   const board = scan.data;
-  let body;
-  let footer = null;
   if (scan.isPending) {
-    body = (
-      <View style={{ gap: space.sm }} testID="claim-loading">
-        <Skeleton height={28} width="70%" />
-        <Skeleton height={140} radius={16} />
-      </View>
-    );
-  } else if (!board) {
-    // "That code isn't one of ours." — or no connection, with Retry.
-    const refused = isApiError(scan.error) && scan.error.kind === "http" && scan.error.status < 500;
-    body = <Banner tone={refused ? "warning" : "danger"} message={messageFor(scan.error, t("painter.claim.readFailed"))} testID="claim-read-failed" />;
-    footer = (
-      <View style={{ gap: space.xs }}>
-        {refused ? null : <Button label={t("common.retry")} onPress={() => void scan.refetch()} />}
-        <Button variant={refused ? "primary" : "ghost"} label={t("painter.claim.scanAnother")} onPress={scanAnother} />
-      </View>
-    );
-  } else {
-    body = (
-      <Card lit={board.claimable}>
-        <View style={{ gap: space.sm }} testID="claim-preview">
-          <Text variant="label" tone="accent">
-            {t("painter.claim.eyebrow")}
-          </Text>
-          <Text variant="title2" accessibilityRole="header">
-            {board.claimable ? t("painter.claim.worth", { points: points(board.points) }) : t("painter.claim.nothing")}
-          </Text>
-          <Text variant="painterBody" tone="soft" testID="claim-reason">
-            {board.claimable ? t("painter.claim.worthBody") : takenText(board)}
-          </Text>
-          <View style={{ gap: space.xxs, marginTop: space.xs }}>
-            <Fact label={t("painter.claim.scannedBy")} value={scannedBy(board)} />
-            {board.expiresAt ? <Fact label={t("painter.claim.until")} value={formatServerDate(board.expiresAt)} /> : null}
-          </View>
-          {claimError ? <Banner tone="danger" message={claimError} testID="claim-error" /> : null}
+    return (
+      <ColourScreen hue="points" ghost="scan" back="/painter/scan" title={t("painter.claim.eyebrow")}>
+        <View style={{ gap: space.md }} testID="claim-loading">
+          <Skeleton height={28} width="70%" />
+          <Skeleton height={140} radius={20} />
         </View>
-      </Card>
+      </ColourScreen>
     );
-    footer = board.claimable ? (
-      <View style={{ gap: space.xs }}>
-        <Button label={t("painter.claim.claim", { points: points(board.points) })} onPress={() => claim(board)} loading={claiming.busy} testID="claim-go" />
-        <Button variant="ghost" label={t("painter.claim.notNow")} onPress={scanAnother} disabled={claiming.busy} />
-      </View>
-    ) : (
-      <Button label={t("painter.claim.scanAnother")} icon="maximize" onPress={scanAnother} testID="claim-scan-another" />
+  }
+  if (!board) {
+    // "That code isn't one of ours." — or no connection, with Retry.
+    const refused = isRefused(scan.error);
+    return (
+      <ColourScreen
+        hue="plain"
+        ghost={refused ? "scan" : "cloud-off"}
+        back="/painter/scan"
+        title={t("painter.claim.eyebrow")}
+        footer={
+          <>
+            {refused ? null : <Button label={t("common.retry")} onPress={() => void scan.refetch()} />}
+            <Button variant={refused ? "sun" : "ghost"} icon={refused ? "scan" : undefined} label={t("painter.claim.scanAnother")} onPress={scanAnother} />
+          </>
+        }
+      >
+        <Banner tone={refused ? "warning" : "danger"} message={messageFor(scan.error, t("painter.claim.readFailed"))} testID="claim-read-failed" />
+      </ColourScreen>
     );
   }
 
+  if (board.claimable) {
+    return (
+      <ColourScreen
+        hue="rewards"
+        back="/painter/scan"
+        eyebrow={t("painter.claim.eyebrow")}
+        title={t("painter.claim.worth", { points: points(board.points) })}
+        head={
+          <View style={[styles.row, { gap: space.md }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Coin size={72} />
+            <Text variant="figure" color={hues.rewards.blockOn} style={styles.worth}>
+              {`+${board.points.toLocaleString("en-IN")}`}
+            </Text>
+          </View>
+        }
+        footer={
+          <>
+            <Button label={t("painter.claim.claim", { points: points(board.points) })} onPress={() => claim(board)} loading={claiming.busy} testID="claim-go" />
+            <Button variant="ghost" label={t("painter.claim.notNow")} onPress={scanAnother} disabled={claiming.busy} />
+          </>
+        }
+      >
+        {claimError ? <Banner tone="danger" message={claimError} testID="claim-error" /> : null}
+        <View style={{ gap: space.md }} testID="claim-preview">
+          <Text variant="painterBody" tone="soft" testID="claim-reason">
+            {t("painter.claim.worthBody")}
+          </Text>
+          <Card>
+            <Fact label={t("painter.claim.scannedBy")} value={scannedBy(board)} />
+            {board.expiresAt ? <Fact label={t("painter.claim.until")} value={formatServerDate(board.expiresAt)} /> : null}
+          </Card>
+        </View>
+      </ColourScreen>
+    );
+  }
+
+  const taken = Boolean(board.claimedBy) || board.painterClaimed || board.retailerClaimed;
+  const byShop = board.claimedBy ? board.claimedBy.role === "RETAILER" : board.retailerClaimed;
+  const yours = Boolean(board.claimedBy?.yours);
   return (
-    <Screen scroll footer={footer} contentStyle={{ gap: space.lg }}>
-      <BackButton fallback="/painter/scan" />
-      {body}
-    </Screen>
+    <ColourScreen
+      hue="plain"
+      ghost="scan"
+      back="/painter/scan"
+      eyebrow={t("painter.claim.eyebrow")}
+      title={t("painter.claim.nothing")}
+      footer={<Button variant="sun" label={t("painter.claim.scanAnother")} icon="scan" onPress={scanAnother} testID="claim-scan-another" />}
+    >
+      {claimError ? <Banner tone="danger" message={claimError} testID="claim-error" /> : null}
+      <View style={{ gap: space.md }} testID="claim-preview">
+        {taken ? (
+          <Card>
+            <View style={[styles.row, { gap: space.md }]}>
+              <IconTile icon={byShop ? "shop" : "brush"} hue={byShop ? "shops" : "points"} size={52} solid />
+              <View style={styles.fill}>
+                <Text variant="small" tone="mute">
+                  {t(board.paidAtSale ? "painter.claim.pointsWentTo" : "painter.claim.scannedBy")}
+                </Text>
+                <Text variant="painterStrong">{board.paidAtSale && yours ? t("painter.claim.toYou") : scannedBy(board)}</Text>
+              </View>
+            </View>
+          </Card>
+        ) : null}
+        <Text variant="painterBody" tone="soft" testID="claim-reason">
+          {takenText(board)}
+        </Text>
+        {taken && !yours ? (
+          <Text variant="small" tone="mute">
+            {t(board.paidAtSale ? "painter.claim.tipNumber" : "painter.claim.tip")}
+          </Text>
+        ) : null}
+      </View>
+    </ColourScreen>
   );
 }
 
@@ -248,23 +265,11 @@ function takenText(board: RewardScan): string {
       ? t("painter.claim.takenByYou", { date, points: points(by.points) })
       : t("painter.claim.takenByOther", { who: claimant(by), date, points: points(by.points) });
   }
-  return board.reason ?? "";
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.fact} accessible accessibilityLabel={`${label}: ${value}`}>
-      <Text variant="small" tone="mute" style={styles.fill}>
-        {label}
-      </Text>
-      <Text variant="bodyStrong">{value}</Text>
-    </View>
-  );
+  return fromServer(board.reason ?? "");
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  center: { alignItems: "center", justifyContent: "center" },
-  big: { fontSize: 64, lineHeight: 72 },
-  fact: { flexDirection: "row", alignItems: "center", minHeight: 28 },
+  row: { flexDirection: "row", alignItems: "center" },
+  worth: { fontSize: 60, lineHeight: 76 },
 });

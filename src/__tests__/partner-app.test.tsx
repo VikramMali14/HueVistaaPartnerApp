@@ -3,10 +3,11 @@
  * confirms its emailed code; a number with no shop or painter behind it, somebody at a counter and
  * an admin are each turned away with where they belong), and a shop's owner works their day — what
  * needs them, the register, the staff's price questions and asks for leave, the price list, and
- * their account. Only the network, the phone's location and the secure store are faked.
+ * their account. Only the network and the secure store are faked.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
+import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
+import { AppState, Keyboard, TextInput } from "react-native";
 
 import type {
   AttendanceCorrection,
@@ -28,6 +29,14 @@ import type { AuthResponse, UserProfile } from "@/api/types";
 import { setLanguage } from "@/i18n";
 import { addDays, dayFromToday, shortDay } from "@/features/shop/words";
 
+/** The fields given the cursor since the last look, by their test ids. */
+const focused = () => {
+  const { focus } = (TextInput as unknown as { prototype: { focus: jest.Mock } }).prototype;
+  const fields = focus.mock.contexts.map((field) => (field as { props: { testID?: string } }).props.testID);
+  focus.mockClear();
+  return fields;
+};
+
 const mockSecure: Record<string, string> = {};
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(async (key: string) => mockSecure[key] ?? null),
@@ -38,19 +47,21 @@ jest.mock("expo-secure-store", () => ({
     delete mockSecure[key];
   }),
 }));
-jest.mock("expo-web-browser", () => ({ openBrowserAsync: jest.fn(async () => ({})) }));
+jest.mock("expo-web-browser", () => ({ WebBrowserResultType: { OPENED: "opened" }, openBrowserAsync: jest.fn(async () => ({ type: "opened" })) }));
 const mockBrowser = jest.requireMock("expo-web-browser") as { openBrowserAsync: jest.Mock };
-jest.mock("expo-location", () => ({
-  getForegroundPermissionsAsync: jest.fn(),
-  requestForegroundPermissionsAsync: jest.fn(),
-  hasServicesEnabledAsync: jest.fn(),
-  getCurrentPositionAsync: jest.fn(),
-  Accuracy: { High: 4 },
-}));
-const mockLocation = jest.requireMock("expo-location") as Record<
-  "getForegroundPermissionsAsync" | "requestForegroundPermissionsAsync" | "hasServicesEnabledAsync" | "getCurrentPositionAsync",
-  jest.Mock
->;
+
+/** Press what opens the website, and have it lie over the app, as Android's browser does. */
+async function pressForWebsite(testID: string) {
+  const listening = AppState.addEventListener as jest.Mock;
+  const from = listening.mock.calls.length;
+  fireEvent.press(screen.getByTestId(testID));
+  await waitFor(() => expect(mockBrowser.openBrowserAsync).toHaveBeenCalled());
+  // The page doesn't change under the thumb that pressed.
+  expect(screen.getByTestId(testID)).toBeTruthy();
+  await act(async () => {
+    for (const [type, listener] of listening.mock.calls.slice(from)) if (type === "change") listener("background");
+  });
+}
 
 const mockAuth = {
   phoneStart: jest.fn(),
@@ -58,7 +69,9 @@ const mockAuth = {
   login: jest.fn<Promise<AuthResponse>, [Record<string, unknown>]>(),
   shopEmailCode: jest.fn<Promise<AuthResponse>, [Record<string, unknown>]>(),
   shopEmailCodeResend: jest.fn(),
+  switchProfile: jest.fn<Promise<AuthResponse>, [Record<string, unknown>]>(),
   profile: jest.fn<Promise<UserProfile>, []>(),
+  updateProfile: jest.fn<Promise<UserProfile>, [Record<string, unknown>]>(),
   logout: jest.fn(async () => undefined),
 };
 jest.mock("@/api/endpoints/auth", () => ({ authApi: mockAuth }));
@@ -69,7 +82,6 @@ const mockShop = {
   register: jest.fn<Promise<RegisterDay>, [string, string?]>(),
   mark: jest.fn<Promise<StaffDay>, [string, string, string, string | null]>(),
   markMany: jest.fn<Promise<RegisterDay>, [string, string, Record<string, unknown>]>(),
-  savePlace: jest.fn(),
   saveAutoAttendance: jest.fn(),
   saveForgotOut: jest.fn(),
   trends: jest.fn<Promise<AttendanceTrends>, [string, number]>(),
@@ -199,9 +211,6 @@ function signedIn(profile: UserProfile = OWNER) {
 beforeEach(async () => {
   for (const key of Object.keys(mockSecure)) delete mockSecure[key];
   for (const fn of [...Object.values(mockShop), ...Object.values(mockAuth)]) fn.mockReset();
-  for (const name of ["getForegroundPermissionsAsync", "requestForegroundPermissionsAsync", "hasServicesEnabledAsync", "getCurrentPositionAsync"] as const) {
-    mockLocation[name].mockReset();
-  }
   mockBrowser.openBrowserAsync.mockClear();
   queryClient.clear();
   await AsyncStorage.clear();
@@ -250,6 +259,111 @@ describe("signing in", () => {
     expect(mockSecure["hvp.refresh"]).toBe("refresh-1");
   });
 
+  it("sends a number on the keyboard's own key too, leaving the keyboard for the code, and says when digits are missing", async () => {
+    const missing = "Enter a 10-digit mobile number, e.g. 98765 43210.";
+    mockAuth.phoneStart.mockClear();
+    mockAuth.phoneStart.mockResolvedValue({ phone: "*******3210", expiresInSeconds: 600, resendAfterSeconds: 30 });
+    renderRouter("./app", { initialUrl: "/phone" });
+
+    const number = () => screen.getByTestId("phone-input");
+    await waitFor(() => expect(number()).toBeTruthy());
+    // Left to itself it would put the keyboard away, for the next page to bring it back.
+    expect(number().props.submitBehavior).toBe("submit");
+    fireEvent.changeText(number(), "98765 432");
+    expect(screen.queryByText(missing)).toBeNull();
+    fireEvent(number(), "submitEditing");
+    expect(screen.getByText(missing)).toBeTruthy();
+    fireEvent.changeText(number(), "98765 4321");
+    expect(screen.queryByText(missing)).toBeNull();
+    expect(mockAuth.phoneStart).not.toHaveBeenCalled();
+
+    fireEvent.changeText(number(), "98765 43210");
+    fireEvent(number(), "submitEditing");
+    await waitFor(() => expect(screen).toHavePathname("/code"));
+    expect(mockAuth.phoneStart).toHaveBeenCalledWith("+919876543210");
+  });
+
+  it("goes from the email to the password with the keyboard up", async () => {
+    renderRouter("./app", { initialUrl: "/email" });
+    await waitFor(() => expect(screen.getByTestId("email-input")).toBeTruthy());
+    expect(screen.getByTestId("email-input").props.submitBehavior).toBe("submit");
+  });
+
+  it("keeps the keyboard after a wrong code, for the next try, and puts it away after the right one", async () => {
+    const putAway = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => {});
+    mockAuth.phoneVerify
+      .mockRejectedValueOnce(new ApiError("http", 400, "Incorrect code. 4 attempts left."))
+      .mockResolvedValue({ ...TOKENS, user: PAINTER });
+    mockAuth.profile.mockResolvedValue(PAINTER);
+    renderRouter("./app", { initialUrl: "/code?phone=%2B919876543210&resendAfter=30" });
+
+    await waitFor(() => expect(screen.getByTestId("code-input")).toBeTruthy());
+    fireEvent.changeText(screen.getByTestId("code-input"), "111111");
+    await waitFor(() => expect(screen.getByText("Incorrect code. 4 attempts left.")).toBeTruthy());
+    expect(screen.getByTestId("code-input").props.value).toBe("");
+    expect(putAway).not.toHaveBeenCalled();
+
+    fireEvent.changeText(screen.getByTestId("code-input"), "123456");
+    await waitFor(() => expect(screen).toHavePathname("/painter"));
+    expect(putAway).toHaveBeenCalled();
+    putAway.mockRestore();
+  });
+
+  it("says at once that nobody has an account with a number, and leads a painter to the page that makes one", async () => {
+    mockAuth.phoneStart.mockRejectedValueOnce(
+      new ApiError("http", 404, "This mobile number isn't registered with HueVistaa yet. Create your account first, then sign in.", undefined, "PHONE_NOT_REGISTERED"),
+    );
+    renderRouter("./app", { initialUrl: "/phone" });
+
+    await waitFor(() => expect(screen.getByTestId("phone-input")).toBeTruthy());
+    fireEvent.changeText(screen.getByTestId("phone-input"), "9811122233");
+    fireEvent.press(screen.getByTestId("phone-send"));
+    await waitFor(() => expect(screen.getByTestId("no-account")).toBeTruthy());
+    // No code was texted, so there is no page to type one into, and this one stops saying it will text one.
+    expect(screen).toHavePathname("/phone");
+    expect(screen.queryByText(/text you a 6-digit code/)).toBeNull();
+    await pressForWebsite("no-account-painter");
+    expect(mockBrowser.openBrowserAsync).toHaveBeenCalledWith("https://painter.huevistaa.com/register", expect.anything());
+
+    // Back from the website with an account: the number is still there, and the button sends it again.
+    await waitFor(() => expect(screen.getByTestId("phone-came-back")).toBeTruthy());
+    expect(screen.queryByTestId("no-account")).toBeNull();
+    expect(screen.getByText(/text you a 6-digit code/)).toBeTruthy();
+    mockAuth.phoneStart.mockResolvedValue({ phone: "*******2233", expiresInSeconds: 600, resendAfterSeconds: 30 });
+    fireEvent.press(screen.getByTestId("phone-send"));
+    await waitFor(() => expect(screen).toHavePathname("/code"));
+    expect(mockAuth.phoneStart).toHaveBeenLastCalledWith("+919811122233");
+  });
+
+  it("takes that back when the number is put right", async () => {
+    mockAuth.phoneStart.mockRejectedValueOnce(new ApiError("http", 404, "Not registered", undefined, "PHONE_NOT_REGISTERED"));
+    renderRouter("./app", { initialUrl: "/phone" });
+
+    await waitFor(() => expect(screen.getByTestId("phone-input")).toBeTruthy());
+    fireEvent.changeText(screen.getByTestId("phone-input"), "9811122233");
+    fireEvent.press(screen.getByTestId("phone-send"));
+    await waitFor(() => expect(screen.getByTestId("no-account")).toBeTruthy());
+    expect(screen.queryByTestId("phone-send")).toBeNull();
+    fireEvent.changeText(screen.getByTestId("phone-input"), "981112223");
+    expect(screen.queryByTestId("no-account")).toBeNull();
+    expect(screen.getByTestId("phone-send")).toBeTruthy();
+  });
+
+  it("says the same after \"This isn't my account\", which opens no account either", async () => {
+    mockAuth.phoneVerify
+      .mockRejectedValueOnce(new ApiError("http", 409, "Already on an account", undefined, "PHONE_ON_UNCONFIRMED_ACCOUNT"))
+      .mockRejectedValueOnce(new ApiError("http", 404, "Not registered", undefined, "PHONE_NOT_REGISTERED"));
+    renderRouter("./app", { initialUrl: "/code?phone=%2B919811122233&resendAfter=30" });
+
+    await waitFor(() => expect(screen.getByTestId("code-input")).toBeTruthy());
+    fireEvent.changeText(screen.getByTestId("code-input"), "123456");
+    await waitFor(() => expect(screen.getByTestId("code-elsewhere")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("code-not-mine"));
+    await waitFor(() => expect(screen.getByTestId("no-account")).toBeTruthy());
+    expect(screen.queryByTestId("code-elsewhere")).toBeNull();
+    expect(mockAuth.phoneVerify).toHaveBeenLastCalledWith({ phone: "+919811122233", code: "123456", deviceToken: undefined, notMyAccount: true });
+  });
+
   it("asks a shop on a new phone for its emailed code, then keeps the phone trusted", async () => {
     mockAuth.phoneVerify.mockResolvedValue({ emailCodeRequired: true, challengeToken: "challenge-1", emailHint: "r***@example.com" });
     mockAuth.shopEmailCode.mockResolvedValue({ ...TOKENS, deviceToken: "device-1", user: OWNER });
@@ -268,6 +382,27 @@ describe("signing in", () => {
     expect(mockSecure["hvp.device"]).toBe("device-1");
   });
 
+  it("asks nobody with an email that can't be one, and puts the cursor in it each time", async () => {
+    renderRouter("./app", { initialUrl: "/email" });
+    await waitFor(() => expect(screen.getByTestId("email-input")).toBeTruthy());
+    fireEvent.changeText(screen.getByTestId("email-input"), "ramesh@");
+    fireEvent.changeText(screen.getByTestId("password-input"), "secret123");
+    focused();
+    fireEvent.press(screen.getByTestId("email-submit"));
+    expect(screen.getByText("Enter a valid email address.")).toBeTruthy();
+    expect(focused()).toEqual(["email-input"]);
+    // The same words again, with the keyboard put away and the field out of view by now. It has the cursor
+    // already, and would do nothing if it were only given it once more.
+    const { isFocused, blur } = (TextInput as unknown as { prototype: Record<"isFocused" | "blur", jest.Mock> }).prototype;
+    isFocused.mockReturnValue(true);
+    blur.mockClear();
+    fireEvent.press(screen.getByTestId("email-submit"));
+    expect(blur).toHaveBeenCalledTimes(1);
+    expect(focused()).toEqual(["email-input"]);
+    isFocused.mockReset();
+    expect(mockAuth.login).not.toHaveBeenCalled();
+  });
+
   it("sends the trusted phone's token with every sign-in after", async () => {
     mockSecure["hvp.device"] = "device-1";
     mockAuth.login.mockResolvedValue({ ...TOKENS, user: OWNER });
@@ -283,17 +418,64 @@ describe("signing in", () => {
     expect(mockAuth.login).toHaveBeenCalledWith({ email: "ramesh@example.com", password: "secret123", deviceToken: "device-1" });
   });
 
+  // A page that goes with its box still open can leave the keyboard over the next one: seen on Android 16.
+  it("puts the keyboard away once the password is right, not after a wrong one, nor for a code to type next", async () => {
+    const putAway = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => {});
+    mockAuth.login
+      .mockRejectedValueOnce(new ApiError("http", 401, "Bad credentials"))
+      .mockResolvedValueOnce({ emailCodeRequired: true, challengeToken: "challenge-1", emailHint: "r***@example.com" })
+      .mockResolvedValue({ ...TOKENS, user: OWNER });
+    mockAuth.profile.mockResolvedValue(OWNER);
+    renderRouter("./app", { initialUrl: "/email" });
+
+    await waitFor(() => expect(screen.getByTestId("email-input")).toBeTruthy());
+    fireEvent.changeText(screen.getByTestId("email-input"), "ramesh@example.com");
+    fireEvent.changeText(screen.getByTestId("password-input"), "secret123");
+    fireEvent.press(screen.getByTestId("email-submit"));
+    await waitFor(() => expect(screen.getByTestId("email-error")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("email-submit"));
+    await waitFor(() => expect(screen).toHavePathname("/email-code"));
+    expect(putAway).not.toHaveBeenCalled();
+
+    // The arrow back leaves a page with a box open too.
+    fireEvent.press(screen.getByLabelText("Back"));
+    await waitFor(() => expect(screen).toHavePathname("/email"));
+    expect(putAway).toHaveBeenCalledTimes(1);
+    fireEvent.press(screen.getByTestId("email-submit"));
+    await waitFor(() => expect(screen).toHavePathname("/shop"));
+    expect(putAway).toHaveBeenCalledTimes(2);
+    putAway.mockRestore();
+  });
+
+  it("puts the keyboard away with a changed name", async () => {
+    signedIn(OWNER);
+    mockAuth.updateProfile.mockResolvedValue({ ...OWNER, name: "Ramesh K. Sharma" });
+    const putAway = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => {});
+    renderRouter("./app", { initialUrl: "/edit-name" });
+    await waitFor(() => expect(screen.getByDisplayValue(OWNER.name)).toBeTruthy());
+    fireEvent.changeText(screen.getByDisplayValue(OWNER.name), "Ramesh K. Sharma");
+    fireEvent.press(screen.getByText("Save"));
+    await waitFor(() => expect(screen).toHavePathname("/shop"));
+    expect(mockAuth.updateProfile).toHaveBeenCalledWith({ name: "Ramesh K. Sharma" });
+    expect(putAway).toHaveBeenCalled();
+    putAway.mockRestore();
+  });
+
   it("opens nothing for a number with no shop or painter behind it, and offers the way to one", async () => {
     mockAuth.phoneVerify.mockResolvedValue({ shopSignupRequired: true, signupTicket: "ticket-1" });
     renderRouter("./app", { initialUrl: "/code?phone=%2B919811122233&resendAfter=30" });
 
     await waitFor(() => expect(screen.getByTestId("code-input")).toBeTruthy());
     fireEvent.changeText(screen.getByTestId("code-input"), "123456");
-    await waitFor(() => expect(screen.getByTestId("code-no-account")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("no-account")).toBeTruthy());
     expect(mockSecure["hvp.refresh"]).toBeUndefined();
 
-    fireEvent.press(screen.getByText("Start a free trial for your shop"));
+    await pressForWebsite("no-account-shop");
     expect(mockBrowser.openBrowserAsync).toHaveBeenCalledWith("https://shop.huevistaa.com/trial", expect.anything());
+    // That code is spent. Whoever comes back with an account asks for another, with the number filled in.
+    await waitFor(() => expect(screen).toHavePathname("/phone"));
+    expect(screen.getByTestId("phone-input").props.value).toBe("98111 22233");
+    expect(screen.getByTestId("phone-came-back")).toBeTruthy();
   });
 
   it("turns away somebody at a shop's counter, naming the app that is theirs", async () => {
@@ -347,6 +529,118 @@ describe("signing in", () => {
   });
 });
 
+// ── Opening the app again ─────────────────────────────────────────────────────
+
+describe("opening the app again", () => {
+  const remembered = (profile: UserProfile) => AsyncStorage.setItem("hvp.profile", JSON.stringify(profile));
+
+  it("goes straight in as whoever was signed in, and takes the server's answer when it comes", async () => {
+    signedIn(PAINTER);
+    await remembered(PAINTER);
+    let answer!: (profile: UserProfile) => void;
+    mockAuth.profile.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    renderRouter("./app", { initialUrl: "/" });
+    await waitFor(() => expect(screen).toHavePathname("/painter"));
+    expect(screen.getByText(/, Ravi$/)).toBeTruthy();
+
+    await act(async () => answer({ ...PAINTER, name: "Ravindra Kumar" }));
+    await waitFor(() => expect(screen.getByText(/, Ravindra$/)).toBeTruthy());
+    expect(JSON.parse((await AsyncStorage.getItem("hvp.profile"))!)).toMatchObject({ name: "Ravindra Kumar" });
+  });
+
+  it("stays in when the server can't be reached", async () => {
+    signedIn(PAINTER);
+    await remembered(PAINTER);
+    mockAuth.profile.mockRejectedValue(new ApiError("network", 0, "Network request failed"));
+    renderRouter("./app", { initialUrl: "/" });
+    await waitFor(() => expect(mockAuth.profile).toHaveBeenCalledTimes(1));
+    await act(async () => {});
+    expect(screen).toHavePathname("/painter");
+    expect(mockSecure["hvp.refresh"]).toBe("refresh-1");
+  });
+
+  it("asks for a sign-in when the server says that one is over", async () => {
+    signedIn(PAINTER);
+    await remembered(PAINTER);
+    mockAuth.profile.mockRejectedValue(new ApiError("http", 401, "Unauthorized"));
+    renderRouter("./app", { initialUrl: "/" });
+    await waitFor(() => expect(screen).toHavePathname("/welcome"));
+    expect(mockSecure["hvp.refresh"]).toBeUndefined();
+    expect(await AsyncStorage.getItem("hvp.profile")).toBeNull();
+  });
+
+  it("goes over to the account the server names, when the phone remembered another of the person's", async () => {
+    signedIn(OWNER);
+    await remembered(PAINTER);
+    renderRouter("./app", { initialUrl: "/" });
+    await waitFor(() => expect(screen).toHavePathname("/shop"));
+    expect(JSON.parse((await AsyncStorage.getItem("hvp.profile"))!)).toMatchObject({ id: "u1" });
+  });
+
+  it("lets nobody back in who has signed out before the answer came", async () => {
+    signedIn(PAINTER);
+    await remembered(PAINTER);
+    let answer!: (profile: UserProfile) => void;
+    mockAuth.profile.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    renderRouter("./app", { initialUrl: "/painter/profile" });
+    await waitFor(() => expect(screen.getByTestId("settings-sign-out")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("settings-sign-out"));
+    await waitFor(() => expect(screen.getByTestId("sign-out-sheet-confirm")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("sign-out-sheet-confirm"));
+    await waitFor(() => expect(screen).toHavePathname("/welcome"));
+
+    await act(async () => answer(PAINTER));
+    expect(screen).toHavePathname("/welcome");
+    expect(await AsyncStorage.getItem("hvp.profile")).toBeNull();
+  });
+
+  it("asks for the account once more after a sign-in, so a lost answer doesn't cost another code", async () => {
+    mockAuth.phoneVerify.mockResolvedValue({ ...TOKENS, user: PAINTER });
+    mockAuth.profile.mockRejectedValueOnce(new ApiError("network", 0, "Network request failed")).mockResolvedValue(PAINTER);
+    renderRouter("./app", { initialUrl: "/code?phone=%2B919876543210&resendAfter=30" });
+    await waitFor(() => expect(screen.getByTestId("code-input")).toBeTruthy());
+    fireEvent.changeText(screen.getByTestId("code-input"), "123456");
+    await waitFor(() => expect(screen).toHavePathname("/painter"), { timeout: 4_000 });
+    expect(mockAuth.phoneVerify).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ── Another side of the same person ───────────────────────────────────────────
+
+describe("switching to the person's shop", () => {
+  const BOTH: UserProfile = {
+    ...PAINTER,
+    sides: [
+      { id: "side-p", kind: "PAINTER", role: "PAINTER", label: "Ravi Kumar", current: true, main: false, needsCode: false },
+      { id: "side-s", kind: "SHOP", role: "RETAILER", label: "Sharma Paints", current: false, main: true, needsCode: true },
+    ],
+  };
+
+  it("asks for the shop's emailed code in a sheet, empties the boxes after a wrong one, and goes in", async () => {
+    signedIn(BOTH);
+    mockAuth.switchProfile.mockResolvedValue({ emailCodeRequired: true, challengeToken: "challenge-1", emailHint: "s***p@example.com" });
+    mockAuth.shopEmailCode
+      .mockRejectedValueOnce(new ApiError("http", 400, "Incorrect code. 4 attempts left."))
+      .mockResolvedValue({ ...TOKENS, deviceToken: "device-1", user: OWNER });
+    renderRouter("./app", { initialUrl: "/painter/profile" });
+
+    await waitFor(() => expect(screen.getByTestId("switch-to-side-s")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("switch-to-side-s"));
+    await waitFor(() => expect(screen.getByTestId("switch-code")).toBeTruthy());
+    expect(mockAuth.switchProfile).toHaveBeenCalledWith(expect.objectContaining({ to: "side-s" }));
+
+    fireEvent.changeText(screen.getByTestId("switch-code"), "000000");
+    await waitFor(() => expect(screen.getByText("Incorrect code. 4 attempts left.")).toBeTruthy());
+    expect(screen.getByTestId("switch-code").props.value).toBe("");
+
+    mockAuth.profile.mockResolvedValue(OWNER);
+    fireEvent.changeText(screen.getByTestId("switch-code"), "123456");
+    await waitFor(() => expect(screen).toHavePathname("/shop"));
+    expect(mockAuth.shopEmailCode).toHaveBeenLastCalledWith({ challengeToken: "challenge-1", code: "123456" });
+    expect(mockSecure["hvp.device"]).toBe("device-1");
+  });
+});
+
 // ── The shop's Today ──────────────────────────────────────────────────────────
 
 describe("a shop's Today", () => {
@@ -379,6 +673,18 @@ describe("a shop's Today", () => {
     await waitFor(() => expect(screen.getByTestId("leave-l1")).toBeTruthy());
   });
 
+  it("counts one as one in what waits on the website", async () => {
+    mockShop.alerts.mockResolvedValue({
+      total: 6,
+      shops: [alertFor({ painterClaimsWaiting: 1, staffSalesWaiting: 1, materialListsWaiting: 1, paymentsNotReceived: 1, duesAsked: 1, godownEntries: 1 })],
+    });
+    renderRouter("./app", { initialUrl: "/shop" });
+    await waitFor(() => expect(screen.getByText("1 painter claim to check")).toBeTruthy());
+    for (const said of ["1 painter sale to check", "1 material list sent by a painter", "1 payment a painter says didn't arrive", "1 painter asked about what they're owed", "1 godown entry by your staff"]) {
+      expect(screen.getByText(said)).toBeTruthy();
+    }
+  });
+
   it("says plainly when nothing is waiting, and who is in today", async () => {
     renderRouter("./app", { initialUrl: "/shop" });
     await waitFor(() => expect(screen.getByTestId("needs-nothing")).toBeTruthy());
@@ -390,10 +696,40 @@ describe("a shop's Today", () => {
     expect(screen.queryByTestId("on-website")).toBeNull();
   });
 
-  it("says when the shop's staff aren't switched on yet", async () => {
-    mockShop.alerts.mockResolvedValue({ total: 0, shops: [] });
+  // How production answers until TeamVistaa is connected, and any shop the team hasn't switched on.
+  describe("a shop whose staff and price list aren't switched on yet", () => {
+    beforeEach(() => {
+      const off = new ApiError("http", 404, "This isn't available yet.", undefined, "TEAMVISTAA_OFF");
+      mockShop.alerts.mockResolvedValue({ total: 0, shops: [] });
+      for (const call of [mockShop.register, mockShop.leave, mockShop.priceRequests, mockShop.priceList]) call.mockRejectedValue(off);
+    });
+
+    it("is told on Today what will be here, not that something is waiting or missing", async () => {
+      renderRouter("./app", { initialUrl: "/shop" });
+      await waitFor(() => expect(screen.getByTestId("off-today")).toBeTruthy());
+      expect(screen.queryByTestId("today-register")).toBeNull();
+      fireEvent.press(screen.getByTestId("off-ask"));
+      expect(mockBrowser.openBrowserAsync).toHaveBeenCalledWith(expect.stringMatching(/\/legal\/contact$/), expect.anything());
+    });
+
+    it.each([
+      ["/shop/staff", "off-staff", "day-before"],
+      ["/shop/asks", "off-asks", "leave-l1"],
+      ["/shop/prices", "off-prices", "prices-search"],
+    ])("finds no Try again on %s, which could never work", async (url, panel, gone) => {
+      renderRouter("./app", { initialUrl: url });
+      await waitFor(() => expect(screen.getByTestId(panel)).toBeTruthy());
+      expect(screen.queryByText("Try again")).toBeNull();
+      expect(screen.queryByTestId(gone)).toBeNull();
+    });
+  });
+
+  it("offers Try again when what is waiting couldn't be read", async () => {
+    // A refusal, which is not asked for again by itself: a lost connection is, for some seconds.
+    mockShop.alerts.mockRejectedValue(new ApiError("http", 400, "Not now."));
     renderRouter("./app", { initialUrl: "/shop" });
-    await waitFor(() => expect(screen.getByTestId("staff-off")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Try again")).toBeTruthy());
+    expect(screen.queryByTestId("off-today")).toBeNull();
   });
 
   it("sends an account with no shop yet to set one up on the website", async () => {
@@ -426,6 +762,25 @@ describe("the register", () => {
     await waitFor(() => expect(screen.getByTestId("status-s2")).toHaveTextContent("Absent"));
   });
 
+  // The app's short messages come under an open sheet: a mark that wasn't taken said so where nobody saw it.
+  it("says in the sheet why a mark wasn't taken, and nothing of it to the next person", async () => {
+    const why = "This month's pay is made already.";
+    mockShop.mark.mockRejectedValueOnce(new ApiError("http", 409, why));
+    renderRouter("./app", { initialUrl: "/shop/staff" });
+    await waitFor(() => expect(screen.getByTestId("staff-s2")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("staff-s2"));
+    await waitFor(() => expect(screen.getByTestId("mark-sheet")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("mark-ABSENT"));
+    await waitFor(() => expect(within(screen.getByTestId("mark-sheet")).getByText(why)).toBeTruthy());
+
+    // A tap beside the sheet, which a screen reader passes over while the sheet is open.
+    fireEvent.press(within(screen.getByTestId("mark-sheet")).getByLabelText("Close", { includeHiddenElements: true }));
+    await waitFor(() => expect(screen.queryByTestId("mark-sheet")).toBeNull());
+    fireEvent.press(screen.getByTestId("staff-s1"));
+    await waitFor(() => expect(screen.getByTestId("mark-sheet")).toBeTruthy());
+    expect(screen.queryByText(why)).toBeNull();
+  });
+
   it("marks everybody not marked yet present at once", async () => {
     mockShop.markMany.mockResolvedValue(registerDay([SURESH_IN, staffDay("s2", "Mohan", { status: "PRESENT", markedBy: "SHOP" })]));
     renderRouter("./app", { initialUrl: "/shop/staff" });
@@ -446,20 +801,15 @@ describe("the register", () => {
     await waitFor(() => expect(mockShop.register).toHaveBeenCalledWith("o1", addDays(TODAY, -1)));
   });
 
-  it("saves the shop's place from where the owner stands", async () => {
-    mockLocation.getForegroundPermissionsAsync.mockResolvedValue({ granted: true });
-    mockLocation.hasServicesEnabledAsync.mockResolvedValue(true);
-    mockLocation.getCurrentPositionAsync.mockResolvedValue({ coords: { latitude: 26.45, longitude: 74.64, accuracy: 12 }, timestamp: 0 });
-    mockShop.savePlace.mockResolvedValue([{ id: "pl1", name: "Shop", radiusMetres: 150 }]);
+  it("saves or changes a place on the shop's website, and never asks where the phone is", async () => {
+    mockShop.register.mockResolvedValue(registerDay([SURESH_IN, MOHAN], { places: [{ id: "pl1", name: "Shop", radiusMetres: 150 }] }));
     renderRouter("./app", { initialUrl: "/shop/staff" });
 
-    await waitFor(() => expect(screen.getByTestId("place-save")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("place-pl1")).toHaveTextContent(/Shop.*within 150 m/));
+    // An older register tells no places apart, so nothing more is said of it.
+    expect(screen.queryByTestId("place-pl1-details")).toBeNull();
     fireEvent.press(screen.getByTestId("place-save"));
-    await waitFor(() => expect(screen.getByTestId("place-sheet")).toBeTruthy());
-    fireEvent.press(screen.getByTestId("place-save-confirm"));
-
-    await waitFor(() => expect(mockShop.savePlace).toHaveBeenCalledWith("o1", { name: "Shop", latitude: 26.45, longitude: 74.64, accuracyMetres: 12 }));
-    await waitFor(() => expect(screen.getByTestId("place-pl1")).toBeTruthy());
+    await waitFor(() => expect(mockBrowser.openBrowserAsync).toHaveBeenCalledWith(expect.stringMatching(/\/staff\/attendance$/), expect.anything()));
   });
 
   it("on a machine shop shows the punches, and no places to save", async () => {
@@ -545,104 +895,34 @@ describe("the register", () => {
     expect(screen.queryByTestId("overtime-held-s2")).toBeNull();
   });
 
-  it("saves a customer's site for chosen people, for a week, standing at it", async () => {
-    mockLocation.getForegroundPermissionsAsync.mockResolvedValue({ granted: true });
-    mockLocation.hasServicesEnabledAsync.mockResolvedValue(true);
-    mockLocation.getCurrentPositionAsync.mockResolvedValue({ coords: { latitude: 26.47, longitude: 74.66, accuracy: 12 }, timestamp: 0 });
-    const shopPlace = { id: "pl1", name: "Shop", radiusMetres: 150, kind: "PLACE" as const, staffIds: [] };
+  it("says what each place is, for how long, and who marks there", async () => {
     mockShop.register.mockResolvedValue(
-      registerDay([SURESH_IN, MOHAN], { features: ["PLACE_KINDS", "PLACE_PEOPLE"], places: [shopPlace] }),
+      registerDay([SURESH_IN, MOHAN], {
+        features: ["PLACE_KINDS", "PLACE_PEOPLE"],
+        places: [
+          { id: "pl1", name: "Shop", radiusMetres: 150, kind: "PLACE", staffIds: [] },
+          { id: "pl2", name: "Mehta house", radiusMetres: 150, kind: "SITE", staffIds: ["s2"], startsOn: TODAY, endsOn: addDays(TODAY, 6), openToday: true },
+          { id: "pl3", name: "Vaishali Nagar", radiusMetres: 5000, kind: "AREA", staffIds: [] },
+        ],
+      }),
     );
-    const site = {
-      id: "pl2",
-      name: "Mehta house",
-      radiusMetres: 150,
-      kind: "SITE" as const,
-      staffIds: ["s2"],
-      startsOn: TODAY,
-      endsOn: addDays(TODAY, 6),
-      openToday: true,
-    };
-    mockShop.savePlace.mockResolvedValue([shopPlace, site]);
     renderRouter("./app", { initialUrl: "/shop/staff" });
 
     await waitFor(() => expect(screen.getByTestId("place-pl1-details")).toHaveTextContent("Shop or godown · Everybody"));
-    fireEvent.press(screen.getByTestId("place-save"));
-    await waitFor(() => expect(screen.getByTestId("place-sheet")).toBeTruthy());
-    fireEvent.press(screen.getByTestId("place-name-site"));
-    // A site needs a name of its own.
-    fireEvent.press(screen.getByTestId("place-save-confirm"));
-    await waitFor(() => expect(screen.getByTestId("place-error")).toHaveTextContent("Give it a name, like Mehta house or Vaishali Nagar."));
-    expect(mockShop.savePlace).not.toHaveBeenCalled();
-
-    fireEvent.changeText(screen.getByTestId("place-label"), "Mehta house");
-    expect(screen.getByTestId("place-days-6").props.accessibilityState).toMatchObject({ checked: true });
-    fireEvent.press(screen.getByTestId("place-who-s2"));
-    fireEvent.press(screen.getByTestId("place-save-confirm"));
-
-    await waitFor(() =>
-      expect(mockShop.savePlace).toHaveBeenCalledWith("o1", {
-        name: "Mehta house",
-        latitude: 26.47,
-        longitude: 74.66,
-        accuracyMetres: 12,
-        kind: "SITE",
-        startsOn: TODAY,
-        endsOn: addDays(TODAY, 6),
-        staffIds: ["s2"],
-      }),
+    expect(screen.getByTestId("place-pl2-details")).toHaveTextContent(
+      `Customer's site · ${shortDay(TODAY)} – ${shortDay(addDays(TODAY, 6))} · Only Mohan`,
     );
-    await waitFor(() =>
-      expect(screen.getByTestId("place-pl2-details")).toHaveTextContent(
-        `Customer's site · ${shortDay(TODAY)} – ${shortDay(addDays(TODAY, 6))} · Only Mohan`,
-      ),
-    );
+    expect(screen.getByTestId("place-pl3-details")).toHaveTextContent("Area for field staff · Everybody");
+    expect(screen.getByTestId("place-pl3")).toHaveTextContent(/within 5 km/);
   });
 
-  it("saves an area round the owner, for everybody", async () => {
-    mockLocation.getForegroundPermissionsAsync.mockResolvedValue({ granted: true });
-    mockLocation.hasServicesEnabledAsync.mockResolvedValue(true);
-    mockLocation.getCurrentPositionAsync.mockResolvedValue({ coords: { latitude: 26.9, longitude: 75.74, accuracy: 180 }, timestamp: 0 });
-    mockShop.register.mockResolvedValue(registerDay([SURESH_IN, MOHAN], { features: ["PLACE_KINDS", "PLACE_PEOPLE"] }));
-    mockShop.savePlace.mockResolvedValue([{ id: "pl3", name: "Vaishali Nagar", radiusMetres: 5000, kind: "AREA", staffIds: [] }]);
-    renderRouter("./app", { initialUrl: "/shop/staff" });
-
-    await waitFor(() => expect(screen.getByTestId("place-save")).toBeTruthy());
-    fireEvent.press(screen.getByTestId("place-save"));
-    await waitFor(() => expect(screen.getByTestId("place-name-area")).toBeTruthy());
-    fireEvent.press(screen.getByTestId("place-name-area"));
-    fireEvent.changeText(screen.getByTestId("place-label"), "Vaishali Nagar");
-    fireEvent.press(screen.getByTestId("place-radius-5000"));
-    // Somebody ticked and unticked again: it is everybody's.
-    fireEvent.press(screen.getByTestId("place-who-s1"));
-    fireEvent.press(screen.getByTestId("place-who-s1"));
-    fireEvent.press(screen.getByTestId("place-save-confirm"));
-
-    await waitFor(() =>
-      expect(mockShop.savePlace).toHaveBeenCalledWith("o1", {
-        name: "Vaishali Nagar",
-        latitude: 26.9,
-        longitude: 75.74,
-        accuracyMetres: 180,
-        kind: "AREA",
-        radiusMetres: 5000,
-        staffIds: [],
-      }),
-    );
-    await waitFor(() => expect(screen.getByTestId("place-pl3")).toHaveTextContent(/within 5 km/));
-  });
-
-  it("offers no sites, areas or phones marking by themselves where the register can't", async () => {
+  it("offers no phones marking by themselves, and no months, where the register can't", async () => {
     renderRouter("./app", { initialUrl: "/shop/staff" });
     await waitFor(() => expect(screen.getByTestId("place-save")).toBeTruthy());
     expect(screen.queryByTestId("auto-marks")).toBeNull();
     expect(screen.queryByTestId("forgot-out")).toBeNull();
     expect(screen.queryByTestId("trends")).toBeNull();
     expect(mockShop.trends).not.toHaveBeenCalled();
-    fireEvent.press(screen.getByTestId("place-save"));
-    await waitFor(() => expect(screen.getByTestId("place-name-shop")).toBeTruthy());
-    expect(screen.queryByTestId("place-name-site")).toBeNull();
-    expect(screen.queryByTestId("place-name-area")).toBeNull();
   });
 
   describe("late and absent", () => {
@@ -842,20 +1122,6 @@ describe("the register", () => {
     expect(within(screen.getByTestId("staff-s1")).getByText(/Out 8:00 pm/)).toBeTruthy();
     expect(within(screen.getByTestId("staff-s1")).queryByText(/Didn't mark out/)).toBeNull();
   });
-
-  it("saves no place when the phone can't say where it is", async () => {
-    mockLocation.getForegroundPermissionsAsync.mockResolvedValue({ granted: false });
-    mockLocation.requestForegroundPermissionsAsync.mockResolvedValue({ granted: false });
-    renderRouter("./app", { initialUrl: "/shop/staff" });
-
-    await waitFor(() => expect(screen.getByTestId("place-save")).toBeTruthy());
-    fireEvent.press(screen.getByTestId("place-save"));
-    await waitFor(() => expect(screen.getByTestId("place-save-confirm")).toBeTruthy());
-    fireEvent.press(screen.getByTestId("place-save-confirm"));
-
-    await waitFor(() => expect(screen.getByTestId("place-error")).toBeTruthy());
-    expect(mockShop.savePlace).not.toHaveBeenCalled();
-  });
 });
 
 // ── Asks ──────────────────────────────────────────────────────────────────────
@@ -877,6 +1143,42 @@ describe("asks", () => {
 
     await waitFor(() => expect(mockShop.answerPrice).toHaveBeenCalledWith("o1", "r1", { reply: "₹1,240 — 4 in stock" }));
     await waitFor(() => expect(screen.getByText("You: ₹1,240 — 4 in stock")).toBeTruthy());
+  });
+
+  // On the smallest phones the sheet's own button is under the keyboard while the reply is typed.
+  it("sends the reply with the keyboard's own key too, once there is something to send", async () => {
+    mockShop.priceRequests.mockResolvedValue([QUESTION]);
+    mockShop.answerPrice.mockResolvedValue({ ...QUESTION, status: "ANSWERED", reply: "₹1,240" });
+    renderRouter("./app", { initialUrl: "/shop/asks" });
+    await waitFor(() => expect(screen.getByTestId("answer-r1")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("answer-r1"));
+    await waitFor(() => expect(screen.getByTestId("answer-reply")).toBeTruthy());
+    expect(screen.getByTestId("answer-reply").props.returnKeyType).toBe("send");
+    fireEvent(screen.getByTestId("answer-reply"), "submitEditing");
+    expect(mockShop.answerPrice).not.toHaveBeenCalled();
+
+    fireEvent.changeText(screen.getByTestId("answer-reply"), "₹1,240");
+    fireEvent(screen.getByTestId("answer-reply"), "submitEditing");
+    await waitFor(() => expect(mockShop.answerPrice).toHaveBeenCalledWith("o1", "r1", { reply: "₹1,240" }));
+    await waitFor(() => expect(screen.getByText("You: ₹1,240")).toBeTruthy());
+    expect(mockShop.answerPrice).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the reply typed when it couldn't be sent, and says why in the sheet", async () => {
+    mockShop.priceRequests.mockResolvedValue([QUESTION]);
+    mockShop.answerPrice.mockRejectedValueOnce(new ApiError("network", 0, "")).mockResolvedValue({ ...QUESTION, status: "ANSWERED", reply: "₹1,240" });
+    renderRouter("./app", { initialUrl: "/shop/asks" });
+    await waitFor(() => expect(screen.getByTestId("answer-r1")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("answer-r1"));
+    await waitFor(() => expect(screen.getByTestId("answer-reply")).toBeTruthy());
+    fireEvent.changeText(screen.getByTestId("answer-reply"), "₹1,240");
+    fireEvent.press(screen.getByTestId("answer-send"));
+    await waitFor(() => expect(within(screen.getByTestId("answer-sheet")).getByTestId("answer-failed")).toBeTruthy());
+    expect(screen.getByTestId("answer-reply").props.value).toBe("₹1,240");
+
+    fireEvent.press(screen.getByTestId("answer-send"));
+    await waitFor(() => expect(screen.getByText("You: ₹1,240")).toBeTruthy());
+    expect(screen.queryByTestId("answer-failed")).toBeNull();
   });
 
   it("approves leave with pay in one tap", async () => {
@@ -906,6 +1208,17 @@ describe("asks", () => {
 
     await waitFor(() => expect(mockShop.answerLeave).toHaveBeenCalledWith("o1", "l1", { action: "REFUSE", reply: "Diwali week" }));
     await waitFor(() => expect(within(screen.getByTestId("leave-l1")).getByText("Refused")).toBeTruthy());
+  });
+
+  it("says in the sheet why leave couldn't be refused", async () => {
+    mockShop.leave.mockResolvedValue([LEAVE]);
+    mockShop.answerLeave.mockRejectedValue(new ApiError("http", 409, "Suresh took this leave back."));
+    renderRouter("./app", { initialUrl: "/shop/asks?tab=leave" });
+    await waitFor(() => expect(screen.getByTestId("refuse-l1")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("refuse-l1"));
+    await waitFor(() => expect(screen.getByTestId("refuse-sheet-confirm")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("refuse-sheet-confirm"));
+    await waitFor(() => expect(within(screen.getByTestId("refuse-sheet")).getByText("Suresh took this leave back.")).toBeTruthy());
   });
 
   it("approves leave by the shop's own rule, saying what is left", async () => {

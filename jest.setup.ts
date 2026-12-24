@@ -14,6 +14,11 @@ jest.mock("@react-native-community/netinfo", () => require("@react-native-commun
 
 jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
 
+// The form a phone has: React Native's, with Expo's additions. Node's own takes a different kind of file.
+const { default: PhoneFormData } = jest.requireActual("react-native/Libraries/Network/FormData");
+jest.requireActual("expo/src/winter/FormData").installFormDataPatch(PhoneFormData);
+globalThis.FormData = PhoneFormData;
+
 // The gesture root (app/_layout.tsx) through the library's own test double.
 require("react-native-gesture-handler/jestSetup");
 

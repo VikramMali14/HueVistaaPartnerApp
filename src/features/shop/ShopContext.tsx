@@ -11,6 +11,8 @@ interface ShopContextValue {
   shop: Shop | undefined;
   /** What waits there — undefined while loading, or where staff aren't switched on. */
   alert: ShopAlert | undefined;
+  /** The HueVistaa team hasn't switched this shop's staff and price list on: nothing can wait here. */
+  off: boolean;
   choose: (orgId: string) => void;
   loading: boolean;
   error: unknown;
@@ -36,12 +38,13 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       shops,
       shop,
       alert,
+      off: Boolean(shop) && alertsQuery.isSuccess && !alert,
       choose: setChosen,
       loading: shopsQuery.isPending,
       error: shopsQuery.error,
       retry: () => void shopsQuery.refetch(),
     };
-  }, [shopsQuery, alertsQuery.data, chosen]);
+  }, [shopsQuery, alertsQuery.data, alertsQuery.isSuccess, chosen]);
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
 }

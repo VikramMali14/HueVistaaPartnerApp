@@ -1,7 +1,6 @@
 import * as Crypto from "expo-crypto";
 
-import { isApiError } from "@/api/errors";
-import { formatMobileForDisplay, isIndianMobile } from "@/lib/validation";
+import { isRefused } from "@/api/errors";
 
 /**
  * P9's redemption key. Redeeming spends points inside the one request; the key is how a
@@ -35,14 +34,7 @@ export function newRequestKey(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
 }
 
-/** No answer (no connection, a timeout, a server fault): it may have gone through. */
+/** No answer (no connection, a timeout, a server fault), or a "yes" that couldn't be read: it may have gone through. */
 export function isUnanswered(err: unknown): boolean {
-  return !isApiError(err) || err.kind !== "http" || err.status >= 500;
-}
-
-/** "+91 98765 43210" for a confirmed Indian mobile; anything else as the server wrote it. */
-export function displayPhone(e164: string | null | undefined): string {
-  if (!e164) return "";
-  // Non-breaking spaces: a number read out to a caller shouldn't wrap across two lines.
-  return isIndianMobile(e164) ? `+91 ${formatMobileForDisplay(e164)}`.replace(/ /g, "\u00a0") : e164;
+  return !isRefused(err);
 }

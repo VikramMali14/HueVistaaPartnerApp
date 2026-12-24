@@ -1,20 +1,20 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { View } from "react-native";
+import { Keyboard, View } from "react-native";
 
 import { authApi } from "@/api/endpoints/auth";
 import type { Side } from "@/auth/sides";
 import { Banner, Button, CodeInput, Text, useToast, type CodeInputHandle } from "@/components/ui";
 import { FormScreen } from "@/components/FormScreen";
 import { deviceToken } from "@/features/auth/device";
-import { authErrorMessage, isPhoneOnUnconfirmedAccount, refusalMessage } from "@/features/auth/errors";
+import { authErrorMessage, isPhoneNotRegistered, isPhoneOnUnconfirmedAccount, refusalMessage } from "@/features/auth/errors";
 import { useFinishSignIn } from "@/features/auth/finish";
+import { JoinAsPainter, NoAccountNotice, OpenShopAccount } from "@/features/auth/NoAccount";
 import { formatCountdown, secondsParam, useCountdown } from "@/features/auth/use-countdown";
 import { t } from "@/i18n";
 import { buzz } from "@/lib/haptics";
-import { openWebPage, webPages } from "@/lib/open-web";
 import { useSubmit } from "@/lib/use-submit";
-import { formatMobileForDisplay, isIndianMobile } from "@/lib/validation";
+import { displayPhone, isIndianMobile } from "@/lib/validation";
 import { useTheme } from "@/theme";
 
 /**
@@ -22,10 +22,11 @@ import { useTheme } from "@/theme";
  * checked as the partner website checks it (`intent: "shop"`):
  * - a painter's or a shop's number signs in — a shop on a new phone first confirms the code its
  *   email was sent;
- * - a number with no shop and no painter behind it opens nothing, and the screen offers the shop
- *   signup and joining as a painter, on the website;
- * - a number that signs in to somebody at a shop's counter, or to a homeowner, is signed straight
- *   back out, with the app that is theirs named.
+ * - a number with no shop and no painter behind it (a homeowner's own account, most often) opens
+ *   nothing, and the page's button leads to joining as a painter on the website, and back to the
+ *   number: this code is spent;
+ * - a number that signs in to somebody at a shop's counter is signed straight back out, with the app
+ *   that is theirs named.
  */
 export default function Code() {
   const router = useRouter();
@@ -35,7 +36,7 @@ export default function Code() {
   // Opened without a number (a stale link, or the app was restarted part-way).
   if (!isIndianMobile(phone)) {
     return (
-      <FormScreen title={t("auth.code.title")} backFallback="/phone">
+      <FormScreen icon="message" title={t("auth.code.title")} backFallback="/phone">
         <Banner tone="warning" message={t("auth.code.lost")}>
           <Button variant="secondary" block={false} label={t("auth.code.enterNumber")} onPress={() => router.replace("/phone")} />
         </Banner>
@@ -80,6 +81,8 @@ function CodeForPhone({ phone, resendAfter }: { phone: string; resendAfter: numb
           deviceToken: await deviceToken(),
           ...(notMyAccount ? { notMyAccount: true } : {}),
         });
+        // The code was right, so the typing is over, unless an emailed one comes next.
+        if (!response.emailCodeRequired) Keyboard.dismiss();
         const outcome = await finish(response);
         if (outcome.kind === "signedIn") buzz.success();
         if (outcome.kind === "noAccount" || outcome.kind === "refused") {
@@ -94,10 +97,16 @@ function CodeForPhone({ phone, resendAfter }: { phone: string; resendAfter: numb
         buzz.warning();
         setCode("");
         if (isPhoneOnUnconfirmedAccount(err)) {
+          Keyboard.dismiss();
           setElsewhere(entered);
           return;
         }
         setElsewhere(null);
+        if (isPhoneNotRegistered(err)) {
+          Keyboard.dismiss();
+          setNoAccount(true);
+          return;
+        }
         setError(authErrorMessage(err));
         codeRef.current?.shake();
         codeRef.current?.focus();
@@ -118,27 +127,35 @@ function CodeForPhone({ phone, resendAfter }: { phone: string; resendAfter: numb
         toast.show(t("auth.code.resent"), "success");
         codeRef.current?.focus();
       } catch (err) {
-        setResendError(authErrorMessage(err));
+        if (isPhoneNotRegistered(err)) setNoAccount(true);
+        else setResendError(authErrorMessage(err));
       }
     });
   };
 
   const stopped = noAccount || refused !== null;
+  const leave = () => router.replace({ pathname: "/phone", params: { digits: phone, back: "1" } });
 
   return (
     <FormScreen
+      icon="message"
       title={t("auth.code.title")}
-      lead={t("auth.code.sentTo", { phone: `+91 ${formatMobileForDisplay(phone)}` })}
+      lead={t("auth.code.sentTo", { phone: displayPhone(phone) })}
       backFallback="/phone"
       footer={
-        <Button
-          label={verifying.busy ? t("auth.code.verifying") : t("common.continue")}
-          onPress={() => verify(code)}
-          disabled={code.length !== 6 || stopped}
-          loading={verifying.busy}
-          testID="code-continue"
-        />
+        noAccount ? (
+          <JoinAsPainter onAway={leave} />
+        ) : (
+          <Button
+            label={verifying.busy ? t("auth.code.verifying") : t("common.continue")}
+            onPress={() => verify(code)}
+            disabled={code.length !== 6 || stopped}
+            loading={verifying.busy}
+            testID="code-continue"
+          />
+        )
       }
+      footerMore={noAccount ? <OpenShopAccount onAway={leave} /> : undefined}
     >
       <CodeInput
         ref={codeRef}
@@ -154,20 +171,14 @@ function CodeForPhone({ phone, resendAfter }: { phone: string; resendAfter: numb
         testID="code-input"
       />
 
-      {noAccount ? (
-        <Banner tone="warning" message={t("auth.code.noAccount")} testID="code-no-account">
-          <Button variant="secondary" block={false} icon="shopping-bag" label={t("auth.code.startShop")} onPress={() => void openWebPage(webPages.shopTrial)} />
-          <Button variant="secondary" block={false} icon="award" label={t("auth.code.becomePainter")} onPress={() => void openWebPage(webPages.painterJoin)} />
-          <Button variant="ghost" block={false} label={t("auth.code.otherNumber")} onPress={() => router.replace("/phone")} />
-        </Banner>
-      ) : null}
+      {noAccount ? <NoAccountNotice /> : null}
       {refused ? (
-        <Banner tone="warning" message={refusalMessage(refused)} testID="code-refused">
+        <Banner reply tone="warning" message={refusalMessage(refused)} testID="code-refused">
           <Button variant="ghost" block={false} label={t("auth.code.otherNumber")} onPress={() => router.replace("/phone")} />
         </Banner>
       ) : null}
       {elsewhere ? (
-        <Banner tone="warning" message={t("auth.code.unconfirmedElsewhere")} testID="code-elsewhere">
+        <Banner reply tone="warning" message={t("auth.code.unconfirmedElsewhere")} testID="code-elsewhere">
           <Button variant="secondary" block={false} label={t("auth.code.useEmail")} onPress={() => router.replace("/email")} disabled={verifying.busy} />
           <Button
             variant="ghost"

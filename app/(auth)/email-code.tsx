@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { View } from "react-native";
+import { Keyboard, View } from "react-native";
 
 import { authApi } from "@/api/endpoints/auth";
 import { Banner, Button, CodeInput, Text, useToast, type CodeInputHandle } from "@/components/ui";
@@ -45,7 +45,9 @@ export default function ShopEmailCode() {
       setError(null);
       setResendError(null);
       try {
-        const outcome = await finish(await authApi.shopEmailCode({ challengeToken: challenge, code: entered }));
+        const response = await authApi.shopEmailCode({ challengeToken: challenge, code: entered });
+        Keyboard.dismiss();
+        const outcome = await finish(response);
         if (outcome.kind === "signedIn") buzz.success();
         if (outcome.kind === "refused") setError(refusalMessage(outcome.side));
       } catch (err) {
@@ -79,7 +81,7 @@ export default function ShopEmailCode() {
 
   if (!challenge) {
     return (
-      <FormScreen title={t("auth.emailCode.title")}>
+      <FormScreen icon="mail" title={t("auth.emailCode.title")}>
         <Banner tone="warning" message={t("auth.emailCode.lost")}>
           <Button variant="secondary" block={false} label={t("auth.emailCode.startAgain")} onPress={() => router.replace("/welcome")} />
         </Banner>
@@ -89,6 +91,7 @@ export default function ShopEmailCode() {
 
   return (
     <FormScreen
+      icon="mail"
       title={t("auth.emailCode.title")}
       lead={hint ? t("auth.emailCode.lead", { email: hint }) : t("auth.emailCode.leadNoHint")}
       footer={
